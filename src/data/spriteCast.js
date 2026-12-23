@@ -26,7 +26,7 @@ export const FIGURES = {
   corvus: { sheet: 'partyB', x0: 0, x1: 457, faces: 'right', head: [112, 130, 220] },
   elowen: { sheet: 'partyB', x0: 457, x1: 887, faces: 'right', head: [570, 170, 180] },
   vaan: { sheet: 'vaan', x0: 336, x1: 1008, faces: 'right', head: [584, 98, 180] },
-  dorian: { sheet: 'dorian', x0: 440, x1: 904, faces: 'right', head: [596, 148, 155], feet: 670 },
+  dorian: { sheet: 'dorian', x0: 440, x1: 904, faces: 'right', head: [580, 146, 180], feet: 664 },
   alaric: { sheet: 'partyB', x0: 887, x1: 1344, faces: 'left', head: [1010, 140, 190] },
 
   soldier: {
