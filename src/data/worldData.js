@@ -835,7 +835,7 @@ export const WORLD_CITIES = [
         kind: 'npc',
         name: 'Old Tomas',
         role: 'Triad Mentor',
-        spriteKey: 'fisher',
+        spriteKey: 'old_tomas',
         x: 24,
         y: 74,
         challengerId: 'tomas_fisher',

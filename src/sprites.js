@@ -529,6 +529,8 @@ export async function loadOverlordSprites(onProgress = () => {}) {
   });
 
   const later = [
+    () => ensureSheet('old_tomas'),
+    () => ensureArt('portrait_old_tomas.jpg'),
     () => ensureSheet('hybrid'),
     () => ensureSheet('overlord'),
     () => ensureSheet('partyB'),

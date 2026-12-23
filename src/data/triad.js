@@ -1008,7 +1008,7 @@ export const TRIAD_CHALLENGERS = [
     cityId: 'banaue_aerie',
     name: 'Old Tomas',
     title: 'Terrace Fisherman',
-    spriteKey: 'fisher',
+    spriteKey: 'old_tomas',
     difficulty: 1,
     rules: { same: false, plus: false, elemental: false },
     rulesLabel: 'Banaue · Basic Capture',

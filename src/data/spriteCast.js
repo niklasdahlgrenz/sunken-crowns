@@ -9,6 +9,7 @@ export const SHEETS = {
   partyB: 'party_sprites_b.jpg',
   vaan: 'party_sprite_vaan.jpg',
   dorian: 'party_sprite_dorian.jpg',
+  old_tomas: 'npc_sprite_old_tomas.jpg',
   hybrid: 'spritesheet_hybrid.jpg',
   overlord: 'spritesheet_uo.jpg',
   classic: 'spritesheet.jpg',
@@ -27,6 +28,7 @@ export const FIGURES = {
   elowen: { sheet: 'partyB', x0: 457, x1: 887, faces: 'right', head: [570, 170, 180] },
   vaan: { sheet: 'vaan', x0: 336, x1: 1008, faces: 'right', head: [584, 98, 180] },
   dorian: { sheet: 'dorian', x0: 440, x1: 904, faces: 'right', head: [596, 148, 155], feet: 670 },
+  old_tomas: { sheet: 'old_tomas', x0: 490, x1: 850, faces: 'right', head: [610, 180, 150], feet: 688 },
   alaric: { sheet: 'partyB', x0: 887, x1: 1344, faces: 'left', head: [1010, 140, 190] },
 
   soldier: {
@@ -97,6 +99,7 @@ export const PAINTED_PORTRAITS = {
   dorian: { art: 'portrait_vance.jpg', left: 0.04, top: 0.02, right: 0.96, bottom: 0.94 },
   archon_valerius: { art: 'portrait_valerius.jpg', left: 0.04, top: 0.02, right: 0.96, bottom: 0.94 },
   inquisitor_vespera: { art: 'portrait_vespera.jpg', left: 0.04, top: 0.02, right: 0.96, bottom: 0.94 },
+  old_tomas: { art: 'portrait_old_tomas.jpg', left: 0.04, top: 0.02, right: 0.96, bottom: 0.94 },
 };
 
 // =========================================================================
@@ -188,6 +191,7 @@ export const CAST = {
   captain_varo: { figure: 'halberdier' },
   warden_malrik: { figure: 'halberdier' },
   dorian: { figure: 'dorian' },
+  old_tomas: { figure: 'old_tomas' },
   soldier: { figure: 'soldier', classic: 'pikeman', grain: 62 },
   enemy_archer: { figure: 'ranger', classic: 'bowman', grain: 62, dyes: [imperialGreens] },
   enemy_mage: { figure: 'arcanist', classic: 'hooded_sage', grain: 62, dyes: [imperialIndigos] },

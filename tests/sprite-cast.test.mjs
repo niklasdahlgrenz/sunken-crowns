@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { CAST, FIGURES, PAINTED_PORTRAITS, SHEETS } from '../src/data/spriteCast.js';
+import { TRIAD_CHALLENGERS } from '../src/data/triad.js';
+import { WORLD_CITIES } from '../src/data/worldData.js';
 
 const DATA_DIR = new URL('../src/data/', import.meta.url);
 const assets = new Set(readdirSync(new URL('../assets/', import.meta.url)));
@@ -64,4 +66,20 @@ test('dyes recolour the garment and leave the face alone', () => {
     const skin = [236, 184, 141];
     assert.deepEqual(wear(dyes, [...skin], face[figure] ?? [0, 0]), skin, `${key}: skin`);
   }
+});
+
+test('Old Tomas uses his own bespoke elderly fisherman sprite and painted portrait', () => {
+  assert.equal(SHEETS.old_tomas, 'npc_sprite_old_tomas.jpg');
+  assert.ok(assets.has(SHEETS.old_tomas));
+  assert.equal(FIGURES.old_tomas?.sheet, 'old_tomas');
+  assert.equal(CAST.old_tomas?.figure, 'old_tomas');
+  assert.equal(PAINTED_PORTRAITS.old_tomas?.art, 'portrait_old_tomas.jpg');
+  assert.ok(assets.has(PAINTED_PORTRAITS.old_tomas.art));
+
+  const banaue = WORLD_CITIES.find((c) => c.id === 'banaue_aerie');
+  const tomasSpot = banaue?.spots.find((s) => s.id === 'spot_tomas');
+  assert.equal(tomasSpot?.spriteKey, 'old_tomas');
+
+  const tomasChallenger = TRIAD_CHALLENGERS.find((c) => c.id === 'tomas_fisher');
+  assert.equal(tomasChallenger?.spriteKey, 'old_tomas');
 });
