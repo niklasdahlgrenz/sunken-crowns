@@ -81,6 +81,9 @@ const VISIT = {
       gainExperience(camp);
     }
   },
+  inn(camp, _spot, city) {
+    if (camp.needsRest()) camp.restAtCity(city.id);
+  },
 };
 
 /** Dresses Tala in the best epic of each slot she can wear. */

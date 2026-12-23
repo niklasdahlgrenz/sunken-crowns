@@ -148,8 +148,8 @@ export const INTERIOR_MINA_CURIOS = {
       { area: [77, 58, 86, 76], kind: 'ember', amount: 6, colors: [[1, 0.78, 0.36], [1, 0.56, 0.22]], size: 0.65 },
     ],
   },
-  // Intimate cottage scale: doors stand just above Tala’s head, and Mina frames cleanly above her counter!
-  people: [[46, 1.85], [92, 2.08]],
-  camera: { near: 1.02, far: 1.04, wide: 1.0 },
+  // Intimate cottage scale: full doll’s-house room framed cleanly so Mina behind her counter is visible on entry!
+  people: [[46, 1.56], [92, 1.72]],
+  camera: { near: 0.60, far: 0.62, wide: 1.0 },
   title: { name: 'Mina’s Curio & Card Stall', line: 'Banaue Aerie · Hand-Painted Triad Cards & Curios', top: 3.5 },
 };

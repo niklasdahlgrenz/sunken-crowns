@@ -258,7 +258,7 @@ export const TOWNSFOLK = {
       role: 'Lamplighter',
       spriteKey: 'wick',
       speed: 4.6,
-      route: [{ x: 18, y: 94, wait: 3 }, { x: 17, y: 82 }, { x: 12, y: 70, wait: 3 }, { x: 17, y: 82 }],
+      route: [{ x: 18, y: 94, wait: 3 }, { x: 17, y: 82 }, { x: 13.5, y: 76.5, wait: 3 }, { x: 17, y: 82 }],
       lines: [
         {
           text: 'Strange. Last night was an hour too long. I ran out of oil, and I never run out of oil.',

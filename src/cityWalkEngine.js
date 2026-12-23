@@ -990,6 +990,9 @@ function getBeaconLook(spot, locked, city, camp) {
     const tag = locked ? TAGS.locked : shop.kind === 'secret' ? TAGS.secretShop : openTag;
     return { icon: '⚒', color: '#6bc4ff', ...SHOP_LOOKS[shop.kind], tag };
   }
+  if (spot.kind === 'inn') {
+    return { icon: '🛏', color: '#ffd166', tag: { text: 'INN', bg: '#b45309', fg: '#fffbeb' } };
+  }
   if (spot.kind === 'battle') {
     const cleared = camp.completedChapters.includes(spot.chapterId);
     return { icon: '⚔', color: '#ff6b5e', tag: locked ? TAGS.locked : cleared ? TAGS.replay : TAGS.battle };

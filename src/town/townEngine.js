@@ -311,7 +311,11 @@ export class TownEngine extends CityWalkEngine {
   interact(target) {
     if (this.scripted) return;
     if (target.kind === 'npc') this.converse(target);
-    else if (target.kind === 'beacon' && (target.data.kind === 'shop' || target.data.kind === 'exit') && !target.locked) {
+    else if (
+      target.kind === 'beacon' &&
+      (target.data.kind === 'shop' || target.data.kind === 'inn' || target.data.kind === 'exit') &&
+      !target.locked
+    ) {
       this.enterDoor(target);
     } else super.interact(target);
   }
@@ -679,6 +683,7 @@ export class TownEngine extends CityWalkEngine {
     if (item.kind === 'person' || item.kind === 'secret') return null;
     if (item.kind === 'npc') {
       if (item.data?.opensShopId) return { icon: '🃏', label: 'Shop', title: item.data.name, tone: 'shop' };
+      if (item.data?.opensInnCityId) return { icon: '🛏', label: 'Rest', title: item.data.name, tone: 'shop' };
       if (!item.tag) return null;
       const text = item.tag.text.replace(/^[!✓]\s*/, '');
       const tone = item.tag.text.startsWith('!') ? 'urgent' : item.tag.text.includes('DUEL') ? 'duel' : 'done';
@@ -721,6 +726,14 @@ export class TownEngine extends CityWalkEngine {
         tone: locked ? 'locked' : 'cup',
       };
     }
+    if (data.kind === 'inn') {
+      return {
+        icon: locked ? '🔒' : '🛏',
+        label: locked ? 'Locked' : 'Inn',
+        title: data.name,
+        tone: locked ? 'locked' : 'shop',
+      };
+    }
     if (data.kind === 'exit') return { icon: '🚪', label: 'Exit', title: `Leave to ${data.name}`, tone: 'exit' };
     if (data.kind === 'examine') return { icon: data.icon || '✦', label: '', title: `Examine ${data.name}`, tone: 'examine' };
     return null;
@@ -729,6 +742,6 @@ export class TownEngine extends CityWalkEngine {
   getPromptFor({ kind, data }) {
     if (kind === 'secret') return 'Look closer';
     if (kind === 'person' || kind === 'npc') return 'Talk';
-    return { shop: 'Enter', battle: 'March', board: 'Read', exit: 'Leave', examine: 'Examine' }[data.kind] || 'Join';
+    return { shop: 'Enter', inn: 'Enter', battle: 'March', board: 'Read', exit: 'Leave', examine: 'Examine' }[data.kind] || 'Join';
   }
 }

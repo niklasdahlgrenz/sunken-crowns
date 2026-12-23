@@ -2,8 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { WORLD_CITIES } from '../src/data/worldData.js';
-import { SHOP_INTERIORS } from '../src/data/interiors.js';
+import { WORLD_CITIES, WORLD_SHOPS } from '../src/data/worldData.js';
+import { ALL_INTERIORS, INN_INTERIORS, SHOP_INTERIORS } from '../src/data/interiors.js';
+import { TOWN_SCENES } from '../src/data/townScenes.js';
 import { TOWNSFOLK } from '../src/data/townsfolk.js';
 import {
   CITY_LAYOUTS,
@@ -144,14 +145,37 @@ test('paths go around holes, and targets off the ground lead to its nearest poin
   assert.ok(isWalkable(layout, outside.x, outside.y) && outside.y < 1);
 });
 
-test('every walkable shop interior has reachable spots, a keeper, and a valid return door', () => {
-  for (const [shopId, interior] of Object.entries(SHOP_INTERIORS)) {
+test('every shop and walkable inn has a living interior with cut assets, reachable spots, keeper, and return door', () => {
+  for (const shopId of Object.keys(WORLD_SHOPS)) {
+    assert.ok(SHOP_INTERIORS[shopId], `shop ${shopId} is missing a walkable interior`);
+  }
+  assert.ok(Object.keys(INN_INTERIORS).length >= 2, 'Port Solis and Stormwall inns must both be walkable');
+  for (const [interiorKey, interior] of Object.entries(ALL_INTERIORS)) {
     const layout = CITY_LAYOUTS[interior.id];
-    assert.ok(layout, `${shopId}: missing CITY_LAYOUTS.${interior.id}`);
+    assert.ok(layout, `${interiorKey}: missing CITY_LAYOUTS.${interior.id}`);
+    assert.ok(TOWN_SCENES[interior.id], `${interiorKey}: missing TOWN_SCENES.${interior.id}`);
+    assert.ok(
+      existsSync(new URL(`../assets/towns/${interior.id}.json`, import.meta.url)),
+      `${interiorKey}: missing cut manifest assets/towns/${interior.id}.json`
+    );
     const outerCity = WORLD_CITIES.find((c) => c.id === interior.cityId);
-    assert.ok(outerCity?.spots.some((s) => s.id === interior.returnSpotId), `${shopId}: missing returnSpotId`);
-    assert.ok(interior.spots.some((s) => s.kind === 'exit'), `${shopId}: missing exit door`);
-    assert.ok(interior.spots.some((s) => s.kind === 'npc' && s.opensShopId === shopId), `${shopId}: missing shopkeeper`);
+    assert.ok(outerCity?.spots.some((s) => s.id === interior.returnSpotId), `${interiorKey}: missing returnSpotId`);
+    assert.ok(interior.spots.some((s) => s.kind === 'exit'), `${interiorKey}: missing exit door`);
+    assert.ok(
+      interior.spots.filter((s) => s.kind === 'examine').length >= 2,
+      `${interiorKey}: needs at least 2 examinable curios`
+    );
+    if (interior.shopId) {
+      assert.ok(
+        interior.spots.some((s) => s.kind === 'npc' && s.opensShopId === interior.shopId),
+        `${interiorKey}: missing shopkeeper`
+      );
+    } else if (interior.innCityId) {
+      assert.ok(
+        interior.spots.some((s) => s.kind === 'npc' && s.opensInnCityId === interior.innCityId),
+        `${interiorKey}: missing innkeeper`
+      );
+    }
     for (const spot of interior.spots) {
       const door = nearestDoorstep(layout, spot.x, spot.y);
       const path = findPath(layout, layout.spawn, door);

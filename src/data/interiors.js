@@ -1,7 +1,7 @@
-// Walkable painted shop, inn, and house interiors.
+// Walkable painted shop and inn interiors across the Sky-Archipelago.
 //
-// Each entry maps a shopId (or interior id) to a living room scene in CITY_LAYOUTS & TOWN_SCENES.
-// Walking through the exterior door enters the room; talking to the keeper behind the counter opens the shop menu;
+// Each entry maps a shopId (or inn interiorId) to a living room scene in CITY_LAYOUTS & TOWN_SCENES.
+// Walking through the exterior door enters the room; talking to the keeper behind the counter opens the shop or inn menu;
 // leaving through the interior door places Tala right back outside that same building.
 
 export const SHOP_INTERIORS = {
@@ -69,8 +69,792 @@ export const SHOP_INTERIORS = {
       },
     ],
   },
+
+  aerie_forge: {
+    id: 'interior_aerie_forge',
+    shopId: 'aerie_forge',
+    cityId: 'banaue_aerie',
+    returnSpotId: 'spot_aerie_smith',
+    isInterior: true,
+    name: 'Banaue Village Smithy',
+    subtitle: 'Banaue Aerie · Highland Iron, Kampilans & Armor',
+    skyGradient: 'linear-gradient(180deg, #3c2618 0%, #20130c 100%)',
+    spots: [
+      {
+        id: 'int_gardo_keeper',
+        kind: 'npc',
+        name: 'Smith Gardo',
+        role: 'Highland Blacksmith',
+        spriteKey: 'smith_gardo',
+        x: 59.5,
+        y: 48.2,
+        scale: 1.06,
+        facing: 'left',
+        isInFront: false,
+        talkSpot: { x: 56.5, y: 63.5 },
+        opensShopId: 'aerie_forge',
+        getDialogue: (camp) =>
+          camp.completedChapters.includes(1)
+            ? '“Good to see highland iron holding up against Imperial spears, Tala! Step up to the counter—I’ve forged heavier mail for Port Solis.”'
+            : '“Mind the embers, Tala! That worn scouting knife won’t turn a lancer’s shield—take a look at my highland kampilans.”',
+      },
+      {
+        id: 'int_forge_hearth',
+        kind: 'examine',
+        name: 'Highland Brick Forge & Anvil',
+        role: 'Roaring Hearth',
+        icon: '🔥',
+        x: 73.0,
+        y: 67.0,
+        examineLines: [
+          'Orange charcoal crackles inside Gardo’s river-stone hearth. The bellows still smell faintly of pine resin and mountain rain.',
+          'Beside the stump-mounted anvil, a cooling kampilan blade gleams with subtle hammered ripples along its curved spine.',
+        ],
+      },
+      {
+        id: 'int_forge_bench',
+        kind: 'examine',
+        name: 'Oak Farrier’s Bench',
+        role: 'Workbench',
+        icon: '⚒',
+        x: 41.5,
+        y: 73.5,
+        examineLines: [
+          'Heavy iron tongs and a freshly turned horseshoe rest on the scarred oak bench.',
+          'Gardo still mends terrace plows and bridge hinges between forging blades for Banaue’s watch.',
+        ],
+      },
+      {
+        id: 'int_forge_exit',
+        kind: 'exit',
+        name: 'Banaue Aerie',
+        role: 'Step Outside',
+        x: 20.5,
+        y: 71.0,
+      },
+    ],
+  },
+
+  sable_cards: {
+    id: 'interior_sable_cards',
+    shopId: 'sable_cards',
+    cityId: 'port_solis',
+    returnSpotId: 'spot_sable',
+    isInterior: true,
+    name: 'Sable’s Card Emporium',
+    subtitle: 'Port Solis · Rare Singles, Collector Packs & Triad Vault',
+    skyGradient: 'linear-gradient(180deg, #27374d 0%, #171f2e 100%)',
+    spots: [
+      {
+        id: 'int_sable_keeper',
+        kind: 'npc',
+        name: 'Sable',
+        role: 'Emporium Proprietor',
+        spriteKey: 'sable',
+        x: 69.5,
+        y: 50.5,
+        scale: 1.04,
+        facing: 'left',
+        isInFront: false,
+        talkSpot: { x: 68.0, y: 67.5 },
+        opensShopId: 'sable_cards',
+        getDialogue: (camp) =>
+          camp.world.reputation >= 110
+            ? '“A Silver Tactician graces my vault! Step up—I’ve set aside rare singles and booster chests worthy of your hand.”'
+            : '“Welcome to Port Solis’s finest Triad vault! Browse the velvet displays, or step to the counter for fresh singles and booster packs.”',
+      },
+      {
+        id: 'int_sable_display',
+        kind: 'examine',
+        name: 'Velvet Triad Showcase',
+        role: 'Glass Display',
+        icon: '🃏',
+        x: 51.0,
+        y: 47.8,
+        examineLines: [
+          'Behind polished brass-trimmed glass, gilded cards from every island shimmer beneath an engraved sky-lane map.',
+          'A velvet card sleeve labeled “Dorian Hale — Reserved” sits conspicuously empty.',
+        ],
+      },
+      {
+        id: 'int_sable_table',
+        kind: 'examine',
+        name: 'Crimson Salon Duel Table',
+        role: 'Triad Table',
+        icon: '✦',
+        x: 39.5,
+        y: 65.5,
+        examineLines: [
+          'Gold-fringed crimson velvet drapes the round duel table, brushed spotless between every harbor match.',
+          'Tiny brass coasters mark where airship captains wagered whole cargo manifests over a single Same-rule flip.',
+        ],
+      },
+      {
+        id: 'int_sable_exit',
+        kind: 'exit',
+        name: 'Port Solis',
+        role: 'Step Outside',
+        x: 17.5,
+        y: 77.0,
+      },
+    ],
+  },
+
+  solis_foundry: {
+    id: 'interior_solis_foundry',
+    shopId: 'solis_foundry',
+    cityId: 'port_solis',
+    returnSpotId: 'spot_foundry',
+    isInterior: true,
+    name: 'Port Solis Foundry & Anvil',
+    subtitle: 'Port Solis · Maritime Steel & +3 Sky-Shard Anvil',
+    skyGradient: 'linear-gradient(180deg, #3c291f 0%, #1d1410 100%)',
+    spots: [
+      {
+        id: 'int_ren_keeper',
+        kind: 'npc',
+        name: 'Master Forger Ren',
+        role: 'Master Blacksmith',
+        spriteKey: 'forger_ren',
+        x: 63.5,
+        y: 52.8,
+        scale: 1.05,
+        facing: 'left',
+        isInFront: false,
+        talkSpot: { x: 60.5, y: 67.5 },
+        opensShopId: 'solis_foundry',
+        getDialogue: (camp) =>
+          Object.values(camp.world.itemUpgrades || {}).some((lvl) => lvl >= 2)
+            ? '“Hear that ring? That’s properly tempered steel! Bring more Sky-Shards to my anvil and we’ll take your whole company to +3.”'
+            : '“Step inside, Falconer! Finest maritime steel in the sky-lanes—and bring Sky-Shards to reinforce your favorite blades up to +3.”',
+      },
+      {
+        id: 'int_foundry_anvil',
+        kind: 'examine',
+        name: 'Sky-Shard Tempering Anvil',
+        role: 'Upgrade Anvil',
+        icon: '💎',
+        x: 68.0,
+        y: 79.0,
+        examineLines: [
+          'Pale cyan starlight shimmers across the iron horn of Ren’s master anvil—dusted with pulverized Sky-Shard crystals.',
+          'Even touching the timber stump makes Tala’s kampilan hum softly in its sheath.',
+        ],
+      },
+      {
+        id: 'int_foundry_rack',
+        kind: 'examine',
+        name: 'Tempered Blade Rack & Ingot Chest',
+        role: 'Arms Display',
+        icon: '⚔',
+        x: 40.0,
+        y: 79.5,
+        examineLines: [
+          'Freshly ground lances, coastal sabers, and a rose-chased greatsword stand cooling beside a riveted ingot strongbox.',
+          'Each hilt carries Ren’s stamped harbor anchor mark—guaranteed never to snap in a gale.',
+        ],
+      },
+      {
+        id: 'int_foundry_exit',
+        kind: 'exit',
+        name: 'Port Solis',
+        role: 'Step Outside',
+        x: 18.5,
+        y: 74.0,
+      },
+    ],
+  },
+
+  lysa_specialty: {
+    id: 'interior_lysa_specialty',
+    shopId: 'lysa_specialty',
+    cityId: 'port_solis',
+    returnSpotId: 'spot_lysa',
+    isInterior: true,
+    name: 'Apothecary Lysa’s Curios',
+    subtitle: 'Port Solis · Botanical Tonics, Tactical Charms & Dusk-Bloom',
+    skyGradient: 'linear-gradient(180deg, #334036 0%, #1b221c 100%)',
+    spots: [
+      {
+        id: 'int_lysa_keeper',
+        kind: 'npc',
+        name: 'Lysa',
+        role: 'Harbor Apothecary',
+        spriteKey: 'lysa',
+        x: 66.8,
+        y: 54.5,
+        scale: 1.04,
+        facing: 'left',
+        isInFront: false,
+        talkSpot: { x: 65.5, y: 72.0 },
+        opensShopId: 'lysa_specialty',
+        getDialogue: (camp) =>
+          camp.triad.beatenChallengers.includes('elowen_table')
+            ? '“That Watchtower Dusk-Bloom smelled heavenly the moment you opened the door! Come look over my finest charms and tonics.”'
+            : '“Mind the hanging lavender, Tala! Come to the counter for tactical charms, battle tonics, and curios no armory stocks.”',
+      },
+      {
+        id: 'int_lysa_cauldron',
+        kind: 'examine',
+        name: 'Simmering Copper Cauldron',
+        role: 'Herbal Hearth',
+        icon: '🧪',
+        x: 76.0,
+        y: 74.5,
+        examineLines: [
+          'A gentle swirl of golden-violet steam rises from the copper pot, scenting the whole apothecary with wild sage and citrus peel.',
+          'Lysa’s brass ladle rests upright against the rim—just enough simmering for a dozen Aerie Draughts.',
+        ],
+      },
+      {
+        id: 'int_lysa_table',
+        kind: 'examine',
+        name: 'Herb-Sorting Table',
+        role: 'Botanical Workbench',
+        icon: '🌿',
+        x: 38.0,
+        y: 74.5,
+        examineLines: [
+          'Woven baskets brim with dried mountain thyme, silvery mist-leaf, and hand-stoppered glass vials.',
+          'A crumpled sketch tucked beside the mortar shows the crimson bloom of Watchtower Dusk-Bloom.',
+        ],
+      },
+      {
+        id: 'int_lysa_exit',
+        kind: 'exit',
+        name: 'Port Solis',
+        role: 'Step Outside',
+        x: 19.0,
+        y: 74.5,
+      },
+    ],
+  },
+
+  shadow_broker: {
+    id: 'interior_shadow_broker',
+    shopId: 'shadow_broker',
+    cityId: 'port_solis',
+    returnSpotId: 'spot_shadow_broker',
+    isInterior: true,
+    name: 'The Shadow Broker’s Cellar',
+    subtitle: 'Port Solis Docks · Smuggled Relics & Forbidden Sky-Charts',
+    skyGradient: 'linear-gradient(180deg, #1b222c 0%, #0d1117 100%)',
+    spots: [
+      {
+        id: 'int_broker_keeper',
+        kind: 'npc',
+        name: 'The Shadow Broker',
+        role: 'Secret Merchant',
+        spriteKey: 'shadow_broker',
+        x: 64.5,
+        y: 46.5,
+        scale: 1.05,
+        facing: 'left',
+        isInFront: false,
+        talkSpot: { x: 64.0, y: 61.5 },
+        opensShopId: 'shadow_broker',
+        getDialogue: (camp) =>
+          camp.world.keyItems.includes('mist_hollow_chart')
+            ? '“So the chart held true above the clouds, eh? Keep your lantern low—I still have Imperial relics that fell off the wrong frigate.”'
+            : '“‘North Wind Pays.’ Shut the cellar door behind you. Rare gear, forbidden cards, and one chart that leads straight to Mist-Hollow.”',
+      },
+      {
+        id: 'int_broker_crates',
+        kind: 'examine',
+        name: 'Imperial Contraband Stash',
+        role: 'Velvet Strongbox',
+        icon: '🗝',
+        x: 38.5,
+        y: 55.5,
+        examineLines: [
+          'Stacked pine crates bear scratched-out Aurelian naval seals, while an open crimson strongbox glints with brass clasps.',
+          'Not a single shipping manifest in this cellar carries a real captain’s signature.',
+        ],
+      },
+      {
+        id: 'int_broker_chests',
+        kind: 'examine',
+        name: 'Rolled Sky-Charts Barrel',
+        role: 'Smuggler’s Charts',
+        icon: '🗺',
+        x: 39.5,
+        y: 74.0,
+        examineLines: [
+          'Salt-stiffened vellum tubes crowd the oak barrel beside two iron-banded sea chests.',
+          'One protruding corner is marked with cloud altitudes far higher than any Port Solis ferry dares fly.',
+        ],
+      },
+      {
+        id: 'int_broker_exit',
+        kind: 'exit',
+        name: 'Port Solis',
+        role: 'Step Outside',
+        x: 19.5,
+        y: 72.0,
+      },
+    ],
+  },
+
+  watchtower_qm: {
+    id: 'interior_watchtower_qm',
+    shopId: 'watchtower_qm',
+    cityId: 'watchtower_outpost',
+    returnSpotId: 'spot_wt_qm',
+    isInterior: true,
+    name: 'Cliffside Quartermaster',
+    subtitle: 'Weeping Watchtower · Dragoon Caches & Field Repair Anvil',
+    skyGradient: 'linear-gradient(180deg, #432b1e 0%, #241610 100%)',
+    spots: [
+      {
+        id: 'int_hal_keeper',
+        kind: 'npc',
+        name: 'Quartermaster Hal',
+        role: 'Garrison Quartermaster',
+        spriteKey: 'qm_hal',
+        x: 65.5,
+        y: 53.0,
+        scale: 1.05,
+        facing: 'left',
+        isInFront: false,
+        talkSpot: { x: 64.0, y: 70.5 },
+        opensShopId: 'watchtower_qm',
+        getDialogue: (camp) =>
+          camp.completedChapters.includes(3)
+            ? '“Word reached the canyon—Alaric’s siphon is finished! Draw whatever Dragoon steel or Sky-Shard repairs your company needs.”'
+            : '“Since you broke Malrik’s siege, the Dragoon caches are open to your company—plus a field anvil for quick reinforcements.”',
+      },
+      {
+        id: 'int_qm_lances',
+        kind: 'examine',
+        name: 'Dragoon Lance & Cuirass Rack',
+        role: 'Garrison Arms',
+        icon: '⚔',
+        x: 44.0,
+        y: 50.0,
+        examineLines: [
+          'Long-shafted cliff lances and burnished dragonscale breastplates line the sandstone wall between sunset windows.',
+          'Every spear tip is notched for wind-diving off the gorge parapets—Lucian’s own mark is carved into the far post.',
+        ],
+      },
+      {
+        id: 'int_qm_crates',
+        kind: 'examine',
+        name: 'Garrison Supply Crates',
+        role: 'Field Provisions',
+        icon: '📦',
+        x: 37.8,
+        y: 71.0,
+        examineLines: [
+          'Iron-cornered ammunition crates and a waxed water keg sit stacked near the canyon door, ready for an emergency muster.',
+          'Chalk tally marks track every lance and leather canteen lent out during the Watchtower siege.',
+        ],
+      },
+      {
+        id: 'int_qm_exit',
+        kind: 'exit',
+        name: 'Weeping Watchtower',
+        role: 'Step Outside',
+        x: 18.0,
+        y: 77.5,
+      },
+    ],
+  },
+
+  astral_boutique: {
+    id: 'interior_astral_boutique',
+    shopId: 'astral_boutique',
+    cityId: 'observatory_quarter',
+    returnSpotId: 'spot_astral_shop',
+    isInterior: true,
+    name: 'Astral Curiosity Boutique',
+    subtitle: 'Observatory Quarter · Star-Woven Vestments & Astral Packs',
+    skyGradient: 'linear-gradient(180deg, #1b2448 0%, #10152a 100%)',
+    spots: [
+      {
+        id: 'int_vesper_keeper',
+        kind: 'npc',
+        name: 'Curator Vesper',
+        role: 'Salon Curator',
+        spriteKey: 'vesper',
+        x: 66.5,
+        y: 52.5,
+        scale: 1.05,
+        facing: 'left',
+        isInFront: false,
+        talkSpot: { x: 64.0, y: 70.0 },
+        opensShopId: 'astral_boutique',
+        getDialogue: (camp) =>
+          camp.completedChapters.includes(3)
+            ? '“The constellations above the glass shine brighter tonight, Falconer. Allow me to present our finest star-woven relics and packs.”'
+            : '“Welcome to the Starlight Salon’s boutique. Step to the counter for Observatory vestments, master blades, and Astral Booster Packs.”',
+      },
+      {
+        id: 'int_astral_vestments',
+        kind: 'examine',
+        name: 'Star-Woven Vestments Display',
+        role: 'Observatory Attire',
+        icon: '✨',
+        x: 50.0,
+        y: 53.0,
+        examineLines: [
+          'Indigo silk mantles stitched with fine silver thread catch the rose-tinted dawn pouring through the central arched window.',
+          'An open treatise between the mannequins lists the resonance of every starlight weave against arcane fire.',
+        ],
+      },
+      {
+        id: 'int_astral_armillary',
+        kind: 'examine',
+        name: 'Brass Armillary Plinth',
+        role: 'Celestial Instrument',
+        icon: '🪐',
+        x: 38.0,
+        y: 71.5,
+        examineLines: [
+          'Delicate concentric brass rings rotate noiselessly above the velvet-and-gilt cabinet, mirroring the great orrery outside.',
+          'Each tiny brass star marks an island anchored in the archipelago—including a faint unlabeled ring high above the clouds.',
+        ],
+      },
+      {
+        id: 'int_astral_exit',
+        kind: 'exit',
+        name: 'Observatory Quarter',
+        role: 'Step Outside',
+        x: 17.5,
+        y: 74.5,
+      },
+    ],
+  },
+
+  veiled_archivist: {
+    id: 'interior_veiled_archivist',
+    shopId: 'veiled_archivist',
+    cityId: 'mist_hollow',
+    returnSpotId: 'spot_veiled_archivist',
+    isInterior: true,
+    name: 'The Veiled Archivist',
+    subtitle: 'Mist-Hollow Shrine · Ancient Relics, Scrolls & Sky-Anchor Lore',
+    skyGradient: 'linear-gradient(180deg, #273e4c 0%, #15232b 100%)',
+    spots: [
+      {
+        id: 'int_archivist_keeper',
+        kind: 'npc',
+        name: 'Veiled Archivist',
+        role: 'Mythic Secret Merchant',
+        spriteKey: 'veiled_archivist',
+        x: 63.5,
+        y: 52.0,
+        scale: 1.05,
+        facing: 'left',
+        isInFront: false,
+        talkSpot: { x: 61.0, y: 69.0 },
+        opensShopId: 'veiled_archivist',
+        getDialogue: (camp) =>
+          camp.completedChapters.includes(7)
+            ? '“Queen Ysolde walks in the sunlight again, and the bells are quiet. Choose freely from the sanctuary’s vaulted treasures.”'
+            : '“Few find Mist-Hollow, and fewer still step across this threshold. Take only what your coin and courage can bear.”',
+      },
+      {
+        id: 'int_archivist_scrolls',
+        kind: 'examine',
+        name: 'Celadon Scroll Alcove',
+        role: 'Sanctuary Archives',
+        icon: '📜',
+        x: 49.8,
+        y: 52.0,
+        examineLines: [
+          'Three hundred years of pale-inked scrolls rest beneath arched limestone alcoves framed in swaying celadon silk.',
+          'One ledger bound in golden cord pairs two ancient crests: a falcon’s wing and a twin-spired crown.',
+        ],
+      },
+      {
+        id: 'int_archivist_codex',
+        kind: 'examine',
+        name: 'Illuminated Sky-Codex',
+        role: 'Cedar Podium',
+        icon: '📖',
+        x: 39.2,
+        y: 71.0,
+        examineLines: [
+          'The gilded pages lie open to a hand-tinted diagram showing how six Sky-Anchors sing together to keep the islands aloft.',
+          'Margin notes in a graceful, hurried hand warn against binding the First Anchor to a single throne.',
+        ],
+      },
+      {
+        id: 'int_archivist_exit',
+        kind: 'exit',
+        name: 'Mist-Hollow Shrine',
+        role: 'Step Outside',
+        x: 19.5,
+        y: 77.0,
+      },
+    ],
+  },
+
+  stormwall_foundry: {
+    id: 'interior_stormwall_foundry',
+    shopId: 'stormwall_foundry',
+    cityId: 'stormwall_bastion',
+    returnSpotId: 'spot_stormwall_smithy',
+    isInterior: true,
+    name: 'Stormwall Rune-Forge & Anvil',
+    subtitle: 'Stormwall Bastion · Gale-Driven Forge, Runes & +3 Tempering',
+    skyGradient: 'linear-gradient(180deg, #273046 0%, #141925 100%)',
+    spots: [
+      {
+        id: 'int_orin_keeper',
+        kind: 'npc',
+        name: 'Forge-Master Orin',
+        role: 'Master Rune-Smith',
+        spriteKey: 'orin',
+        x: 60.8,
+        y: 51.8,
+        scale: 1.06,
+        facing: 'left',
+        isInFront: false,
+        talkSpot: { x: 58.0, y: 63.0 },
+        opensShopId: 'stormwall_foundry',
+        getDialogue: (camp) =>
+          camp.completedChapters.includes(8)
+            ? '“With the turbines humming free, my blue hearth burns hotter than ever! Step up for storm-quenched steel, runes, and +3 tempering.”'
+            : '“Welcome to the hottest anvil east of Aurelia! Storm-quenched blades, heavy fortress plate, Triad decks, and full +3 tempering.”',
+      },
+      {
+        id: 'int_stormforge_hearth',
+        kind: 'examine',
+        name: 'Blue-Flame Rune Hearth & Anvil',
+        role: 'Gale-Fed Forge',
+        icon: '⚡',
+        x: 74.0,
+        y: 68.5,
+        examineLines: [
+          'Brass bellows driven by the wall’s turning wind-gears fan a roar of storm-blue flame across the stone hearth.',
+          'Raw Sky-Shard crystals perched on the right shelf pulse in rhythm with the glowing runic anvil below.',
+        ],
+      },
+      {
+        id: 'int_stormforge_bench',
+        kind: 'examine',
+        name: 'Rune-Etching Workbench',
+        role: 'Aether Runes',
+        icon: '◈',
+        x: 42.5,
+        y: 74.5,
+        examineLines: [
+          'Three freshly carved cyan Aether Runes cool beside precision chisels, alchemical flasks, and tempering oil.',
+          'The fine brass gearwork spinning along the back wall keeps the room humming with dry electric warmth.',
+        ],
+      },
+      {
+        id: 'int_stormforge_exit',
+        kind: 'exit',
+        name: 'Stormwall Bastion',
+        role: 'Step Outside',
+        x: 17.5,
+        y: 73.5,
+      },
+    ],
+  },
+
+  stormwall_armory: {
+    id: 'interior_stormwall_armory',
+    shopId: 'stormwall_armory',
+    cityId: 'stormwall_bastion',
+    returnSpotId: 'spot_stormwall_vault',
+    isInterior: true,
+    name: 'Archon’s Reliquary & Card Salon',
+    subtitle: 'Stormwall Bastion · Eastern Vault Relics & Sovereign Packs',
+    skyGradient: 'linear-gradient(180deg, #222c46 0%, #121726 100%)',
+    spots: [
+      {
+        id: 'int_rhea_keeper',
+        kind: 'npc',
+        name: 'Lady Rhea',
+        role: 'Reliquary & Salon Keeper',
+        spriteKey: 'rhea',
+        x: 63.0,
+        y: 47.5,
+        scale: 1.05,
+        facing: 'left',
+        isInFront: false,
+        talkSpot: { x: 60.5, y: 65.0 },
+        opensShopId: 'stormwall_armory',
+        getDialogue: (camp) =>
+          camp.completedChapters.includes(10)
+            ? '“Sovereign of the free skies—every Vault relic and rare card in this salon is honored to serve your company.”'
+            : '“Eastern Wall relics, Vault vestments, and Stormwall Sovereign Packs for challengers brave enough for the Grand Cup.”',
+      },
+      {
+        id: 'int_armory_case',
+        kind: 'examine',
+        name: 'Illuminated Reliquary Cabinet',
+        role: 'Vault Display',
+        icon: '👑',
+        x: 43.0,
+        y: 49.5,
+        examineLines: [
+          'Beneath arched leaded glass, four framed Sovereign Triad cards flank a leather-bound Vault codex.',
+          'In the corner vitrines stand thunder-crested halberds and gold-trimmed cloaks worn by Stormwall’s Valkyrie Wing.',
+        ],
+      },
+      {
+        id: 'int_armory_table',
+        kind: 'examine',
+        name: 'Sovereign Salon Duel Table',
+        role: 'Triad Table',
+        icon: '🃏',
+        x: 40.0,
+        y: 76.5,
+        examineLines: [
+          'Six rare cards rest mid-gambit on royal-blue velvet trimmed with gold fringe—clearly an unfinished Same Wall match.',
+          'Archon Valerius’s own brass card-weight sits on the right chair, waiting for his next rematch.',
+        ],
+      },
+      {
+        id: 'int_armory_exit',
+        kind: 'exit',
+        name: 'Stormwall Bastion',
+        role: 'Step Outside',
+        x: 19.5,
+        y: 76.5,
+      },
+    ],
+  },
 };
 
-export function getShopInterior(shopId) {
-  return SHOP_INTERIORS[shopId] || null;
+export const INN_INTERIORS = {
+  solis_inn: {
+    id: 'interior_solis_inn',
+    innCityId: 'port_solis',
+    cityId: 'port_solis',
+    returnSpotId: 'spot_solis_inn',
+    isInterior: true,
+    name: 'The Gilded Lantern Inn',
+    subtitle: 'Port Solis · Warm Harbour Hearth, Hot Chowder & Rest',
+    skyGradient: 'linear-gradient(180deg, #3c291b 0%, #20140d 100%)',
+    spots: [
+      {
+        id: 'int_rosa_keeper',
+        kind: 'npc',
+        name: 'Innkeeper Rosa',
+        role: 'Gilded Lantern Host',
+        spriteKey: 'innkeeper_rosa',
+        x: 66.5,
+        y: 45.5,
+        scale: 1.05,
+        facing: 'left',
+        isInFront: false,
+        talkSpot: { x: 66.0, y: 63.0 },
+        opensInnCityId: 'port_solis',
+        getDialogue: (camp) =>
+          camp.needsRest()
+            ? '“Come in out of the harbour salt, Tala! Fresh bread’s on the bar, chowder’s hot, and soft beds upstairs will restore your whole company.”'
+            : '“Welcome to the Gilded Lantern, dears! Your company looks bright-eyed and rested—stay by the hearth as long as you like.”',
+      },
+      {
+        id: 'int_solis_inn_hearth',
+        kind: 'examine',
+        name: 'Airship Mantel & Fireplace',
+        role: 'Tavern Hearth',
+        icon: '⛵',
+        x: 75.5,
+        y: 73.5,
+        examineLines: [
+          'A hand-carved model sky-skiff with tiny canvas sails perches beside a polished brass ship’s wheel over the crackling brick hearth.',
+          'Harbour captains swear touching the wooden hull brings steady tail-winds all the way to the Observatory.',
+        ],
+      },
+      {
+        id: 'int_solis_inn_table',
+        kind: 'examine',
+        name: 'Steaming Harbour Chowder',
+        role: 'Tavern Table',
+        icon: '🍲',
+        x: 40.5,
+        y: 72.0,
+        examineLines: [
+          'Warm clay bowls of spiced Port Solis fish chowder send fragrant ribbons of steam toward the rafters.',
+          'Someone left a lucky brass coin tucked beneath a bread plate for the next weary falconer.',
+        ],
+      },
+      {
+        id: 'int_solis_inn_exit',
+        kind: 'exit',
+        name: 'Port Solis',
+        role: 'Step Outside',
+        x: 16.5,
+        y: 75.5,
+      },
+    ],
+  },
+
+  stormwall_inn: {
+    id: 'interior_stormwall_inn',
+    innCityId: 'stormwall_bastion',
+    cityId: 'stormwall_bastion',
+    returnSpotId: 'spot_stormwall_inn',
+    isInterior: true,
+    name: 'Gale-Hearth Inn',
+    subtitle: 'Stormwall Bastion · Firelit Shelter, Hot Stew & Rest',
+    skyGradient: 'linear-gradient(180deg, #3a2417 0%, #1d120b 100%)',
+    spots: [
+      {
+        id: 'int_marta_keeper',
+        kind: 'npc',
+        name: 'Innkeeper Marta',
+        role: 'Gale-Hearth Host',
+        spriteKey: 'marta',
+        x: 65.5,
+        y: 47.0,
+        scale: 1.05,
+        facing: 'left',
+        isInFront: false,
+        talkSpot: { x: 64.5, y: 64.0 },
+        opensInnCityId: 'stormwall_bastion',
+        getDialogue: (camp) =>
+          camp.needsRest()
+            ? '“In with you before the eastern gale steals your cloaks! The stew’s bubbling and the upstairs bunks will mend every bruise.”'
+            : '“Warm your hands by my hearth, Falconer! Your company’s already at full strength, though there’s always a fresh loaf waiting.”',
+      },
+      {
+        id: 'int_stormwall_inn_kettle',
+        kind: 'examine',
+        name: 'Bubbling Iron Hearth Kettle',
+        role: 'Roaring Fireplace',
+        icon: '🔥',
+        x: 72.0,
+        y: 73.5,
+        examineLines: [
+          'Marta’s heavy cast-iron kettle simmers steadily over orange pine logs, filling the timber hall with the rich scent of rosemary stew.',
+          'Heavy storm shutters rattle outside, making the firelit warmth feel twice as sweet.',
+        ],
+      },
+      {
+        id: 'int_stormwall_inn_table',
+        kind: 'examine',
+        name: 'Candlelit Storm-Shelter Table',
+        role: 'Dining Table',
+        icon: '🕯',
+        x: 37.0,
+        y: 74.0,
+        examineLines: [
+          'Two tall brass candlesticks burn without a flicker on the scarred pine table, flanked by stout timber stools.',
+          'Carved into the table corner are the initials of Valkyrie Wing sentries who waited out three days of lightning here.',
+        ],
+      },
+      {
+        id: 'int_stormwall_inn_exit',
+        kind: 'exit',
+        name: 'Stormwall Bastion',
+        role: 'Step Outside',
+        x: 18.5,
+        y: 74.5,
+      },
+    ],
+  },
+};
+
+export const ALL_INTERIORS = { ...SHOP_INTERIORS, ...INN_INTERIORS };
+
+export function getShopInterior(interiorId) {
+  return ALL_INTERIORS[interiorId] || null;
 }

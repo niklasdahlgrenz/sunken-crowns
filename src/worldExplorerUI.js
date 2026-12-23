@@ -185,6 +185,7 @@ const CLICKS = {
   'btn-open-chronicle': (ui) => ui.openModal('chronicle'),
   'btn-open-saves': (ui) => ui.openModal('saves'),
   'btn-rest-city': (ui) => ui.restAtCurrentCity(),
+  'btn-inn-rest': (ui) => ui.restAtCurrentCity(),
   'btn-enter-arena': (ui) => ui.enterSkyArena(),
   'btn-start-ngplus': (ui) => ui.startNewGamePlus(),
   'btn-open-cup': (ui) => ui.openModal('tournament', { tournamentId: ui.game.campaign.getTournamentRun().tournament.id }),
@@ -515,13 +516,18 @@ export class WorldExplorerUI {
   }
 
   buildInteriorHeaderHTML(interior, city) {
+    const keeper =
+      WORLD_SHOPS[interior.shopId]?.keeper ||
+      interior.spots.find((s) => s.kind === 'npc')?.name ||
+      'the keeper';
+    const action = interior.innCityId ? 'rest your company' : 'browse';
     return `
       <div class="city-header-left">
         <div class="city-quest-chip" title="${esc(interior.subtitle)}">
           <span class="wh-kicker">INDOORS</span>
           <span class="wh-goal">${esc(interior.name)}</span>
         </div>
-        <span class="city-sub-meta">Talk to ${esc(WORLD_SHOPS[interior.shopId]?.keeper || 'the shopkeeper')} to browse · Examine curios around the room</span>
+        <span class="city-sub-meta">Talk to ${esc(keeper)} to ${action} · Examine curios around the room</span>
       </div>
       <div class="city-header-right">
         <button class="hud-pill-btn" id="btn-exit-interior" title="Step back outside into ${esc(city.name)}">🚪 Step Outside</button>
@@ -622,8 +628,16 @@ export class WorldExplorerUI {
       } else {
         this.openModal('shop', { shopId: spot.shopId, tab: 'buy' });
       }
+    } else if (spot.kind === 'inn') {
+      if (getShopInterior(spot.interiorId)) {
+        this.enterInterior(spot.interiorId);
+      } else {
+        this.restAtCurrentCity();
+      }
     } else if (spot.kind === 'npc' && spot.opensShopId) {
       this.openModal('shop', { shopId: spot.opensShopId, tab: 'buy' });
+    } else if (spot.kind === 'npc' && spot.opensInnCityId) {
+      this.openModal('inn', { cityId: spot.opensInnCityId, spot });
     } else if (spot.kind === 'tournament') {
       this.openModal('tournament', { tournamentId: spot.tournamentId });
     } else if (spot.kind === 'npc' && options.fromConverse && !this.hasNpcAction(spot)) {
@@ -913,7 +927,7 @@ export class WorldExplorerUI {
     this.render();
     const key =
       (kind === 'shop' && WORLD_SHOPS[data.shopId]?.spriteKey) ||
-      (kind === 'npc' && data.spot?.spriteKey) ||
+      ((kind === 'npc' || kind === 'inn') && data.spot?.spriteKey) ||
       (kind === 'tournament' && data.spot?.spriteKey);
     if (key && this.game.spriteBank?.ensureReady) {
       this.game.spriteBank.ensureReady([key]).then(() => {
@@ -966,6 +980,7 @@ export class WorldExplorerUI {
     const builders = {
       npc: () => this.buildNpcHTML(data.spot, data),
       shop: () => this.buildShopHTML(WORLD_SHOPS[data.shopId], data.tab),
+      inn: () => this.buildInnHTML(data.cityId, data.spot),
       secret: () => this.buildSecretHTML(data.sec),
       pack: () => this.buildPackHTML(data),
       board: () => this.buildBoardHTML(),
@@ -1184,6 +1199,57 @@ export class WorldExplorerUI {
   acceptQuest(questId) {
     if (!this.game.campaign.acceptQuest(questId)) return;
     this.render();
+  }
+
+  // =========================================================================
+  // WALKABLE INNS (REST & RECOVERY)
+  // =========================================================================
+  buildInnHTML(cityId, spot) {
+    const camp = this.game.campaign;
+    const rest = camp.getRestInfo(cityId);
+    const feeLabel = rest.cost > 0 ? `${rest.cost} G` : 'Free';
+    const rows = camp.unlockedHeroes.map((heroId) => {
+      const def = HERO_DEFS[heroId];
+      const v = camp.getHeroVitals(heroId);
+      const hpPct = Math.round((v.hp / Math.max(1, v.maxHp)) * 100);
+      const mpPct = Math.round((v.mp / Math.max(1, v.maxMp)) * 100);
+      const tired = v.hp < v.maxHp || v.mp < v.maxMp;
+      return `
+        <div class="shop-row-card ${tired ? '' : 'rarity-common'}">
+          <div class="sr-main">
+            <div class="sr-title">${esc(def.name)} <span class="muted">${esc(def.role)}</span></div>
+            <div class="sr-desc">
+              <b>HP:</b> ${v.hp}/${v.maxHp} (${hpPct}%) · <b>MP:</b> ${v.mp}/${v.maxMp} (${mpPct}%)
+            </div>
+          </div>
+          <span class="badge ${tired ? 'badge-open' : 'badge-clear'}">${tired ? 'Fatigued' : '✓ Rested'}</span>
+        </div>`;
+    });
+    return `
+      <div class="npc-dialog-head">
+        <img class="npc-dialog-portrait" src="${this.getPortrait(spot.spriteKey, 'happy')}" alt="" />
+        <div class="sr-main">
+          <div class="modal-kicker">${esc(spot.role)} · ${esc(rest.name)}</div>
+          <h2 class="npc-dialog-name" id="world-modal-title">${esc(spot.name)}</h2>
+        </div>
+        <div class="gold-readout">🪙 ${camp.gold} G</div>
+      </div>
+      <p class="npc-dialog-line">${esc(spot.getDialogue(camp))}</p>
+      <div class="modal-scroll">
+        <div class="shop-section-title">🛏 Company Condition</div>
+        <div class="shop-rows">${rows.join('')}</div>
+      </div>
+      <div class="npc-dialog-actions">
+        ${
+          rest.needed
+            ? `<button class="btn-primary" id="btn-inn-rest" data-default="1" ${rest.canAfford ? '' : 'disabled'}>
+                 🛏 Rest Until Morning (${feeLabel})
+               </button>`
+            : `<button class="btn-ghost" disabled>✓ Full HP &amp; MP — Company Already Rested</button>`
+        }
+        <button class="btn-secondary" data-close-modal="1">Stay by the Hearth</button>
+      </div>
+    `;
   }
 
   // =========================================================================

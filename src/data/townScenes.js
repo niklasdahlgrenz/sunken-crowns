@@ -64,6 +64,7 @@ import { STORMWALL_BASTION } from './towns/stormwallBastion.js';
 import { WATCHTOWER_OUTPOST } from './towns/watchtowerOutpost.js';
 import { OBSERVATORY_QUARTER } from './towns/observatoryQuarter.js';
 import { INTERIOR_MINA_CURIOS } from './towns/interiorMinaCurios.js';
+import { EXTRA_INTERIOR_SCENES } from './towns/interiorsAll.js';
 
 export const TOWN_SCENES = {
   banaue_aerie: BANAUE_AERIE,
@@ -73,4 +74,5 @@ export const TOWN_SCENES = {
   watchtower_outpost: WATCHTOWER_OUTPOST,
   observatory_quarter: OBSERVATORY_QUARTER,
   interior_mina_curios: INTERIOR_MINA_CURIOS,
+  ...EXTRA_INTERIOR_SCENES,
 };
