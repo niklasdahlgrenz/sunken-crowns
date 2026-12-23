@@ -702,7 +702,7 @@ function depthScaleAt(y) {
   return 0.72 + 0.48 * clamp((y - 28) / 60, 0, 1);
 }
 
-class Figure {
+export class Figure {
   constructor(spriteKey, x, y, { id = spriteKey, name, facing = 'right', scale = 1 }) {
     this.id = id;
     this.spriteKey = spriteKey;
@@ -720,6 +720,7 @@ class Figure {
     this.landSquash = 0;
     this.greetingLeft = 0;
     this.stride = 0;
+    this.stepLength = STRIDE_PER_STEP;
     this.hop = 0;
     this.lean = 0;
     this.sway = 0;
@@ -797,7 +798,7 @@ class Figure {
     }
 
     const step = Math.floor(this.stride);
-    this.stride += distance / STRIDE_PER_STEP;
+    this.stride += distance / this.stepLength;
     const strideWave = Math.sin(this.stride * Math.PI);
     const targetHop = calm ? 0 : Math.abs(strideWave) * clamp(0.45 + 0.55 * speedRatio, 0.45, 1.25);
     this.hop += (targetHop - this.hop) * expBlend(24, dt);
@@ -1022,7 +1023,8 @@ export class CityWalkEngine {
     this.canvas = canvas;
     this.header = header;
     this.headerBoxes = [];
-    this.ctx = canvas.getContext('2d');
+    this.ctx = this.openContext(canvas);
+    this.pace = { walk: WALK_SPEED, click: CLICK_WALK_SPEED, sprint: SPRINT_SPEED };
     this.game = game;
     this.city = city;
     this.layout = CITY_LAYOUTS[city.id];
@@ -1085,6 +1087,11 @@ export class CityWalkEngine {
     this.bindEvents();
     this.resize();
     this.updateLoop();
+  }
+
+  /** The living towns (src/town) draw the same city in another way. */
+  openContext(canvas) {
+    return canvas.getContext('2d');
   }
 
   // =========================================================================
@@ -1530,7 +1537,7 @@ export class CityWalkEngine {
 
     if (dx !== 0 || dy !== 0) {
       const len = Math.hypot(dx, dy);
-      const maxSpeed = isSprinting ? SPRINT_SPEED : WALK_SPEED;
+      const maxSpeed = isSprinting ? this.pace.sprint : this.pace.walk;
       const targetVx = (dx / len) * maxSpeed;
       const targetVy = (dy / len) * maxSpeed;
       const reversing = player.vx * targetVx + player.vy * targetVy < 0;
@@ -1565,7 +1572,7 @@ export class CityWalkEngine {
         px = waypoint.x;
         py = waypoint.y;
       }
-      const maxSpeed = isSprinting ? SPRINT_SPEED : CLICK_WALK_SPEED;
+      const maxSpeed = isSprinting ? this.pace.sprint : this.pace.click;
       const arrivalFactor = clamp(remaining / ARRIVAL_SLOW_DIST, 0, 1);
       const desiredSpeed = maxSpeed * (0.26 + 0.74 * arrivalFactor);
       const currentSpeed = Math.hypot(player.vx, player.vy);
@@ -1600,7 +1607,7 @@ export class CityWalkEngine {
       this.raiseDust(player);
     }
     this.trail.extend(player.x, player.y);
-    const isRunningFast = isSprinting && player.moving && player.speed > WALK_SPEED * 1.12;
+    const isRunningFast = isSprinting && player.moving && player.speed > this.pace.walk * 1.12;
     this.updateGhosts(dt, isRunningFast && !calm);
   }
 
@@ -1655,7 +1662,7 @@ export class CityWalkEngine {
       let stepX = nextX - companion.x;
       let stepY = nextGroundY / DEPTH_STRETCH - companion.y;
       const stepDist = Math.hypot(stepX, stepY * DEPTH_STRETCH);
-      const maxStep = SPRINT_SPEED * 1.25 * dt;
+      const maxStep = this.pace.sprint * 1.25 * dt;
       if (stepDist > maxStep && stepDist > 0.0001) {
         const cap = maxStep / stepDist;
         stepX *= cap;

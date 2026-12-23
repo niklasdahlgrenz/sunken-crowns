@@ -43,6 +43,7 @@ The browser walkthrough uses the Chrome, Edge, or Chromium on your computer, or 
 | `bounty1`, `trial` | The Corsair's Cove bounty and the Trial of the First Falconer |
 | `cutscene&scene=<scene>` | A painted story scene from `src/data/cutscenes.js` |
 | `contract&id=<contract>` | A contract from `src/data/contracts.js`; add `&veteran=1` for veteran terms |
+| `town_banaue` | The living Banaue: the same town in depth, with walking people, evening light and conversations |
 | `world_banaue`, `world_solis`, `world_watchtower`, `world_observatory`, `world_mist` | A city, with the party and purse of that point in the story |
 
 ## What Is Inside
@@ -82,6 +83,7 @@ src/
   data/                 all content, from battles and cards to the score
 tests/                  npm test; tests/browser/ holds the walkthrough
 tools/serve.mjs         the static server behind npm start
+tools/paint-town-plate.mjs  optional: paints the empty stage behind a living town (src/town)
 ```
 
 ## Adding Content

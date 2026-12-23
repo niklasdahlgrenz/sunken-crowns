@@ -61,6 +61,11 @@ const PREVIEW_ROUTES = {
       game.startContract(params.get('id'), { veteran: params.has('veteran'), force: true }) || game.openCamp(),
   },
   world_banaue: { city: 'banaue_aerie', heroes: ['tala', 'kaelen', 'astrid'], chapters: [1], gold: 340, shards: 3, reputation: 120 },
+  // The living town: Banaue in depth, with walking people. ?preview=world_banaue is the flat stage.
+  town_banaue: {
+    city: 'banaue_aerie', heroes: ['tala', 'astrid'], chapters: [1], gold: 340, shards: 3, reputation: 120,
+    livingTowns: true,
+  },
   world_solis: { city: 'port_solis', heroes: ['tala', 'kaelen', 'astrid'], chapters: [1, 4], gold: 340, shards: 3, reputation: 120 },
   world_watchtower: { city: 'watchtower_outpost', heroes: FULL_COMPANY.slice(0, 5), chapters: [1, 2], gold: 460, shards: 4, reputation: 210 },
   world_observatory: { city: 'observatory_quarter', heroes: FULL_COMPANY, chapters: [1, 2, 3], gold: 560, shards: 5, reputation: 320 },
@@ -251,6 +256,7 @@ export class SunkenCrownsGame {
       camp.triad.ownedCards.lucian_card = 1;
     }
     if (preview.city) camp.world.currentCityId = preview.city;
+    this.livingTowns = !!preview.livingTowns;
     if (preview.open) preview.open(this, params);
     else this.openCamp();
     return true;

@@ -95,6 +95,12 @@
   background: rgba(12, 18, 30, 0.74);
   border-color: rgba(223, 179, 90, 0.3);
   opacity: 0.78;
+  transition: opacity 0.18s ease;
+}
+
+body:has(#story-dialogue.show) .city-controls-bar {
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* The event's text gives way before the header breaks into two rows. */
@@ -955,4 +961,100 @@
   .board-notice {
     transition: none;
   }
+}
+
+/* =========================================================================
+   LIVING TOWNS (src/town)
+   ========================================================================= */
+.town-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.town-overlay > div {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: max-content;
+  opacity: 0;
+  transition: opacity 0.22s;
+  will-change: transform, opacity;
+}
+
+.town-overlay > .show {
+  opacity: 1;
+}
+
+/* Each word hangs above or below its point; the inner margin keeps the moving transform to whole translations. */
+.town-plate,
+.town-bubble {
+  translate: -50% -100%;
+}
+
+.town-prompt {
+  translate: -50% 0;
+  padding: 4px 13px;
+  border-radius: 999px;
+  background: rgba(24, 16, 12, 0.78);
+  border: 1px solid rgba(255, 217, 138, 0.55);
+  color: #ffeec6;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  white-space: pre;
+}
+
+.town-plate {
+  text-align: center;
+  text-shadow: 0 1px 2px #160c06, 0 0 9px rgba(22, 12, 6, 0.95), 0 0 20px rgba(22, 12, 6, 0.7);
+}
+
+.town-plate-name {
+  color: #fff6e0;
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.town-plate-role {
+  color: #ffdf9e;
+  font-size: 12.5px;
+}
+
+.town-plate-tag {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  text-shadow: none;
+}
+
+.town-plate-tag:empty {
+  display: none;
+}
+
+.town-bubble {
+  max-width: 290px;
+  padding: 8px 14px 9px;
+  border-radius: 14px;
+  background: rgba(255, 249, 234, 0.95);
+  box-shadow: 0 6px 18px rgba(40, 20, 10, 0.32);
+  color: #3a2416;
+}
+
+.town-bubble-name {
+  color: #9a5a1e;
+  font-size: 11.5px;
+  font-weight: 750;
+}
+
+.town-bubble-text {
+  font-size: 14px;
+  line-height: 1.38;
 }
