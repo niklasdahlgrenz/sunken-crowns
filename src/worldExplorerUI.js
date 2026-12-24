@@ -697,9 +697,32 @@ export class WorldExplorerUI {
     return `
       <div class="overworld-canvas">
         <img src="./assets/world_map_sky.jpg" alt="" class="world-map-art-bg" draggable="false" />
+        <div class="map-living-sky" aria-hidden="true">
+          <span class="map-sky-cloud cloud-a"></span>
+          <span class="map-sky-cloud cloud-b"></span>
+          <span class="map-sky-cloud cloud-c"></span>
+          <svg class="map-sky-decor" viewBox="0 0 1000 560" preserveAspectRatio="none">
+            <g class="map-sky-birds flock-a">
+              <path d="M0,6 Q4,0 8,6 Q12,0 16,6" />
+              <path d="M22,12 Q25,7 28,12 Q31,7 34,12" />
+              <path d="M12,18 Q15,14 18,18 Q21,14 24,18" />
+            </g>
+            <g class="map-sky-birds flock-b">
+              <path d="M0,5 Q3,0 6,5 Q9,0 12,5" />
+              <path d="M16,10 Q19,6 22,10 Q25,6 28,10" />
+            </g>
+          </svg>
+          <img src="./assets/map/sky_airship.png" alt="" class="map-airship ship-main" draggable="false" />
+          <img src="./assets/map/sky_airship.png" alt="" class="map-airship ship-far" draggable="false" />
+        </div>
         <svg class="map-routes-svg" width="100%" height="100%" aria-hidden="true">${lanes}</svg>
         <div class="map-compass">N ✦</div>
-        <div class="map-legend">Sky-Archipelago Overworld · Select an Island to Travel</div>
+        <div class="map-legend">
+          <span>Sky-Archipelago</span>
+          <span class="ml-key"><i class="ml-dot open"></i>Available</span>
+          <span class="ml-key"><i class="ml-dot visited"></i>Visited</span>
+          <span class="ml-key"><i class="ml-dot locked"></i>Locked</span>
+        </div>
         ${WORLD_CITIES.map((city) => this.buildIslandHTML(camp, city, city === selected, evt)).join('')}
       </div>
       <aside class="map-detail-panel">
@@ -712,18 +735,48 @@ export class WorldExplorerUI {
   buildIslandHTML(camp, city, isSelected, evt) {
     const isOpen = camp.isCityUnlocked(city.id);
     const isHere = camp.world.currentCityId === city.id;
-    const label = isOpen ? esc(city.name) : city.isSecretCity ? '??? (Shrouded Isle)' : `🔒 ${esc(city.name)}`;
-    const orb = isHere
-      ? `<img class="map-tala-pin" src="${this.getPortrait('tala')}" alt="You are here" />`
-      : `<span class="island-icon">${isOpen ? (city.isSecretCity ? '✨' : '🏝') : '☁'}</span>`;
+    const isVisited = isHere || (camp.world.visitedCities || ['banaue_aerie']).includes(city.id);
+    const hasEvent = isOpen && evt.cityId === city.id;
+    const hasQuest =
+      isOpen &&
+      (camp.world.activeQuests || []).some((qid) => QUESTS[qid]?.cityId === city.id);
+    const hasBattle =
+      isOpen &&
+      city.spots.some(
+        (s) =>
+          s.kind === 'battle' &&
+          (!s.isHiddenUntil || s.isHiddenUntil(camp)) &&
+          (!s.isUnlocked || s.isUnlocked(camp)) &&
+          !camp.completedChapters.includes(s.chapterId)
+      );
+    const stateClass = !isOpen ? 'locked' : isVisited ? 'unlocked visited' : 'unlocked available';
+    const label = isOpen ? esc(city.name) : city.isSecretCity ? '??? (Shrouded Isle)' : esc(city.name);
+    const badges = [];
+    if (!isOpen) badges.push('<span class="map-status-tag tag-locked">🔒 LOCKED</span>');
+    else if (!isVisited) badges.push('<span class="map-status-tag tag-open">✦ NEW</span>');
+    if (hasEvent) badges.push('<span class="map-status-tag tag-event">✦ EVENT</span>');
+    if (hasQuest) badges.push('<span class="map-status-tag tag-quest">! QUEST</span>');
+    if (hasBattle) badges.push('<span class="map-status-tag tag-battle">⚔ BATTLE</span>');
+    const landmarkSrc = `./assets/map/landmark_${city.id}.png`;
     return `
-      <button class="map-island-node ${isOpen ? 'unlocked' : 'locked'} ${isHere ? 'current' : ''} ${isSelected ? 'selected' : ''}"
+      <button class="map-island-node ${stateClass} ${isHere ? 'current' : ''} ${isSelected ? 'selected' : ''}"
         style="left:${city.mapPos.x}%; top:${city.mapPos.y}%;" data-map-city="${city.id}" aria-pressed="${isSelected}">
-        ${isOpen && evt.cityId === city.id ? '<span class="map-evt-ping">✦ EVENT</span>' : ''}
-        <span class="island-orb">${orb}</span>
+        ${badges.length ? `<span class="map-badge-row">${badges.join('')}</span>` : ''}
+        <span class="island-landmark-wrap">
+          <img class="island-landmark-img" src="${landmarkSrc}" alt="" draggable="false" />
+          ${
+            isHere
+              ? `<span class="map-here-crest" title="Tala’s company is here">
+                   <img class="map-tala-pin" src="${this.getPortrait('tala')}" alt="You are here" />
+                 </span>`
+              : !isOpen
+                ? '<span class="map-lock-sigil" aria-hidden="true">🔒</span>'
+                : ''
+          }
+        </span>
         <span class="island-caption">
-          <strong>${label}</strong>
-          ${isOpen ? this.buildIslandCounters(camp, city.id) : ''}
+          <strong>${isOpen && isVisited ? '<span class="cap-visited" title="Visited">✓ </span>' : ''}${label}</strong>
+          ${isOpen ? this.buildIslandCounters(camp, city.id) : '<span class="island-locked-sub">Shrouded</span>'}
         </span>
       </button>
     `;
@@ -1360,7 +1413,7 @@ export class WorldExplorerUI {
       const canCraft = camp.gold >= r.cost.gold && camp.world.shards >= r.cost.shards;
       return `
         <div class="shop-row-card rarity-${r.tier >= 3 ? 'epic' : 'rare'}">
-          <div class="sr-icon-big">${r.icon}</div>
+          <div class="sr-icon-big">${renderConsumableIcon(r)}</div>
           <div class="sr-main">
             <div class="sr-title">${esc(r.name)} ${owned > 0 ? `<span class="badge badge-clear">Owned ×${owned}</span>` : ''}</div>
             <div class="sr-desc"><b>⚔ Weapon:</b> ${esc(r.weaponPerk)} · <b>🛡 Armor:</b> ${esc(r.armorPerk)}</div>
@@ -1395,6 +1448,7 @@ export class WorldExplorerUI {
     const { id, name, desc, price } = shop.specialKeyItem;
     return `
       <div class="shop-row-card secret-row">
+        <div class="sr-icon-big">${renderConsumableIcon({ id, icon: '🗺' })}</div>
         <div class="sr-main">
           <div class="sr-title">${esc(name)}</div>
           <div class="sr-desc">${esc(desc)}</div>

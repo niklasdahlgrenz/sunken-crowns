@@ -1782,7 +1782,7 @@ export class GameUI {
           </div>
           ${
             wRune
-              ? `<strong>${wRune.icon} ${esc(wRune.name)}</strong>
+              ? `<strong>${renderConsumableIcon(wRune, 'item-svg-inline')} ${esc(wRune.name)}</strong>
                  <div class="chip-row">${formatStatChips(wRune.weaponStats)}</div>
                  <div class="ds-desc">${esc(wRune.weaponPerk)}</div>`
               : '<span class="muted">Empty — socket a crafted rune below.</span>'
@@ -1795,7 +1795,7 @@ export class GameUI {
           </div>
           ${
             aRune
-              ? `<strong>${aRune.icon} ${esc(aRune.name)}</strong>
+              ? `<strong>${renderConsumableIcon(aRune, 'item-svg-inline')} ${esc(aRune.name)}</strong>
                  <div class="chip-row">${formatStatChips(aRune.armorStats)}</div>
                  <div class="ds-desc">${esc(aRune.armorPerk)}</div>`
               : '<span class="muted">Empty — socket a crafted rune below.</span>'
@@ -1815,7 +1815,7 @@ export class GameUI {
                    return `
                      <div class="rune-row">
                        <div class="rr-main">
-                         <strong>${r.icon} ${esc(r.name)}</strong> <span class="muted">(${free} free / ${totalCount} owned)</span>
+                         <strong>${renderConsumableIcon(r, 'item-svg-inline')} ${esc(r.name)}</strong> <span class="muted">(${free} free / ${totalCount} owned)</span>
                          <div class="ds-desc">⚔ ${esc(r.weaponPerk)} · 🛡 ${esc(r.armorPerk)}</div>
                        </div>
                        <div class="rr-btns">
@@ -1850,7 +1850,7 @@ export class GameUI {
             return `
               <div class="rune-forge-card">
                 <div class="rfc-head">
-                  <strong>${r.icon} ${esc(r.name)}</strong>
+                  <strong>${renderConsumableIcon(r, 'item-svg-inline')} ${esc(r.name)}</strong>
                   ${owned > 0 ? `<span class="badge badge-clear">×${owned}</span>` : ''}
                 </div>
                 <div class="ds-desc"><b>⚔ Wpn:</b> ${esc(r.weaponPerk)}</div>
@@ -2492,7 +2492,7 @@ export class GameUI {
             kicker: `${slot === 'weapon' ? 'WEAPON' : 'ARMOR'} AETHER RUNE`,
             body: perk,
             accent: '#ffad66',
-          })}>${r.icon} ${esc(r.name.replace(' Rune', ''))}</span>`
+          })}>${renderConsumableIcon(r, 'item-svg-inline')} ${esc(r.name.replace(' Rune', ''))}</span>`
         );
       }
     }
@@ -2701,7 +2701,7 @@ export class GameUI {
       const item = CONSUMABLES[selectedConsumableId];
       setHtml(
         this.elSkillInfo,
-        `<span class="si-badge heal">🎒 ${esc(item.name)}</span>
+        `<span class="si-badge heal">${renderConsumableIcon(item, 'item-svg-inline')} ${esc(item.name)}</span>
          <span class="si-text">${esc(item.desc)} <em>(Click a highlighted ally tile · Rng ${item.maxRange})</em></span>`
       );
     } else {

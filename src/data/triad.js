@@ -25,6 +25,7 @@ export const TRIAD_CARDS = {
     modGold: 10,
     modElixir: 'swift_tonic',
     flavor: 'Nests beneath the eaves of Banaue Aerie’s watch-posts.',
+    cardArt: './assets/cards/card_village_sparrow.jpg',
   },
   militia_spear: {
     id: 'militia_spear',
@@ -39,6 +40,7 @@ export const TRIAD_CARDS = {
     modGold: 10,
     modElixir: 'might_tonic',
     flavor: 'Stands dawn guard along the terraced border trails.',
+    cardArt: './assets/cards/card_militia_spear.jpg',
   },
   terrace_hound: {
     id: 'terrace_hound',
@@ -68,6 +70,7 @@ export const TRIAD_CARDS = {
     modGold: 12,
     modElixir: 'vital_tonic',
     flavor: 'Carved ironwood shield lacquered in Banaue gold.',
+    cardArt: './assets/cards/card_wood_buckler.jpg',
   },
   lantern_moth: {
     id: 'lantern_moth',
@@ -82,6 +85,7 @@ export const TRIAD_CARDS = {
     modGold: 12,
     modElixir: 'arcane_tonic',
     flavor: 'Drawn to sanctuary braziers on clear mountain nights.',
+    cardArt: './assets/cards/card_lantern_moth.jpg',
   },
   crimson_lancer: {
     id: 'crimson_lancer',
@@ -95,6 +99,7 @@ export const TRIAD_CARDS = {
     modGold: 22,
     modElixir: 'vital_tonic',
     flavor: 'Shield-wall regular of the Imperial Bridge Garrison.',
+    cardArt: './assets/cards/card_crimson_lancer.jpg',
   },
   imperial_archer: {
     id: 'imperial_archer',
@@ -108,6 +113,7 @@ export const TRIAD_CARDS = {
     modGold: 24,
     modElixir: 'swift_tonic',
     flavor: 'Scouts the high sandstone ledges with heavy crossbows.',
+    cardArt: './assets/cards/card_imperial_archer.jpg',
   },
   cloud_koi: {
     id: 'cloud_koi',
@@ -122,6 +128,7 @@ export const TRIAD_CARDS = {
     modGold: 12,
     modElixir: 'arcane_tonic',
     flavor: 'It swims the updrafts and has never once seen a river.',
+    cardArt: './assets/cards/card_cloud_koi.jpg',
   },
   sky_poacher: {
     id: 'sky_poacher',
@@ -135,6 +142,7 @@ export const TRIAD_CARDS = {
     modGold: 22,
     modElixir: 'might_tonic',
     flavor: 'Follows the eagle paths with a net and a bad conscience.',
+    cardArt: './assets/cards/card_sky_poacher.jpg',
   },
 
   // === LEVEL 2: ARCHIPELAGO CREATURES, LANDMARKS & PORT CARDS ===
@@ -150,6 +158,7 @@ export const TRIAD_CARDS = {
     modGold: 33,
     modElixir: 'arcane_tonic',
     flavor: 'Channels amber fire runes in service of the Sun Crown.',
+    cardArt: './assets/cards/card_synod_mage.jpg',
   },
   haribon: {
     id: 'haribon',
@@ -179,6 +188,7 @@ export const TRIAD_CARDS = {
     modGold: 40,
     modElixir: 'vital_tonic',
     flavor: 'Humming prism keeping the borderland islands aloft.',
+    cardArt: './assets/cards/card_watchtower_anchor.jpg',
   },
   banaue_arch: {
     id: 'banaue_arch',
@@ -193,6 +203,7 @@ export const TRIAD_CARDS = {
     modGold: 39,
     modElixir: 'vital_tonic',
     flavor: 'Ancient stone viaduct spanning the sunlit gorge.',
+    cardArt: './assets/cards/card_banaue_arch.jpg',
   },
   solis_skiff: {
     id: 'solis_skiff',
@@ -207,6 +218,7 @@ export const TRIAD_CARDS = {
     modGold: 43,
     modElixir: 'swift_tonic',
     flavor: 'Fast merchant clipper riding the Port Solis trade gusts.',
+    cardArt: './assets/cards/card_solis_skiff.jpg',
   },
   ember_brazier: {
     id: 'ember_brazier',
@@ -221,6 +233,7 @@ export const TRIAD_CARDS = {
     modGold: 43,
     modElixir: 'might_tonic',
     flavor: 'Iron beacon lit when Imperial sails breach the horizon.',
+    cardArt: './assets/cards/card_ember_brazier.jpg',
   },
   dusk_owl: {
     id: 'dusk_owl',
@@ -235,6 +248,7 @@ export const TRIAD_CARDS = {
     modGold: 45,
     modElixir: 'arcane_tonic',
     flavor: 'Silent hunter gliding between the weeping cliff bridges.',
+    cardArt: './assets/cards/card_dusk_owl.jpg',
   },
   harbor_lighthouse: {
     id: 'harbor_lighthouse',
@@ -249,6 +263,7 @@ export const TRIAD_CARDS = {
     modGold: 43,
     modElixir: 'vital_tonic',
     flavor: 'Every ship in Solis has made it one promise.',
+    cardArt: './assets/cards/card_harbor_lighthouse.jpg',
   },
   dock_reaver: {
     id: 'dock_reaver',
@@ -262,6 +277,7 @@ export const TRIAD_CARDS = {
     modGold: 42,
     modElixir: 'might_tonic',
     flavor: 'Unloads cargo that was never on the manifest.',
+    cardArt: './assets/cards/card_dock_reaver.jpg',
   },
 
   // === LEVEL 3: HEROES, COMMANDERS & PORT CHAMPIONS ===
@@ -293,6 +309,7 @@ export const TRIAD_CARDS = {
     modGold: 78,
     modElixir: 'might_tonic',
     flavor: 'A lucky coin, a flintlock saber, and a grin under fire.',
+    cardArt: './assets/cards/card_kaelen_card.jpg',
   },
   astrid_card: {
     id: 'astrid_card',
@@ -307,6 +324,7 @@ export const TRIAD_CARDS = {
     modGold: 81,
     modElixir: 'vital_tonic',
     flavor: 'Rose-Crest Paladin who chose her conscience over the Crown.',
+    cardArt: './assets/cards/card_astrid_card.jpg',
   },
   captain_varo: {
     id: 'captain_varo',
@@ -321,6 +339,7 @@ export const TRIAD_CARDS = {
     modGold: 72,
     modElixir: 'might_tonic',
     flavor: 'Iron-headed warden of the border bridge.',
+    cardArt: './assets/cards/card_captain_varo.jpg',
   },
   golden_rose_crest: {
     id: 'golden_rose_crest',
@@ -335,6 +354,7 @@ export const TRIAD_CARDS = {
     modGold: 75,
     modElixir: 'vital_tonic',
     flavor: 'Chivalric seal of Astrid’s old borderland order.',
+    cardArt: './assets/cards/card_golden_rose_crest.jpg',
   },
   smuggler_compass: {
     id: 'smuggler_compass',
@@ -349,6 +369,7 @@ export const TRIAD_CARDS = {
     modGold: 84,
     modElixir: 'swift_tonic',
     flavor: 'Points not to north, but toward forgotten floating shrines.',
+    cardArt: './assets/cards/card_smuggler_compass.jpg',
   },
   lion_templar: {
     id: 'lion_templar',
@@ -362,6 +383,7 @@ export const TRIAD_CARDS = {
     modGold: 76,
     modElixir: 'vital_tonic',
     flavor: 'Sworn to a crown that sank before his grandfather was born.',
+    cardArt: './assets/cards/card_lion_templar.jpg',
   },
   mist_arcanist_card: {
     id: 'mist_arcanist_card',
@@ -375,6 +397,7 @@ export const TRIAD_CARDS = {
     modGold: 79,
     modElixir: 'arcane_tonic',
     flavor: 'Speaks softly. The fog does the rest.',
+    cardArt: './assets/cards/card_mist_arcanist_card.jpg',
   },
   captain_reyna: {
     id: 'captain_reyna',
@@ -389,6 +412,7 @@ export const TRIAD_CARDS = {
     modGold: 84,
     modElixir: 'swift_tonic',
     flavor: 'Corsair queen of the lower docks, and a gracious loser.',
+    cardArt: './assets/cards/card_captain_reyna.jpg',
   },
 
   // === LEVEL 4: RARE HEROES, RIVALS & OBSERVATORY MASTERS ===
@@ -405,6 +429,7 @@ export const TRIAD_CARDS = {
     modGold: 117,
     modElixir: 'might_tonic',
     flavor: 'Plunges from the twilight clouds to pierce heavy plate.',
+    cardArt: './assets/cards/card_lucian_card.jpg',
   },
   elowen_card: {
     id: 'elowen_card',
@@ -419,6 +444,7 @@ export const TRIAD_CARDS = {
     modGold: 117,
     modElixir: 'arcane_tonic',
     flavor: 'Carries a steady sanctuary lantern into the darkest skirmish.',
+    cardArt: './assets/cards/card_elowen_card.jpg',
   },
   warden_malrik: {
     id: 'warden_malrik',
@@ -433,6 +459,7 @@ export const TRIAD_CARDS = {
     modGold: 111,
     modElixir: 'vital_tonic',
     flavor: 'Inquisitor tasked with draining the outer Sky-Anchors.',
+    cardArt: './assets/cards/card_warden_malrik.jpg',
   },
   corvus_card: {
     id: 'corvus_card',
@@ -447,6 +474,7 @@ export const TRIAD_CARDS = {
     modGold: 126,
     modElixir: 'arcane_tonic',
     flavor: 'Scorched hands and forbidden observatory constellations.',
+    cardArt: './assets/cards/card_corvus_card.jpg',
   },
   dorian_ace: {
     id: 'dorian_ace',
@@ -461,6 +489,7 @@ export const TRIAD_CARDS = {
     modGold: 132,
     modElixir: 'swift_tonic',
     flavor: 'Signature trick card of Port Solis’s brash Triad prodigy.',
+    cardArt: './assets/cards/card_dorian_ace.jpg',
   },
   corsair_flagship: {
     id: 'corsair_flagship',
@@ -475,6 +504,7 @@ export const TRIAD_CARDS = {
     modGold: 123,
     modElixir: 'swift_tonic',
     flavor: 'Trophy card won by clearing the Corsair’s Cove Bounty at Port Solis.',
+    cardArt: './assets/cards/card_corsair_flagship.jpg',
   },
   warlord_hadrik: {
     id: 'warlord_hadrik',
@@ -489,6 +519,7 @@ export const TRIAD_CARDS = {
     modGold: 123,
     modElixir: 'might_tonic',
     flavor: 'He counts his victories in thunderstorms.',
+    cardArt: './assets/cards/card_warlord_hadrik.jpg',
   },
   sir_aldric_card: {
     id: 'sir_aldric_card',
@@ -503,6 +534,7 @@ export const TRIAD_CARDS = {
     modGold: 129,
     modElixir: 'vital_tonic',
     flavor: 'He kept the oath long after there was anyone to keep it to.',
+    cardArt: './assets/cards/card_sir_aldric_card.jpg',
   },
   haribon_matriarch: {
     id: 'haribon_matriarch',
@@ -517,6 +549,7 @@ export const TRIAD_CARDS = {
     modGold: 132,
     modElixir: 'swift_tonic',
     flavor: 'The oldest eagle of the terraces. She chose Tala’s first.',
+    cardArt: './assets/cards/card_haribon_matriarch.jpg',
   },
 
   // === LEVEL 5: LEGENDARY & MYTHIC ARCHIPELAGO CARDS ===
@@ -533,6 +566,7 @@ export const TRIAD_CARDS = {
     modGold: 186,
     modElixir: 'swift_tonic',
     flavor: 'Legendary emblem of free skies across the archipelago.',
+    cardArt: './assets/cards/card_morning_star_relic.jpg',
   },
   prince_alaric_card: {
     id: 'prince_alaric_card',
@@ -547,6 +581,7 @@ export const TRIAD_CARDS = {
     modGold: 204,
     modElixir: 'might_tonic',
     flavor: 'The Sun-Crowned Usurper whose golden halo commands the spire.',
+    cardArt: './assets/cards/card_prince_alaric_card.jpg',
   },
   sky_queen_card: {
     id: 'sky_queen_card',
@@ -561,6 +596,7 @@ export const TRIAD_CARDS = {
     modGold: 270,
     modElixir: 'swift_tonic',
     flavor: 'Mythic card of Mist-Hollow’s unbeaten Triad Sovereign.',
+    cardArt: './assets/cards/card_sky_queen_card.jpg',
   },
   first_falconer_card: {
     id: 'first_falconer_card',
@@ -575,6 +611,7 @@ export const TRIAD_CARDS = {
     modGold: 276,
     modElixir: 'might_tonic',
     flavor: 'Legendary founder of Banaue Aerie—claimed in the Mythic Trial of Mist-Hollow.',
+    cardArt: './assets/cards/card_first_falconer_card.jpg',
   },
   drowned_queen_card: {
     id: 'drowned_queen_card',
@@ -589,6 +626,7 @@ export const TRIAD_CARDS = {
     modGold: 228,
     modElixir: 'arcane_tonic',
     flavor: 'Grief that learned to wear a crown, and then to set it down.',
+    cardArt: './assets/cards/card_drowned_queen_card.jpg',
   },
   sunken_crown_relic: {
     id: 'sunken_crown_relic',
@@ -603,6 +641,7 @@ export const TRIAD_CARDS = {
     modGold: 264,
     modElixir: 'vital_tonic',
     flavor: 'Raised from the mist by a steady hand of cards.',
+    cardArt: './assets/cards/card_sunken_crown_relic.jpg',
   },
   vaan_card: {
     id: 'vaan_card',
@@ -617,6 +656,7 @@ export const TRIAD_CARDS = {
     modGold: 320,
     modElixir: 'swift_tonic',
     flavor: 'Hidden Sky-Pirate from Rabanastre—wins over Port Solis with speed and Red Spiral!',
+    cardArt: './assets/cards/card_vaan_card.jpg',
   },
 
   // === ACT II · STORMWALL BASTION & FIRST SKY-VAULT CARDS (12 New Cards!) ===
@@ -632,6 +672,7 @@ export const TRIAD_CARDS = {
     modGold: 38,
     modElixir: 'swift_tonic',
     flavor: 'Rides the eastern turbine updrafts with razor-tipped pinions.',
+    cardArt: './assets/cards/card_tempest_harpy_card.jpg',
   },
   imperial_sapper_card: {
     id: 'imperial_sapper_card',
@@ -645,6 +686,7 @@ export const TRIAD_CARDS = {
     modGold: 40,
     modElixir: 'might_tonic',
     flavor: 'Demolition grenadier guarding the brass turbine bridges.',
+    cardArt: './assets/cards/card_imperial_sapper_card.jpg',
   },
   sky_alchemist_card: {
     id: 'sky_alchemist_card',
@@ -658,6 +700,7 @@ export const TRIAD_CARDS = {
     modGold: 74,
     modElixir: 'arcane_tonic',
     flavor: 'Brews sulfur-aether flasks over Stormwall’s forge-vents.',
+    cardArt: './assets/cards/card_sky_alchemist_card.jpg',
   },
   chrono_monk_card: {
     id: 'chrono_monk_card',
@@ -671,6 +714,7 @@ export const TRIAD_CARDS = {
     modGold: 76,
     modElixir: 'arcane_tonic',
     flavor: 'Measures battles in stolen heartbeats inside the First Vault.',
+    cardArt: './assets/cards/card_chrono_monk_card.jpg',
   },
   anchor_golem_card: {
     id: 'anchor_golem_card',
@@ -684,6 +728,7 @@ export const TRIAD_CARDS = {
     modGold: 80,
     modElixir: 'vital_tonic',
     flavor: 'Runestone colossus carved before the first ships sailed the clouds.',
+    cardArt: './assets/cards/card_anchor_golem_card.jpg',
   },
   storm_forge_captain_card: {
     id: 'storm_forge_captain_card',
@@ -697,6 +742,7 @@ export const TRIAD_CARDS = {
     modGold: 82,
     modElixir: 'might_tonic',
     flavor: 'Veteran shield-captain tempered beside Stormwall’s Great Anvil.',
+    cardArt: './assets/cards/card_storm_forge_captain_card.jpg',
   },
   aether_valkyrie_card: {
     id: 'aether_valkyrie_card',
@@ -710,6 +756,7 @@ export const TRIAD_CARDS = {
     modGold: 115,
     modElixir: 'swift_tonic',
     flavor: 'Elite lancer of Stormwall’s eastern garrison, swift as fork lightning.',
+    cardArt: './assets/cards/card_aether_valkyrie_card.jpg',
   },
   stormwall_turbine_card: {
     id: 'stormwall_turbine_card',
@@ -724,6 +771,7 @@ export const TRIAD_CARDS = {
     modGold: 125,
     modElixir: 'swift_tonic',
     flavor: 'Colossal gilded sails turning eastern gales into boundless aether.',
+    cardArt: './assets/cards/card_stormwall_turbine_card.jpg',
   },
   sky_vault_gate_card: {
     id: 'sky_vault_gate_card',
@@ -738,6 +786,7 @@ export const TRIAD_CARDS = {
     modGold: 132,
     modElixir: 'arcane_tonic',
     flavor: 'The bronze astrolabe lock guarding the Archipelago’s First Sky-Anchor.',
+    cardArt: './assets/cards/card_sky_vault_gate_card.jpg',
   },
   archon_valerius_card: {
     id: 'archon_valerius_card',
@@ -752,6 +801,7 @@ export const TRIAD_CARDS = {
     modGold: 280,
     modElixir: 'might_tonic',
     flavor: 'Storm-Marshal of the Eastern Wall—unbroken steel tempered by honor.',
+    cardArt: './assets/cards/card_archon_valerius_card.jpg',
   },
   inquisitor_vespera_card: {
     id: 'inquisitor_vespera_card',
@@ -766,6 +816,7 @@ export const TRIAD_CARDS = {
     modGold: 290,
     modElixir: 'arcane_tonic',
     flavor: 'Keeper of the Bronze Veil who sought to preserve the skies in eternal stillness.',
+    cardArt: './assets/cards/card_inquisitor_vespera_card.jpg',
   },
   sovereign_core_card: {
     id: 'sovereign_core_card',
@@ -780,6 +831,7 @@ export const TRIAD_CARDS = {
     modGold: 340,
     modElixir: 'vital_tonic',
     flavor: 'Heart of the First Sky-Anchor, awakened to judge whether mortals merit free skies.',
+    cardArt: './assets/cards/card_sovereign_core_card.jpg',
   },
 };
 

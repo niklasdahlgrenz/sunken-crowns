@@ -1530,70 +1530,260 @@ kbd {
 .map-routes-svg {
   position: absolute;
   inset: 0;
+  z-index: 2;
   pointer-events: none;
+}
+
+.map-living-sky {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.map-sky-cloud {
+  position: absolute;
+  border-radius: 999px;
+  background: radial-gradient(ellipse at 50% 55%, rgba(255, 250, 236, 0.42) 0%, rgba(255, 244, 224, 0.14) 55%, transparent 78%);
+  filter: blur(2px);
+}
+
+.map-sky-cloud.cloud-a {
+  top: 12%;
+  left: -18%;
+  width: 240px;
+  height: 54px;
+  animation: mapCloudDrift 46s linear infinite;
+}
+
+.map-sky-cloud.cloud-b {
+  top: 47%;
+  left: -24%;
+  width: 300px;
+  height: 62px;
+  opacity: 0.72;
+  animation: mapCloudDrift 64s linear infinite -22s;
+}
+
+.map-sky-cloud.cloud-c {
+  top: 76%;
+  left: -16%;
+  width: 220px;
+  height: 46px;
+  opacity: 0.65;
+  animation: mapCloudDrift 54s linear infinite -37s;
+}
+
+@keyframes mapCloudDrift {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(1320px); }
+}
+
+.map-sky-decor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.map-floating-rocks polygon {
+  fill: rgba(74, 62, 54, 0.36);
+  stroke: rgba(34, 26, 22, 0.45);
+  stroke-width: 1.2;
+}
+
+.map-floating-rocks .map-ruin-arch {
+  fill: none;
+  stroke: rgba(242, 228, 198, 0.5);
+  stroke-width: 1.8;
+}
+
+.map-sky-birds {
+  fill: none;
+  stroke: rgba(36, 32, 34, 0.56);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.map-sky-birds.flock-a {
+  transform: translate(220px, 120px);
+  animation: mapFlockA 32s ease-in-out infinite;
+}
+
+.map-sky-birds.flock-b {
+  transform: translate(680px, 270px);
+  animation: mapFlockB 38s ease-in-out infinite -14s;
+}
+
+@keyframes mapFlockA {
+  0%, 100% { transform: translate(190px, 128px); }
+  50% { transform: translate(390px, 92px); }
+}
+
+@keyframes mapFlockB {
+  0%, 100% { transform: translate(670px, 286px); }
+  50% { transform: translate(505px, 240px); }
+}
+
+.map-airship {
+  position: absolute;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 8px rgba(14, 22, 42, 0.42));
+}
+
+.map-airship.ship-main {
+  width: 58px;
+  height: 58px;
+  top: 52%;
+  left: 24%;
+  animation: mapShipCruiseA 38s ease-in-out infinite;
+}
+
+.map-airship.ship-far {
+  width: 38px;
+  height: 38px;
+  top: 26%;
+  left: 58%;
+  opacity: 0.88;
+  animation: mapShipCruiseB 46s ease-in-out infinite -16s;
+}
+
+@keyframes mapShipCruiseA {
+  0%, 100% { transform: translate(0, 0) rotate(-1.5deg); }
+  50% { transform: translate(210px, -42px) rotate(1.5deg); }
+}
+
+@keyframes mapShipCruiseB {
+  0%, 100% { transform: translate(0, 0) scaleX(-1) rotate(-1deg); }
+  50% { transform: translate(-155px, 34px) scaleX(-1) rotate(1.5deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-sky-cloud,
+  .map-sky-birds,
+  .map-airship {
+    animation: none !important;
+  }
 }
 
 .map-compass {
   position: absolute;
   top: 12px;
   right: 16px;
+  z-index: 4;
   font-family: var(--font-serif);
   font-size: 16px;
   font-weight: 700;
   color: var(--gold-bright);
-  opacity: 0.85;
+  text-shadow: 0 2px 6px rgba(10, 16, 30, 0.85);
 }
 
 .map-legend {
   position: absolute;
   top: 12px;
   left: 14px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
   padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(14, 20, 34, 0.78);
+  background: rgba(14, 20, 34, 0.82);
   border: 1px solid var(--gold-dim);
   font-size: 11px;
   font-weight: 700;
   color: var(--gold-bright);
+  backdrop-filter: blur(4px);
 }
+
+.ml-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  color: #e2e8f0;
+  font-weight: 600;
+}
+
+.ml-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.ml-dot.open { background: #ffe066; box-shadow: 0 0 6px #ffe066; }
+.ml-dot.visited { background: #5ef0e0; }
+.ml-dot.locked { background: #64748b; }
 
 .map-island-node {
   position: absolute;
+  z-index: 3;
   transform: translate(-50%, -50%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  transition: transform 0.16s ease;
+  gap: 2px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  transition: transform 0.18s ease, filter 0.18s ease;
 }
 
 .map-island-node:hover {
-  transform: translate(-50%, -55%) scale(1.07);
-  z-index: 6;
+  transform: translate(-50%, -54%) scale(1.06);
+  z-index: 8;
 }
 
-.island-orb {
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  border: 2.5px solid var(--gold);
-  background: radial-gradient(circle at 35% 30%, #34568a 0%, #152542 100%);
+.map-island-node.selected {
+  z-index: 7;
+}
+
+.island-landmark-wrap {
+  position: relative;
+  width: 114px;
+  height: 114px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48);
+  border-radius: 50%;
+  transition: filter 0.2s ease, transform 0.2s ease;
+}
+
+.island-landmark-img {
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 14px rgba(10, 18, 36, 0.58));
+  transition: filter 0.2s ease;
+}
+
+.map-island-node.available .island-landmark-img {
+  filter: drop-shadow(0 0 12px rgba(255, 224, 102, 0.7)) drop-shadow(0 8px 14px rgba(10, 18, 36, 0.58));
+}
+
+.map-island-node.selected .island-landmark-img {
+  filter: drop-shadow(0 0 18px rgba(255, 232, 128, 0.95)) drop-shadow(0 10px 18px rgba(10, 18, 36, 0.65));
+}
+
+.map-island-node.locked .island-landmark-img {
+  filter: grayscale(0.85) brightness(0.68) contrast(0.92) drop-shadow(0 6px 10px rgba(10, 18, 36, 0.55));
+  opacity: 0.78;
+}
+
+.map-here-crest {
+  position: absolute;
+  right: 4px;
+  bottom: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid #ffe891;
+  background: #14223b;
+  box-shadow: 0 0 12px rgba(255, 224, 102, 0.85), 0 4px 10px rgba(0, 0, 0, 0.65);
   overflow: hidden;
-}
-
-.map-island-node.locked .island-orb {
-  border-color: rgba(255, 255, 255, 0.25);
-  background: rgba(24, 34, 52, 0.72);
-  opacity: 0.75;
-}
-
-.map-island-node.selected .island-orb {
-  border-color: #ffe891;
-  box-shadow: 0 0 24px rgba(255, 224, 102, 0.85);
 }
 
 .map-tala-pin {
@@ -1602,29 +1792,82 @@ kbd {
   object-fit: cover;
 }
 
-.island-icon {
-  font-size: 26px;
+.map-lock-sigil {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
 }
 
-.map-evt-ping {
-  padding: 1px 7px;
+.map-badge-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 3px;
+  margin-bottom: -8px;
+  z-index: 2;
+}
+
+.map-status-tag {
+  padding: 1px 6px;
   border-radius: 999px;
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.map-status-tag.tag-event {
   background: #ffe066;
   color: #1f140a;
-  font-size: 9px;
-  font-weight: 900;
   animation: pulseTag 1.5s infinite;
+}
+
+.map-status-tag.tag-quest {
+  background: #f59e0b;
+  color: #1f140a;
+}
+
+.map-status-tag.tag-battle {
+  background: #dc2626;
+  color: #ffffff;
+}
+
+.map-status-tag.tag-open {
+  background: #5ef0e0;
+  color: #082422;
+}
+
+.map-status-tag.tag-locked {
+  background: rgba(30, 41, 59, 0.9);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.4);
 }
 
 .island-caption {
   display: flex;
   flex-direction: column;
   align-items: center;
+  margin-top: -6px;
   padding: 3px 9px;
-  border-radius: 6px;
-  background: rgba(12, 18, 32, 0.88);
-  border: 1px solid rgba(223, 179, 90, 0.45);
+  border-radius: 7px;
+  background: rgba(12, 18, 32, 0.9);
+  border: 1px solid rgba(223, 179, 90, 0.52);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45);
   white-space: nowrap;
+}
+
+.map-island-node.selected .island-caption {
+  border-color: #ffe891;
+  background: rgba(18, 28, 50, 0.96);
 }
 
 .island-caption strong {
@@ -1632,10 +1875,20 @@ kbd {
   color: #fff6e0;
 }
 
+.cap-visited {
+  color: #5ef0e0;
+  font-weight: 900;
+}
+
 .island-caption span {
   font-size: 10px;
   color: var(--teal);
   font-weight: 700;
+}
+
+.island-caption .island-locked-sub {
+  color: #94a3b8;
+  font-weight: 600;
 }
 
 .map-detail-panel {

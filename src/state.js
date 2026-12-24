@@ -170,6 +170,7 @@ function createFreshTriadState() {
 function createFreshWorldState() {
   return {
     currentCityId: 'banaue_aerie',
+    visitedCities: ['banaue_aerie'],
     reputation: 0,
     shards: 0,
     discoveredSecrets: [],
@@ -435,8 +436,12 @@ function repairWorld(raw, unlockedHeroes, ownedNow = []) {
   const upgrades = Object.entries(asRecord(saved.itemUpgrades))
     .filter(([id, level]) => has(ITEMS, id) && asCount(level) > 0)
     .map(([id, level]) => [id, Math.min(MAX_UPGRADE, asCount(level))]);
+  const currentCityId = isIdIn(WORLD_CITIES)(saved.currentCityId) ? saved.currentCityId : fresh.currentCityId;
+  const rawVisited = Array.isArray(saved.visitedCities) ? saved.visitedCities : [];
+  const visitedCities = knownOnly(['banaue_aerie', ...rawVisited, currentCityId], isIdIn(WORLD_CITIES));
   return {
-    currentCityId: isIdIn(WORLD_CITIES)(saved.currentCityId) ? saved.currentCityId : fresh.currentCityId,
+    currentCityId,
+    visitedCities,
     reputation: asCount(saved.reputation),
     shards: asCount(saved.shards),
     discoveredSecrets: knownOnly(saved.discoveredSecrets, isIdIn(ALL_SECRETS)),
@@ -851,6 +856,8 @@ export class CampaignState {
 
   travelToCity(cityId) {
     if (!this.isCityUnlocked(cityId)) return false;
+    this.world.visitedCities ??= ['banaue_aerie'];
+    if (!this.world.visitedCities.includes(cityId)) this.world.visitedCities.push(cityId);
     if (this.world.currentCityId === cityId) return true;
     this.world.currentCityId = cityId;
     this.world.travelCount += 1;

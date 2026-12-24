@@ -572,7 +572,7 @@ export class ItemsScreenController {
       return `
         <div class="items-card ${owned ? 'rarity-epic' : 'locked-card'}">
           <div class="ic-top">
-            <div class="ic-icon">${owned ? '🗺' : '🔒'}</div>
+            <div class="ic-icon">${owned ? renderConsumableIcon({ id: spec.id, icon: '🗺' }) : '🔒'}</div>
             <div class="ic-title-wrap">
               <div class="ic-title">
                 <strong>${owned ? esc(spec.name) : 'Uncharted Navigation Scroll'}</strong>
@@ -662,7 +662,7 @@ export class ItemsScreenController {
       return `
         <div class="items-card rarity-${r.tier >= 3 ? 'epic' : 'rare'}">
           <div class="ic-top">
-            <div class="ic-icon">${r.icon}</div>
+            <div class="ic-icon">${renderConsumableIcon(r)}</div>
             <div class="ic-title-wrap">
               <div class="ic-title">
                 <strong>${esc(r.name)}</strong>
@@ -782,7 +782,7 @@ export class ItemsScreenController {
           name: r.name,
           rarity: r.tier >= 3 ? 'epic' : 'rare',
           categoryLabel: `Aether Rune · Tier ${r.tier || 1}`,
-          badgeHTML: `<div class="ic-icon sm">${r.icon}</div>`,
+          badgeHTML: `<div class="ic-icon sm">${renderConsumableIcon(r, 'item-icon-consumable sm')}</div>`,
           statsHTML: `<span class="stat-chip">🪙 ${r.cost.gold} G</span><span class="stat-chip">💎 ${r.cost.shards}</span>`,
           desc: `⚔ ${r.weaponPerk} · 🛡 ${r.armorPerk}`,
           hint: r.unlockHint,
