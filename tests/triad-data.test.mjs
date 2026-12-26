@@ -236,14 +236,14 @@ test('early-game pacing keeps Lv.3–5 cards out of Banaue and Lv.4–5 cards ou
   const banaue = TRIAD_CHALLENGERS.filter((c) => c.cityId === 'banaue_aerie');
   assert.ok(banaue.length >= 4, 'Banaue has optional early duels');
   for (const ch of banaue) {
-    assert.ok(ch.maxStars && ch.maxStars <= 10, `${ch.id} should be Commoner-capped`);
+    assert.ok(!ch.maxStars, `${ch.id} should be Open format (no star cap)`);
     assert.ok(ch.deck.every((id) => TRIAD_CARDS[id].level <= 2), `${ch.id} carries no Lv.3+ cards`);
   }
 
   const earlySolis = TRIAD_CHALLENGERS.filter((c) => c.cityId === 'port_solis' && !c.isUnlocked);
   assert.ok(earlySolis.length >= 5, 'Port Solis has rich mid-early duel variety');
   for (const ch of earlySolis) {
-    assert.ok(ch.maxStars && ch.maxStars <= 12, `${ch.id} should be Tactician-capped`);
+    assert.ok(!ch.maxStars, `${ch.id} should be Open format (no star cap)`);
     assert.ok(ch.deck.every((id) => TRIAD_CARDS[id].level <= 3), `${ch.id} carries no Lv.4+ cards`);
   }
 

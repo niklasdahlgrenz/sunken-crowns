@@ -2448,11 +2448,9 @@ export class CampaignState {
     const run = this.getTournamentRun();
     if (run) {
       if (run.tournament.id !== t.id) return { ok: false, reason: 'busy' };
-      if (!isDeckLegalForCap(this.triad.deck, t.maxStars)) return { ok: false, reason: 'star_cap', maxStars: t.maxStars };
       return { ok: true };
     }
     if (this.world.reputation < t.minRep) return { ok: false, reason: 'rep' };
-    if (!isDeckLegalForCap(this.triad.deck, t.maxStars)) return { ok: false, reason: 'star_cap', maxStars: t.maxStars };
     if (this.gold < t.entryFee) return { ok: false, reason: 'gold' };
     this.gold -= t.entryFee;
     this.world.tournamentRun = { id: t.id, round: 0 };

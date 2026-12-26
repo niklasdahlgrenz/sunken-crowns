@@ -541,7 +541,7 @@ describe('cards', () => {
     assert.equal(camp.setTriadDeck(['haribon', ...camp.triad.deck.slice(1)]), true);
   });
 
-  test('three manual deck loadouts save independently and Star-Capped cups enforce their cap', () => {
+  test('three manual deck loadouts save independently and any hand can enter cups without star caps', () => {
     for (const id of ['haribon', 'astrid_card', 'lucian_card', 'corvus_card', 'prince_alaric_card']) {
       camp.gainCard(id);
     }
@@ -553,10 +553,7 @@ describe('cards', () => {
     camp.gold = 400;
     camp.world.reputation = 120;
     assert.equal(camp.selectTriadDeckSlot(0), true);
-    const blocked = camp.enterTournament('solis_open');
-    assert.equal(blocked.ok, false);
-    assert.equal(blocked.reason, 'star_cap');
-    assert.equal(blocked.maxStars, 12);
+    assert.equal(camp.enterTournament('solis_open').ok, true);
 
     assert.equal(camp.selectTriadDeckSlot(1), true);
     assert.equal(camp.enterTournament('solis_open').ok, true);

@@ -313,36 +313,32 @@ describe('card tables', () => {
 
   const ALBUM = Object.fromEntries(Object.keys(TRIAD_CARDS).map((id) => [id, isUniqueTriadCard(id) ? 1 : 2]));
 
-  test('nobody sits down with a hand over the star cap', () => {
-    const table = TRIAD_CHALLENGERS.find(({ maxStars }) => maxStars);
+  test('any 5-card hand can sit down at any table without a star cap', () => {
+    const table = TRIAD_CHALLENGERS[0];
     const playerDeck = pickStrongestDeck(ALBUM);
-    assert.ok(getDeckStars(playerDeck) > table.maxStars);
-    assert.throws(() => playMatch({ table, playerDeck, skill: 'casual', dice: createDice(1) }), /Not allowed/);
+    assert.equal(table.maxStars ?? null, null);
+    assert.doesNotThrow(() => playMatch({ table, playerDeck, skill: 'casual', dice: createDice(1) }));
   });
 
-  test('the strongest hand is the best of all that the cap allows', () => {
+  test('the strongest hand is the highest-ranked 5 cards in the album', () => {
     const cards = ['village_sparrow', 'militia_spear', 'crimson_lancer', 'haribon', 'dusk_owl', 'synod_mage', 'tala_card', 'astrid_card', 'corvus_card'];
     const listHands = (size, from = 0) =>
       size === 0 ? [[]] : cards.slice(from).flatMap((id, i) => listHands(size - 1, from + i + 1).map((rest) => [id, ...rest]));
     const album = Object.fromEntries(cards.map((id) => [id, 1]));
-    for (const maxStars of [8, 10, 11, 12, 16, null]) {
-      const best = Math.max(...listHands(5).filter((hand) => !maxStars || getDeckStars(hand) <= maxStars).map(sumDeck));
-      const hand = pickStrongestDeck(album, maxStars);
-      assert.equal(sumDeck(hand), best, `cap ${maxStars}`);
-      assert.equal(new Set(hand).size, 5);
-    }
+    const best = Math.max(...listHands(5).map(sumDeck));
+    const hand = pickStrongestDeck(album, null);
+    assert.equal(sumDeck(hand), best);
+    assert.equal(new Set(hand).size, 5);
   });
 
-  test('a player keeps a hand for every kind of table, and the cups let it in', () => {
+  test('a player can take their strongest hand into any table and cup', () => {
     const campaign = startCampaign();
     Object.assign(campaign.triad.ownedCards, ALBUM);
     for (const { maxStars } of [...TRIAD_CHALLENGERS, ...TRIAD_TOURNAMENTS]) {
       takeHand(campaign, maxStars);
       const { deck, deckSlots, activeDeckSlot } = campaign.triad;
       assert.deepEqual(deckSlots[activeDeckSlot].cards, deck);
-      assert.ok(!maxStars || getDeckStars(deck) <= maxStars);
     }
-    assert.equal(new Set(campaign.triad.deckSlots.map(({ cards }) => sumDeck(cards))).size, 3);
     Object.assign(campaign, { gold: 500 });
     campaign.world.reputation = 100;
     takeHand(campaign, TRIAD_TOURNAMENTS[0].maxStars);

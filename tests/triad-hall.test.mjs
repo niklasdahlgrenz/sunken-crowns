@@ -18,18 +18,12 @@ function openHall() {
 
 const TABLES = [...TRIAD_CHALLENGERS, ...TRIAD_TOURNAMENTS];
 
-test('the hall names the tightest cap that a hand fits, for every weight a hand can have', () => {
+test('every table is Open with no star cap restriction for any hand weight', () => {
   const { hall } = openHall();
+  for (const table of TABLES) assert.equal(table.maxStars ?? null, null);
   for (let stars = 5; stars <= 25; stars++) {
-    const caps = TABLES.map(({ maxStars }) => maxStars).filter((cap) => cap >= stars);
-    const text = hall.describeDeckEligibility(stars);
-    if (caps.length === 0) {
-      assert.equal(getTightestCap(stars), null);
-      assert.match(text, /^Open Format tables only/);
-    } else {
-      assert.equal(getTightestCap(stars), Math.min(...caps));
-      assert.ok(text.startsWith(`Qualifies for ★${Math.min(...caps)}+ `), `★${stars}: ${text}`);
-    }
+    assert.equal(getTightestCap(stars), null);
+    assert.match(hall.describeDeckEligibility(stars), /^All tables are Open/);
   }
 });
 

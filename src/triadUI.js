@@ -661,12 +661,8 @@ export class TriadController {
     return card.element === filter;
   }
 
-  describeDeckEligibility(stars) {
-    const cap = getTightestCap(stars);
-    if (!cap) return 'Open Format tables only (swap in Lv.1–2 cards for Star-Capped tables)';
-    if (cap <= 10) return `Qualifies for ★${cap}+ Commoner, Tactician & Open tables`;
-    if (cap <= 12) return `Qualifies for ★${cap}+ Tactician, Port Solis Cup & Open tables`;
-    return `Qualifies for ★${cap}+ Elite & Open tables`;
+  describeDeckEligibility() {
+    return 'All tables are Open — bring any 5 cards you like.';
   }
 
   buildDeckBuilderHTML() {
@@ -1120,9 +1116,8 @@ export class TriadController {
   // =========================================================================
   // THE RULES, EXPLAINED WHERE THEY MATTER
   // =========================================================================
-  buildCapChipHTML(maxStars) {
-    if (!maxStars) return '<span class="rule-chip cap-chip open">★ Open<span class="rule-tip">Any 5 cards may enter this table with no star limit.</span></span>';
-    return `<span class="rule-chip cap-chip">⚖ ${getDeckFormatLabel(maxStars)}<span class="rule-tip">Your 5 cards’ combined star levels cannot exceed ★${maxStars}. Mix Lv.1–2 cards with Aces!</span></span>`;
+  buildCapChipHTML() {
+    return '';
   }
 
   buildRuleChipsHTML(rules) {
