@@ -275,7 +275,7 @@ export class UnitView {
     if (!spec) return;
     if (spec.kind === 'eagle' && art.eagleSpread) {
       const mat = new THREE.MeshBasicMaterial({
-        map: art.eagleSpread, transparent: true, opacity: 0.92, depthWrite: false, side: THREE.DoubleSide,
+        map: art.eagleSpread, transparent: true, opacity: 0.92, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
       });
       const mesh = this.add(companionGeometry, mat, { order: 3, size: spec.size });
       this.companions.push({ kind: 'eagle', mesh, size: spec.size });
@@ -283,7 +283,7 @@ export class UnitView {
       for (let i = 0; i < spec.count; i++) {
         const mat = new THREE.MeshBasicMaterial({
           map: art.triadCard, color: spec.colors[i % spec.colors.length], transparent: true, opacity: 0.84,
-          depthWrite: false, side: THREE.DoubleSide,
+          depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
         });
         const mesh = this.add(companionGeometry, mat, { order: 3, size: spec.size });
         this.companions.push({ kind: 'cards', mesh, idx: i, count: spec.count, size: spec.size });
@@ -291,7 +291,7 @@ export class UnitView {
     } else if (spec.kind === 'halo' && art.shieldCrest) {
       const mat = new THREE.MeshBasicMaterial({
         map: art.shieldCrest, color: spec.color, transparent: true, opacity: 0.28,
-        depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+        depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true,
       });
       const mesh = this.add(companionGeometry, mat, { order: -2, size: spec.size });
       this.companions.push({ kind: 'halo', mesh, size: spec.size });
@@ -300,7 +300,7 @@ export class UnitView {
       for (let i = 0; i < spec.count; i++) {
         const mat = new THREE.MeshBasicMaterial({
           map: tex, color: spec.colors[i % spec.colors.length], transparent: true, opacity: 0.65,
-          depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+          depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true,
         });
         const mesh = this.add(companionGeometry, mat, { order: 3, size: spec.size });
         this.companions.push({ kind: spec.kind, mesh, idx: i, count: spec.count, size: spec.size });
@@ -483,7 +483,7 @@ export class UnitView {
 
   /** Reads the unit's statuses and lines up their badges above the HP bar. */
   showStatuses() {
-    const active = STATUS_ICONS.filter((status) => this.unit.statuses[status] > 0);
+    const active = STATUS_ICONS.filter((status) => this.unit.statuses[status] > 0 || (status === 'hat' && this.unit.wearsHat));
     if (active.join() === this.shownStatuses.join()) return;
     this.shownStatuses = active;
     const { position, uv } = this.badgeGeometry.attributes;

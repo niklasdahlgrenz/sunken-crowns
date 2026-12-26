@@ -1,0 +1,292 @@
+The Weeping Watchtower, seed 102, kaelen 103/103, tala 101/101, astrid 164/164, lucian 123/123, elowen 98/98, enemy_0_crimson_lancer 101/101, enemy_1_storm_halberdier 111/111, enemy_2_imperial_archer 91/91, enemy_3_imperial_mage 93/93, enemy_4_synod_acolyte 111/111, enemy_5_watchtower_warden 176/176
+1 enemy_4_synod_acolyte at 10,1 hp 111 mp 49 valor 0
+  ? b361ef52
+  walks 10,1 9,1 8,1 8,2
+  waits +12 CT +0 MP
+  = 86934570
+2 kaelen at 2,6 hp 103 mp 35 valor 0
+  ? a966161e
+  walks 2,6 3,6 4,6 4,5 5,5
+  uses trigger_draw on 6,3
+  keg gx=6 gz=3 id=keg_0
+  damage enemy_0_crimson_lancer amount=26 hp=75 source=keg tags=💥 AETHER BLAST
+  status enemy_0_crimson_lancer status=burn turns=2
+  ground 5,2 burning 3, 6,2 burning 3, 7,2 burning 3, 6,3 burning 3, 7,3 burning 3, 6,4 burning 3, 7,4 burning 3
+  exp 0
+  = ff884ae1
+3 tala at 2,4 hp 101 mp 37 valor 0
+  ? 6b91594a
+  walks 2,4 2,5 3,5 4,5
+  uses haribon_dive on 8,6
+  damage enemy_1_storm_halberdier amount=50 hp=61 source=skill tags=♥ BOND A · CHAIN ASSIST|✦ FLANK +15%|INFLICTS MARK
+  status enemy_1_storm_halberdier status=marked turns=2
+  bond kaelen a=tala amount=1 b=kaelen
+  assist enemy_1_storm_halberdier ally=kaelen amount=17 hp=44 source=assist tags=♥ CHAIN ASSIST
+  exp 15
+  = e10a8ac4
+4 lucian at 3,2 hp 123 mp 37 valor 14
+  ? 2e9ec65c
+  walks 3,2 4,2 5,2 6,2
+  damage lucian amount=8 hp=115 source=surface tags=🔥 SCORCHED
+  uses dragon_sweep on 7,2
+  damage enemy_0_crimson_lancer amount=66 hp=9 source=skill tags=✦ MOMENTUM +20%|✦ FLANK +15%|DRAINS LIFE
+  damage enemy_4_synod_acolyte amount=50 hp=61 source=skill tags=▼ LOW GROUND -15%|✦ MOMENTUM +20%|DRAINS LIFE
+  heal lucian amount=8 hp=123 source=drain
+  exp 30
+  = d02bf39f
+5 enemy_2_imperial_archer at 11,0 hp 91 mp 25 valor 30
+  ? b2e0495f
+  walks 11,0 10,0 9,0 9,1
+  uses basic_bow on 6,2
+  damage lucian amount=29 hp=94 source=skill tags=▲ HIGH GROUND +20%
+  = 1e20f55c
+6 enemy_5_watchtower_warden at 10,2 hp 176 mp 42 valor 30
+  ? 0c1fdec2
+  walks 10,2 9,2 9,1 9,0
+  waits +12 CT +0 MP
+  = a63bdf21
+7 elowen at 1,5 hp 98 mp 60 valor 30
+  ? 2642b67c
+  walks 1,5 2,5 3,5 3,6
+  waits +12 CT +0 MP
+  = 63904bdc
+8 enemy_1_storm_halberdier at 8,6 hp 44 mp 33 valor 30
+  ? 83b8bff7
+  walks 8,6 7,6 7,5 6,5
+  uses thunder_thrust on 5,5
+  damage kaelen amount=45 hp=58 source=skill tags=⚡ STORM +20%|✦ FLANK +15%
+  passive kaelen tag=🔥 VENGEANCE text=+24 CT · +15% NEXT
+  damage tala amount=44 hp=57 source=skill tags=⚡ STORM +20%
+  = 733ee663
+9 enemy_3_imperial_mage at 9,3 hp 93 mp 43 valor 30
+  ? d0f9d767
+  walks 9,3 9,2
+  uses imperial_flare on 6,2
+  damage lucian amount=28 hp=66 source=skill tags=🌧 RAIN -15%
+  ground 6,2 burning 1, 7,2 burning 1, 5,2 burning 1, 6,3 burning 1
+  = 27017c45
+10 astrid at 3,3 hp 164 mp 35 valor 30
+  ? a735c562
+  walks 3,3 3,2 4,2 5,2
+  damage astrid amount=8 hp=156 source=surface tags=🔥 SCORCHED
+  waits +12 CT +0 MP
+  = 1ffbce00
+11 enemy_0_crimson_lancer at 7,2 hp 9 mp 25 valor 30
+  damage enemy_0_crimson_lancer amount=10 hp=0 killed source=burn
+  = c94e9e28
+  the ground changes
+12 enemy_4_synod_acolyte at 8,2 hp 61 mp 49 valor 30
+  ? 798aa238
+  walks 8,2 9,2 10,2 10,1
+  uses vesper_mend on 10,1
+  heal enemy_4_synod_acolyte amount=35 hp=96 mp=6 source=skill
+  = c1ae0020
+13 kaelen at 5,5 hp 58 mp 21 valor 30
+  ? 7cf828fe
+  walks 5,5 4,5 3,5 2,5
+  uses concussion_shot on 6,5
+  damage enemy_1_storm_halberdier amount=92 hp=0 killed source=skill tags=▲ HIGH GROUND +20%|🔥 VENGEANCE +15%|MARKED +25%|KNOCKBACK
+  exp 32
+  = 06cc9291
+14 tala at 4,5 hp 57 mp 27 valor 44
+  ? e069cd4b
+  walks 4,5 5,5 6,5 7,5
+  uses basic_melee on 8,5
+  keg gx=8 gz=5 id=keg_1
+  damage tala amount=26 hp=31 source=keg tags=💥 AETHER BLAST
+  status tala status=burn turns=2
+  ground 7,4 burning 3, 8,4 burning 3, 9,4 burning 3, 7,5 burning 3, 8,5 burning 3, 9,5 burning 3, 7,6 burning 3, 8,6 burning 3, 9,6 burning 3
+  exp 0
+  = c32f7741
+15 lucian at 6,2 hp 66 mp 23 valor 44
+  ? 598bfa3f
+  walks 6,2 7,2 8,2 8,3 9,3
+  uses sky_jump on 9,0
+  damage enemy_5_watchtower_warden amount=101 hp=87 source=skill stopped tags=✦ MOMENTUM +20%|★ BOSS SLAYER +10%|✦ FLANK +15%|DRAINS LIFE
+  heal lucian amount=18 hp=84 source=drain
+  phase enemy_5_watchtower_warden phase=Anchor Surge
+  exp 17
+  = 32e4282c
+16 enemy_5_watchtower_warden at 9,0 hp 87 mp 42 valor 52
+  ? 10ae20c9
+  walks 9,0 10,0 10,1 10,2
+  uses radiant_sunder on 9,3
+  damage lucian amount=64 hp=20 source=skill tags=▲ HIGH GROUND +20%|KNOCKBACK
+  knockback lucian from=9,3 to=8,4
+  damage lucian amount=8 hp=12 source=surface tags=🔥 SCORCHED
+  = 3ce886a2
+17 enemy_2_imperial_archer at 9,1 hp 91 mp 25 valor 52
+  ? e786b25e
+  uses basic_bow on 8,4
+  damage lucian amount=26 hp=0 killed source=skill tags=▲ HIGH GROUND +20%
+  = 77c99824
+18 elowen at 3,6 hp 98 mp 60 valor 52
+  ? e05008f1
+  walks 3,6 4,6
+  uses sanctuary_cure on 6,5
+  heal tala amount=70 cleansed hp=101 mp=6 source=skill
+  bond tala a=elowen amount=2 b=tala
+  exp 16
+  = 424edd46
+19 enemy_3_imperial_mage at 9,2 hp 93 mp 29 valor 60
+  ? 58e3d743
+  uses imperial_flare on 6,2
+  damage astrid amount=22 hp=134 source=skill tags=🌧 RAIN -15%
+  ground 6,2 burning 1, 7,2 burning 1, 5,2 burning 1, 6,3 burning 1
+  = 305b8fd6
+20 astrid at 5,2 hp 134 mp 35 valor 60
+  heal astrid amount=3 hp=137 source=regen
+  damage astrid amount=8 hp=129 source=surface tags=🔥 SCORCHED
+  ? a3dd95e0
+  walks 5,2 6,2 7,2 8,2
+  uses basic_melee on 9,2
+  damage enemy_3_imperial_mage amount=35 hp=58 source=skill
+  exp 15
+  = 628f1071
+  the ground changes
+21 enemy_4_synod_acolyte at 10,1 hp 96 mp 45 valor 68
+  heal enemy_4_synod_acolyte amount=8 hp=104 mp=2 source=shrine
+  ? ca081821
+  uses vesper_mend on 9,2
+  heal enemy_3_imperial_mage amount=35 hp=93 mp=6 source=skill
+  = e916d02f
+22 kaelen at 2,5 hp 58 mp 11 valor 68
+  order second_wind
+  passive kaelen tag=⚡ SECOND WIND text=EXTRA TURN · +12 MP
+  ? 1d297f48
+  walks 2,5 3,5 4,5 5,5 6,5
+  waits +0 CT +4 MP
+  = e2abc595
+  the ground changes
+23 kaelen at 6,5 hp 58 mp 29 valor 28
+  ? 8ab93a1b
+  walks 6,5 7,5 8,5 9,5 9,4
+  damage kaelen amount=8 hp=50 source=surface tags=🔥 SCORCHED
+  uses trigger_draw on 9,2
+  damage enemy_3_imperial_mage amount=60 hp=33 source=skill tags=✦ FLANK +15%
+  exp 15
+  = 156fda23
+24 tala at 7,5 hp 101 mp 35 valor 36
+  damage tala amount=8 hp=93 source=surface tags=🔥 SCORCHED
+  pouch phoenix_feather
+  revive lucian hp=68 mp=11
+  = cebf8325
+25 enemy_5_watchtower_warden at 10,2 hp 87 mp 28 valor 36
+  ? 2f193f55
+  walks 10,2 9,2 9,3
+  uses radiant_sunder on 9,4
+  damage kaelen amount=57 hp=0 killed source=skill tags=KNOCKBACK
+  = 6dc97554
+26 enemy_2_imperial_archer at 9,1 hp 91 mp 25 valor 36
+  ? de2311bd
+  walks 9,1 9,2 9,3 9,4
+  damage enemy_2_imperial_archer amount=8 hp=83 source=surface tags=🔥 SCORCHED
+  uses basic_bow on 7,5
+  damage tala amount=31 hp=62 source=skill tags=▲ HIGH GROUND +20%
+  = 4946db20
+27 elowen at 4,6 hp 98 mp 50 valor 36
+  ? f728dc4e
+  walks 4,6 4,5 5,5
+  uses sanctuary_cure on 7,4
+  heal lucian amount=55 hp=123 mp=6 source=skill
+  bond lucian a=elowen amount=2 b=lucian
+  heal tala amount=39 hp=101 source=skill
+  bond tala a=elowen amount=2 b=tala
+  exp 16
+  = 7782c501
+28 enemy_4_synod_acolyte at 10,1 hp 104 mp 39 valor 44
+  heal enemy_4_synod_acolyte amount=7 hp=111 mp=4 source=shrine
+  ? 254884d8
+  walks 10,1 11,1 12,1 12,2
+  uses vesper_mend on 9,2
+  heal enemy_3_imperial_mage amount=35 hp=68 mp=6 source=skill
+  = a87f495c
+29 lucian at 8,4 hp 123 mp 17 valor 44
+  damage lucian amount=8 hp=115 source=surface tags=🔥 SCORCHED
+  ? cd9b93b4
+  walks 8,4 8,3 8,2 8,1 9,1
+  uses basic_lance on 9,3
+  damage enemy_5_watchtower_warden amount=67 hp=20 source=skill tags=▲ HIGH GROUND +20%|✦ MOMENTUM +20%|★ BOSS SLAYER +10%|✦ BACKSTAB +30%|DRAINS LIFE
+  heal lucian amount=8 hp=123 source=drain
+  mp lucian amount=4 source=basic
+  exp 17
+  = 3b7b85f7
+30 enemy_3_imperial_mage at 9,2 hp 68 mp 29 valor 52
+  ? 253ba80b
+  walks 9,2 10,2 10,1
+  uses imperial_flare on 9,2
+  damage astrid amount=19 hp=110 source=skill tags=🌧 RAIN -15%
+  damage lucian amount=19 hp=104 source=skill tags=🌧 RAIN -15%
+  reaction enemy_3_imperial_mage actor=lucian amount=31 hp=37 reactionId=counter_strike source=reaction tags=⚔ COUNTER
+  ground 9,2 burning 1, 10,2 burning 1, 8,2 burning 1, 9,3 burning 1, 9,1 burning 1
+  = 65cab0dd
+31 astrid at 8,2 hp 110 mp 35 valor 52
+  heal astrid amount=3 hp=113 source=regen
+  damage astrid amount=8 hp=105 source=surface tags=🔥 SCORCHED
+  ? a443daba
+  walks 8,2 9,2 10,2
+  damage astrid amount=8 hp=97 source=surface tags=🔥 SCORCHED
+  uses basic_melee on 10,1
+  damage enemy_3_imperial_mage amount=41 hp=0 killed source=skill tags=✦ FLANK +15%
+  exp 32
+  = 6d319d03
+  the ground changes
+32 tala at 7,5 hp 101 mp 37 valor 66
+  order second_wind
+  passive tala tag=⚡ SECOND WIND text=EXTRA TURN · +0 MP
+  ? 221b60a2
+  walks 7,5 8,5 9,5 10,5 10,4
+  uses basic_melee on 9,4
+  damage enemy_2_imperial_archer amount=47 hp=36 source=skill tags=✦ HIGHLAND GALE +15%|✦ BACKSTAB +30%
+  exp 15
+  = 6976fa48
+33 tala at 10,4 hp 101 mp 37 valor 34
+  ? 72820583
+  walks 10,4 11,4 12,4
+  uses haribon_dive on 9,4
+  damage enemy_2_imperial_archer amount=119 crit hp=0 killed source=skill tags=▲ HIGH GROUND +38%|✦ HIGHLAND GALE +15%|✦ BACKSTAB +30%|INFLICTS MARK
+  exp 32
+  = 8ecf38d2
+34 enemy_5_watchtower_warden at 9,3 hp 20 mp 16 valor 54
+  ? 0646105e
+  walks 9,3 9,4 10,4 11,4
+  uses radiant_sunder on 12,4
+  damage tala amount=54 hp=47 source=skill tags=▼ LOW GROUND -15%|KNOCKBACK
+  reaction enemy_5_watchtower_warden actor=tala amount=25 hp=0 killed reactionId=counter_strike source=reaction tags=⚔ COUNTER
+  damage tala amount=14 hp=33 source=crush tags=💥 WALL CRUSH
+  = ac4f3fc0
+35 enemy_4_synod_acolyte at 12,2 hp 111 mp 35 valor 54
+  ? 91bc51bc
+  walks 12,2 12,3 11,3 11,4
+  uses basic_staff on 11,2
+  keg gx=11 gz=2 id=keg_2
+  damage astrid amount=43 hp=54 source=keg tags=💥 AETHER BLAST
+  status astrid status=burn turns=2
+  ground 10,1 burning 3, 11,1 burning 3, 12,1 burning 3, 10,2 burning 3, 11,2 burning 3, 12,2 burning 3, 11,3 burning 3, 12,3 burning 3
+  = 4ada4f7a
+36 lucian at 9,1 hp 104 mp 23 valor 54
+  ? 593e25ca
+  walks 9,1 9,2 9,3 9,4 9,5
+  uses sky_jump on 11,4
+  damage enemy_4_synod_acolyte amount=108 hp=3 source=skill tags=✦ MOMENTUM +20%|✦ BACKSTAB +30%|DRAINS LIFE
+  heal lucian amount=19 hp=123 source=drain
+  exp 15
+  = 3250a0fd
+37 elowen at 5,5 hp 98 mp 43 valor 62
+  order formation_rally
+  heal tala amount=32 buff=aegis cleansed hp=65 source=valor
+  heal astrid amount=32 buff=aegis cleansed hp=86 source=valor
+  heal lucian amount=0 buff=aegis cleansed hp=123 source=valor
+  heal elowen amount=0 buff=aegis cleansed hp=98 source=valor
+  ? 18c2a66c
+  walks 5,5 6,5 7,5 8,5
+  waits +12 CT +4 MP
+  = 55809320
+38 tala at 12,4 hp 65 mp 27 valor 2
+  ? b0602a66
+  uses basic_melee on 11,4
+  damage enemy_4_synod_acolyte amount=55 hp=0 killed source=skill tags=▲ HIGH GROUND +38%|✦ HIGHLAND GALE +15%|✦ FLANK +15%
+  mp tala amount=4 source=basic
+  exp 32
+  = 8c3b5901
+victory

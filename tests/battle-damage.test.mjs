@@ -3,8 +3,16 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 
-import { computeCombatOutcome, createEnemyUnit, createGrid, scaleEnemyStats } from '../src/battle/rules.js';
+import {
+  computeCombatOutcome,
+  createEnemyUnit,
+  createGrid,
+  getValorGainFromEvents,
+  resolveSkill,
+  scaleEnemyStats,
+} from '../src/battle/rules.js';
 import { ENEMY_ARCHETYPES, HERO_DEFS, SKILLS } from '../src/data/roster.js';
+import { AETHER_RUNES } from '../src/data/runes.js';
 import { createFighter, createHero, openField, sketchMap } from './helpers/battle.mjs';
 
 const field = createGrid(openField(9, 9));
@@ -154,6 +162,26 @@ describe('passives', () => {
     assert.deepEqual(computeCombatOutcome(field, units, { ...a, passive: null }, SKILLS.rose_aegis, t), {
       isHeal: true, amount: 24, critChance: 0, tags: ['AEGIS -25% DMG'],
     });
+  });
+});
+
+describe('runes', () => {
+  test('Ember Rune: +10% against chilled foes and nobody else', () => {
+    const bearer = { effects: AETHER_RUNES.ember_rune.weaponEffect };
+    const strike = (attacker, statuses) => outcomeOf('basic_melee', { attacker, target: { statuses } });
+    assert.deepEqual(strike(bearer, { chill: 1 }), [25, 5, ['🔥 EMBER RUNE +10%']]);
+    assert.deepEqual(strike(bearer, {}), [22, 5, []]);
+    assert.deepEqual(strike({}, { chill: 1 }), [22, 5, []]);
+  });
+
+  test('Sovereign Rune: its bearer earns 10% more Valor', () => {
+    const earn = (effects) => {
+      const { units, a, t } = duel({ attacker: { effects }, target: { hp: 5 } });
+      const { events } = resolveSkill({ grid: field, units, attacker: a, skill: SKILLS.basic_melee, gx: t.gx, gz: t.gz, rng: () => 0 });
+      return getValorGainFromEvents(a, events);
+    };
+    assert.equal(earn({}), 20); // a knock-out by a critical hit
+    assert.equal(earn(AETHER_RUNES.sovereign_rune.weaponEffect), 22);
   });
 });
 

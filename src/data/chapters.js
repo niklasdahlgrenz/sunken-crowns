@@ -368,7 +368,7 @@ export const CHAPTERS = [
     ],
     victoryTitle: 'Dawn Over the Clouds',
     victoryNote:
-      '✦ Act I Complete! You shattered Prince Alaric’s Sky-Anchor siphon and saved Banaue Aerie. Act II now opens across the clouds: descend beneath Mist-Hollow Shrine for Chapter IV, and cross the eastern gale to Stormwall Bastion!',
+      '✦ Act I Complete! You shattered Prince Alaric’s Sky-Anchor siphon and saved Banaue Aerie. Act II now opens across the clouds: descend beneath Mist-Hollow Shrine for Chapter IV, then face the marshal of Stormwall Bastion in Chapter V!',
     rewards: {
       gold: 440,
       shards: 3,
@@ -607,13 +607,13 @@ export const CHAPTERS = [
       { id: 'vaan', gx: 8, gz: 8 },
     ],
     enemies: [
-      { archetype: 'queen_ysolde', gx: 5, gz: 1, level: 8 },
-      { archetype: 'drowned_guard', gx: 5, gz: 4, level: 7 },
-      { archetype: 'drowned_guard', gx: 6, gz: 4, level: 7 },
-      { archetype: 'mist_arcanist', gx: 1, gz: 3, level: 7 },
-      { archetype: 'mist_arcanist', gx: 10, gz: 3, level: 7 },
-      { archetype: 'tide_sorceress', gx: 3, gz: 2, level: 7 },
-      { archetype: 'tide_sorceress', gx: 8, gz: 2, level: 7 },
+      { archetype: 'queen_ysolde', gx: 5, gz: 1, level: 7 },
+      { archetype: 'drowned_guard', gx: 5, gz: 4, level: 6 },
+      { archetype: 'drowned_guard', gx: 6, gz: 4, level: 6 },
+      { archetype: 'mist_arcanist', gx: 1, gz: 3, level: 6 },
+      { archetype: 'mist_arcanist', gx: 10, gz: 3, level: 6 },
+      { archetype: 'tide_sorceress', gx: 3, gz: 2, level: 6 },
+      { archetype: 'tide_sorceress', gx: 8, gz: 2, level: 6 },
     ],
     introDialogue: [
       {
@@ -696,7 +696,8 @@ export const CHAPTERS = [
   },
   {
     id: 8,
-    isUnlocked: (camp) => camp.completedChapters.includes(3),
+    // Whoever won it before it needed Chapter IV can still play it again.
+    isUnlocked: (camp) => camp.completedChapters.includes(7) || camp.completedChapters.includes(8),
     postGame: true,
     cityId: 'stormwall_bastion',
     musicTrack: 'act2_boss',
@@ -714,7 +715,7 @@ export const CHAPTERS = [
       sp: 30,
     },
     maxParty: 5,
-    recommendedLevel: 9,
+    recommendedLevel: 8,
     map: BATTLE_MAPS.stormwall_ramparts,
     unlocksOnStart: ['tala', 'kaelen', 'astrid', 'lucian', 'elowen', 'corvus'],
     newlyRecruited: [],
@@ -728,14 +729,15 @@ export const CHAPTERS = [
       { id: 'vaan', gx: 4, gz: 7 },
       { id: 'dorian', gx: 9, gz: 7 },
     ],
+    // The sentries on the towers stay at their posts until somebody comes near or hurts them.
     enemies: [
-      { archetype: 'archon_valerius', gx: 6, gz: 1, level: 9 },
-      { archetype: 'storm_forge_captain', gx: 5, gz: 3, level: 8 },
-      { archetype: 'storm_forge_captain', gx: 8, gz: 3, level: 8 },
-      { archetype: 'imperial_sapper', gx: 2, gz: 1, level: 8 },
-      { archetype: 'aether_valkyrie', gx: 11, gz: 1, level: 8 },
-      { archetype: 'sky_alchemist', gx: 8, gz: 1, level: 8 },
-      { archetype: 'tempest_harpy', gx: 1, gz: 2, level: 8 },
+      { archetype: 'archon_valerius', gx: 6, gz: 1, level: 8 },
+      { archetype: 'storm_forge_captain', gx: 5, gz: 3, level: 7 },
+      { archetype: 'storm_forge_captain', gx: 8, gz: 3, level: 7 },
+      { archetype: 'imperial_sapper', gx: 2, gz: 1, level: 7, hold: 4 },
+      { archetype: 'aether_valkyrie', gx: 11, gz: 1, level: 7, hold: 4 },
+      { archetype: 'sky_alchemist', gx: 8, gz: 1, level: 7 },
+      { archetype: 'tempest_harpy', gx: 1, gz: 2, level: 7, hold: 4 },
     ],
     introDialogue: [
       {
@@ -807,7 +809,7 @@ export const CHAPTERS = [
       sp: 35,
     },
     maxParty: 5,
-    recommendedLevel: 10,
+    recommendedLevel: 8,
     map: BATTLE_MAPS.sky_vault,
     unlocksOnStart: ['tala', 'kaelen', 'astrid', 'lucian', 'elowen', 'corvus'],
     newlyRecruited: [],
@@ -822,13 +824,13 @@ export const CHAPTERS = [
       { id: 'dorian', gx: 5, gz: 11 },
     ],
     enemies: [
-      { archetype: 'inquisitor_vespera', gx: 4, gz: 1, level: 10 },
-      { archetype: 'anchor_golem', gx: 4, gz: 5, level: 9 },
-      { archetype: 'anchor_golem', gx: 5, gz: 5, level: 9 },
-      { archetype: 'chrono_monk', gx: 1, gz: 4, level: 9 },
-      { archetype: 'chrono_monk', gx: 8, gz: 4, level: 9 },
-      { archetype: 'aether_valkyrie', gx: 5, gz: 2, level: 9 },
-      { archetype: 'sky_alchemist', gx: 4, gz: 2, level: 9 },
+      { archetype: 'inquisitor_vespera', gx: 4, gz: 1, level: 8 },
+      { archetype: 'anchor_golem', gx: 4, gz: 5, level: 7 },
+      { archetype: 'anchor_golem', gx: 5, gz: 5, level: 7 },
+      { archetype: 'chrono_monk', gx: 1, gz: 4, level: 7 },
+      { archetype: 'chrono_monk', gx: 8, gz: 4, level: 7 },
+      { archetype: 'aether_valkyrie', gx: 5, gz: 2, level: 7 },
+      { archetype: 'sky_alchemist', gx: 4, gz: 2, level: 7 },
     ],
     introDialogue: [
       {
@@ -900,7 +902,7 @@ export const CHAPTERS = [
       sp: 50,
     },
     maxParty: 5,
-    recommendedLevel: 11,
+    recommendedLevel: 9,
     map: BATTLE_MAPS.sovereign_summit,
     unlocksOnStart: ['tala', 'kaelen', 'astrid', 'lucian', 'elowen', 'corvus'],
     newlyRecruited: [],
@@ -915,13 +917,13 @@ export const CHAPTERS = [
       { id: 'dorian', gx: 8, gz: 9 },
     ],
     enemies: [
-      { archetype: 'sovereign_echo', gx: 6, gz: 2, level: 11 },
-      { archetype: 'anchor_golem', gx: 5, gz: 5, level: 10 },
-      { archetype: 'anchor_golem', gx: 7, gz: 5, level: 10 },
-      { archetype: 'aether_valkyrie', gx: 1, gz: 5, level: 10 },
-      { archetype: 'aether_valkyrie', gx: 11, gz: 5, level: 10 },
-      { archetype: 'chrono_monk', gx: 5, gz: 2, level: 10 },
-      { archetype: 'sky_alchemist', gx: 7, gz: 2, level: 10 },
+      { archetype: 'sovereign_echo', gx: 6, gz: 2, level: 9 },
+      { archetype: 'anchor_golem', gx: 5, gz: 5, level: 8 },
+      { archetype: 'anchor_golem', gx: 7, gz: 5, level: 8 },
+      { archetype: 'aether_valkyrie', gx: 1, gz: 5, level: 8 },
+      { archetype: 'aether_valkyrie', gx: 11, gz: 5, level: 8 },
+      { archetype: 'chrono_monk', gx: 5, gz: 2, level: 8 },
+      { archetype: 'sky_alchemist', gx: 7, gz: 2, level: 8 },
     ],
     introDialogue: [
       {

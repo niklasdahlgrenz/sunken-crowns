@@ -1,0 +1,94 @@
+Bridge of the Sunken Anchor, seed 101, tala 87/87, kaelen 89/89, astrid 144/144, vaan 93/93, enemy_0_crimson_lancer 68/68, enemy_1_crimson_lancer 68/68, enemy_2_imperial_archer 58/58, enemy_3_imperial_captain 107/107
+1 vaan at 2,5 hp 93 mp 33 valor 0
+  ? 7ae2d966
+  walks 2,5 3,5 4,5 5,5 6,5 6,4
+  uses red_spiral on 6,2
+  damage enemy_1_crimson_lancer amount=53 crit hp=15 source=skill tags=✦ SKY-PIRATE +12% CRIT|INFLICTS BURN
+  steal enemy_1_crimson_lancer amount=8
+  status enemy_1_crimson_lancer status=burn turns=2
+  damage enemy_0_crimson_lancer amount=38 hp=30 source=skill tags=✦ SKY-PIRATE +12% CRIT|INFLICTS BURN
+  steal enemy_0_crimson_lancer amount=8
+  status enemy_0_crimson_lancer status=burn turns=2
+  damage enemy_2_imperial_archer amount=39 hp=19 source=skill tags=✦ SKY-PIRATE +12% CRIT|INFLICTS BURN
+  steal enemy_2_imperial_archer amount=8
+  status enemy_2_imperial_archer status=burn turns=2
+  ground 6,2 burning 3, 7,2 burning 3, 5,2 burning 3, 6,1 burning 3
+  exp 36
+  = e1daab05
+2 kaelen at 4,6 hp 89 mp 29 valor 30
+  ? 0fcc191a
+  walks 4,6 4,5 4,4 4,3 4,2
+  uses basic_melee on 5,2
+  damage enemy_0_crimson_lancer amount=32 hp=0 killed source=skill tags=▼ LOW GROUND -15%|✦ FLANK +15%
+  exp 25
+  = d0d84e9e
+3 tala at 3,5 hp 87 mp 31 valor 44
+  ? 4cc4fe20
+  walks 3,5 4,5 4,4 4,3
+  uses haribon_dive on 7,2
+  damage enemy_1_crimson_lancer amount=40 hp=0 killed source=skill tags=♥ BOND A · CHAIN ASSIST|✦ FLANK +15%|INFLICTS MARK
+  bond kaelen a=tala amount=1 b=kaelen
+  bond astrid a=tala amount=1 b=astrid
+  exp 25
+  = 358a7532
+4 enemy_2_imperial_archer at 6,1 hp 19 mp 16 valor 58
+  damage enemy_2_imperial_archer amount=10 hp=9 source=burn
+  damage enemy_2_imperial_archer amount=8 hp=1 source=surface tags=🔥 SCORCHED
+  ? 7cd0fe5c
+  walks 6,1 6,0
+  uses basic_bow on 4,2
+  damage kaelen amount=23 hp=66 source=skill tags=▲ HIGH GROUND +20%
+  = 2b0e5cb9
+5 astrid at 4,4 hp 144 mp 29 valor 58
+  ? fafbcf1a
+  walks 4,4 5,4 5,3 5,2
+  damage astrid amount=8 hp=136 source=surface tags=🔥 SCORCHED
+  waits +12 CT +0 MP
+  = ba0c61ea
+6 enemy_3_imperial_captain at 5,0 hp 107 mp 27 valor 58
+  ? 514ada1a
+  walks 5,0 4,0 4,1
+  uses oath_cleave on 4,2
+  damage kaelen amount=44 hp=22 source=skill tags=▲ HIGH GROUND +20%|🛡 ROSE BULWARK -15%|✦ FLANK +15%
+  = a5777a45
+7 vaan at 6,4 hp 93 mp 13 valor 58
+  order second_wind
+  passive vaan tag=⚡ SECOND WIND text=EXTRA TURN · +12 MP
+  ? 2824a0ff
+  walks 6,4 5,4 5,3 5,2 5,1
+  uses red_spiral on 4,1
+  damage enemy_3_imperial_captain amount=61 hp=53 source=skill stopped tags=▲ HIGH GROUND +30%|✦ SKY-PIRATE +12% CRIT|INFLICTS BURN
+  steal enemy_3_imperial_captain amount=8
+  status enemy_3_imperial_captain status=burn turns=2
+  bond astrid a=vaan amount=1 b=astrid
+  phase enemy_3_imperial_captain phase=Iron Shield Wall
+  ground 4,1 burning 3, 5,1 burning 3, 3,1 burning 3, 4,2 burning 3, 4,0 burning 3
+  exp 15
+  = ac7f2475
+8 enemy_3_imperial_captain at 4,1 hp 53 mp 13 valor 26
+  damage enemy_3_imperial_captain amount=10 hp=43 source=burn
+  damage enemy_3_imperial_captain amount=8 hp=35 source=surface tags=🔥 SCORCHED
+  ? f722db9d
+  walks 4,1 3,1 3,2
+  uses oath_cleave on 4,2
+  heal enemy_3_imperial_captain amount=14 hp=49 source=splash
+  damage kaelen amount=63 crit hp=0 killed source=skill tags=🛡 ROSE BULWARK -15%|✦ BACKSTAB +30%
+  = cba62a53
+9 vaan at 5,1 hp 93 mp 7 valor 26
+  damage vaan amount=8 hp=85 source=surface tags=🔥 SCORCHED
+  pouch phoenix_feather
+  revive kaelen hp=49 mp=29
+  = 9cba4eb1
+10 tala at 4,3 hp 87 mp 19 valor 26
+  ? 49d0fa86
+  walks 4,3 4,2 4,1 3,1
+  damage tala amount=8 hp=79 source=surface tags=🔥 SCORCHED
+  uses gale_kampilan on 3,2
+  buff tala status=aegis
+  damage enemy_3_imperial_captain amount=84 crit hp=0 killed source=skill tags=▲ HIGH GROUND +30%|✦ HIGHLAND GALE +15%|✦ FLANK +15%
+  exp 32
+  = d0fe8de4
+11 enemy_2_imperial_archer at 6,0 hp 1 mp 16 valor 46
+  damage enemy_2_imperial_archer amount=10 hp=0 killed source=burn
+  = 62fa4dab
+victory

@@ -1,0 +1,665 @@
+The Sovereign Dawn, seed 110, dorian 168/168, vaan 189/189, lucian 217/217, corvus 149/149, elowen 168/168, enemy_0_sovereign_echo 381/381, enemy_1_anchor_golem 228/228, enemy_2_anchor_golem 228/228, enemy_3_aether_valkyrie 214/214, enemy_4_aether_valkyrie 214/214, enemy_5_chrono_monk 194/194, enemy_6_sky_alchemist 196/196
+1 dorian at 8,9 hp 168 mp 100 valor 25
+  ? 346438fa
+  walks 8,9 7,9 6,9 5,9
+  uses trump_seal on 5,5
+  damage enemy_1_anchor_golem amount=132 crit hp=96 source=skill tags=🃏 WILD SHUFFLE +15% CRIT|♥ BOND A · CHAIN ASSIST|INFLICTS MARK|DELAY TURN|DRAINS LIFE
+  status enemy_1_anchor_golem status=marked turns=2
+  bond vaan a=dorian amount=1 b=vaan
+  bond elowen a=dorian amount=1 b=elowen
+  assist enemy_1_anchor_golem ally=vaan amount=29 hp=67 source=assist tags=♥ CHAIN ASSIST
+  exp 5
+  = 8518176f
+2 corvus at 7,10 hp 149 mp 120 valor 51
+  order second_wind
+  passive corvus tag=⚡ SECOND WIND text=EXTRA TURN · +0 MP
+  ? fee711e4
+  walks 7,10 6,10 6,9
+  uses eclipse_nova on 6,5
+  damage enemy_2_anchor_golem amount=111 hp=117 source=skill tags=INFLICTS BURN|DELAY TURN
+  status enemy_2_anchor_golem status=burn turns=2
+  damage enemy_1_anchor_golem amount=199 hp=0 killed source=skill tags=✦ RESONANCE +25%|MARKED +25%|INFLICTS BURN|DELAY TURN
+  bond dorian a=corvus amount=1 b=dorian
+  bond lucian a=corvus amount=1 b=lucian
+  mp corvus amount=2 source=basic
+  ground 6,5 burning 3, 7,5 burning 3, 5,5 burning 3, 6,6 burning 3, 6,4 burning 3
+  exp 16
+  = 2ca1f2a5
+3 corvus at 6,9 hp 149 mp 102 valor 33
+  ? 3f15f31b
+  walks 6,9 7,9 7,8 7,7
+  uses basic_staff on 7,5
+  damage enemy_2_anchor_golem amount=108 hp=9 source=skill tags=✦ RESONANCE +25%
+  mp corvus amount=6 source=basic
+  exp 5
+  = dbab4259
+4 vaan at 4,9 hp 189 mp 77 valor 41
+  ? 11dfab4a
+  walks 4,9 5,9 5,8 5,7 5,6
+  uses pilfer_strike on 4,6
+  keg gx=4 gz=6 id=keg_0
+  damage vaan amount=49 hp=140 source=keg tags=💥 AETHER BLAST
+  status vaan status=burn turns=2
+  ground 3,5 burning 3, 5,5 burning 3, 4,6 burning 3, 5,6 burning 3, 5,7 burning 3
+  exp 0
+  = 39ac540d
+5 enemy_0_sovereign_echo at 6,2 hp 381 mp 129 valor 41
+  ? 8f21455e
+  walks 6,2 7,2 7,3 7,4
+  uses eclipse_seal on 7,8
+  damage lucian amount=61 hp=156 source=skill tags=INFLICTS CHILL|DELAY TURN
+  status lucian status=chill turns=2
+  damage corvus amount=39 hp=110 source=skill tags=🔮 ARCANE WARD -20%|INFLICTS CHILL|DELAY TURN
+  status corvus status=chill turns=2
+  mp corvus amount=6 source=ward
+  ground 7,8 frozen 3, 8,8 frozen 3, 6,8 frozen 3, 7,9 frozen 3, 7,7 frozen 3
+  = e33fe49a
+6 enemy_5_chrono_monk at 5,2 hp 194 mp 74 valor 41
+  ? 6bfc7e57
+  uses chrono_pulse on 5,6
+  damage vaan amount=44 hp=96 source=skill tags=DELAY TURN
+  ground 5,6 frozen 3
+  = 3759a224
+7 enemy_3_aether_valkyrie at 1,5 hp 214 mp 66 valor 41
+  ? 492ccb97
+  walks 1,5 2,5 2,6
+  uses sky_dive_foe on 5,6
+  damage vaan amount=85 crit hp=11 source=skill
+  = 962d5290
+8 enemy_4_aether_valkyrie at 11,5 hp 214 mp 66 valor 41
+  ? 631890aa
+  walks 11,5 10,5 10,6 10,7
+  uses sky_dive_foe on 7,7
+  damage corvus amount=87 hp=23 source=skill tags=✦ MOMENTUM +20%|✦ FLANK +15%
+  mp corvus amount=4 source=ward
+  = 9f53683a
+9 elowen at 5,10 hp 168 mp 110 valor 41
+  ? d73d0e9e
+  uses astral_revival on 7,8
+  heal lucian amount=61 buff=aegis cleansed hp=217 source=skill
+  bond lucian a=elowen amount=2 b=lucian
+  heal corvus amount=120 buff=aegis cleansed hp=143 source=skill
+  bond corvus a=elowen amount=2 b=corvus
+  exp 16
+  = cb1090af
+10 enemy_6_sky_alchemist at 7,2 hp 196 mp 72 valor 49
+  ? 6563109f
+  walks 7,2 6,2 5,2 5,3
+  uses alchemical_bomb on 5,6
+  damage vaan amount=57 hp=0 killed source=skill tags=🔥 ICE SHATTER +20%|INFLICTS BURN
+  ground 5,6 burning 3, 6,6 burning 3, 4,6 burning 3, 5,7 burning 3, 5,5 burning 3
+  = 00815f17
+11 lucian at 7,9 hp 217 mp 73 valor 49
+  ? ff2c7ac7
+  walks 7,9 8,9 9,9 9,8
+  uses basic_lance on 10,7
+  damage enemy_4_aether_valkyrie amount=102 crit hp=112 source=skill tags=✦ MOMENTUM +20%|DRAINS LIFE
+  exp 5
+  = be03c2b3
+12 dorian at 5,9 hp 168 mp 86 valor 63
+  order second_wind
+  passive dorian tag=⚡ SECOND WIND text=EXTRA TURN · +12 MP
+  ? bf750cf7
+  walks 5,9 4,9 3,9 3,8 2,8
+  uses triad_fan on 2,6
+  damage enemy_3_aether_valkyrie amount=91 hp=123 source=skill tags=🃏 WILD SHUFFLE +15% CRIT|DRAINS LIFE
+  exp 5
+  = 21c74672
+13 dorian at 2,8 hp 168 mp 88 valor 37
+  ? 8a0a4963
+  uses trump_seal on 2,6
+  damage enemy_3_aether_valkyrie amount=118 crit hp=5 source=skill tags=🃏 WILD SHUFFLE +15% CRIT|INFLICTS MARK|DELAY TURN|DRAINS LIFE
+  status enemy_3_aether_valkyrie status=marked turns=2
+  exp 5
+  = f042d615
+14 enemy_0_sovereign_echo at 7,4 hp 381 mp 113 valor 57
+  ? 21a765d4
+  walks 7,4 6,4 6,5 6,6 6,7
+  uses eclipse_seal on 9,8
+  damage lucian amount=69 hp=148 source=skill tags=❄ DEEP FREEZE +15%|AEGIS -25%|INFLICTS CHILL|DELAY TURN
+  status lucian status=chill turns=2
+  ground 9,8 frozen 3, 10,8 frozen 3, 8,8 frozen 3, 9,9 frozen 3, 9,7 frozen 3
+  = c6d9ce52
+15 enemy_2_anchor_golem at 7,5 hp 9 mp 58 valor 57
+  damage enemy_2_anchor_golem amount=10 hp=0 killed source=burn
+  = 7a277ba4
+16 enemy_5_chrono_monk at 5,2 hp 194 mp 62 valor 57
+  mp enemy_5_chrono_monk amount=4 source=shrine
+  ? bbf4b1e8
+  walks 5,2 6,2 7,2 7,3
+  uses chrono_pulse on 7,7
+  damage corvus amount=17 hp=126 source=skill tags=🔮 ARCANE WARD -20%|AEGIS -25%|DELAY TURN
+  ground 7,7 frozen 3
+  = e5c064d1
+17 enemy_4_aether_valkyrie at 10,7 hp 112 mp 54 valor 57
+  ? dd22e06c
+  walks 10,7 10,6 10,5 9,5
+  uses sky_dive_foe on 9,8
+  damage lucian amount=73 hp=75 source=skill tags=▲ HIGH GROUND +20%|✦ MOMENTUM +20%|✦ FLANK +15%|AEGIS -25%
+  = 4860c71c
+18 elowen at 5,10 hp 168 mp 95 valor 57
+  ? 5df9ff14
+  walks 5,10 6,10
+  uses astral_revival on 8,8
+  heal lucian amount=120 buff=aegis cleansed hp=195 source=skill
+  bond lucian a=elowen amount=2 b=lucian
+  exp 16
+  = 240d8a56
+  the ground changes
+19 dorian at 2,8 hp 168 mp 76 valor 65
+  ? 8ba9df38
+  uses basic_card on 2,6
+  damage enemy_3_aether_valkyrie amount=113 crit hp=0 killed source=skill tags=🃏 WILD SHUFFLE +15% CRIT|MARKED +25%|DRAINS LIFE
+  mp dorian amount=4 source=basic
+  exp 11
+  = 688ee904
+20 enemy_6_sky_alchemist at 5,3 hp 196 mp 60 valor 91
+  ? 055660f9
+  walks 5,3 6,3 7,3 8,3
+  uses vesper_mend on 9,5
+  heal enemy_4_aether_valkyrie amount=52 hp=164 source=skill
+  = e3247e0c
+21 corvus at 7,7 hp 126 mp 120 valor 91
+  order formation_rally
+  heal dorian amount=0 buff=aegis cleansed hp=168 source=valor
+  heal lucian amount=22 buff=aegis cleansed hp=217 source=valor
+  heal corvus amount=23 buff=aegis cleansed hp=149 source=valor
+  heal elowen amount=0 buff=aegis cleansed hp=168 source=valor
+  ? 3564b9a3
+  uses frost_bind on 9,5
+  damage enemy_4_aether_valkyrie amount=218 crit hp=0 killed source=skill tags=❄ DEEP FREEZE +15%|DELAY TURN
+  mp corvus amount=2 source=basic
+  ground 9,5 frozen 3
+  exp 11
+  = 4e7dbdbc
+22 lucian at 9,8 hp 217 mp 73 valor 51
+  order second_wind
+  passive lucian tag=⚡ SECOND WIND text=EXTRA TURN · +0 MP
+  ? 7568f3aa
+  walks 9,8 8,8 7,8 6,8
+  uses heavenfall_lance on 6,7
+  damage enemy_0_sovereign_echo amount=235 crit hp=247 source=skill stopped tags=✦ MOMENTUM +20%|★ BOSS SLAYER +10%|✦ FLANK +15%|KNOCKBACK|DRAINS LIFE
+  knockback enemy_0_sovereign_echo from=6,7 to=6,6
+  phase enemy_0_sovereign_echo phase=First Anchor Awakening
+  summon enemy_12_aether_valkyrie
+  summon enemy_13_chrono_monk
+  exp 8
+  = 146458fe
+23 enemy_0_sovereign_echo at 6,6 hp 247 mp 99 valor 25
+  damage enemy_0_sovereign_echo amount=8 hp=239 source=surface tags=🔥 SCORCHED
+  ? f32c431b
+  walks 6,6 7,6 7,5 7,4
+  uses eclipse_seal on 7,8
+  damage lucian amount=49 hp=168 source=skill tags=AEGIS -25%|INFLICTS CHILL|DELAY TURN
+  status lucian status=chill turns=2
+  damage corvus amount=32 hp=117 source=skill tags=🔮 ARCANE WARD -20%|AEGIS -25%|INFLICTS CHILL|DELAY TURN
+  status corvus status=chill turns=2
+  mp corvus amount=6 source=ward
+  ground 7,8 frozen 3, 8,8 frozen 3, 6,8 frozen 3, 7,9 frozen 3, 7,7 frozen 3
+  = 42852d96
+  the ground changes
+24 lucian at 6,8 hp 168 mp 53 valor 25
+  heal lucian amount=8 hp=176 mp=4 source=shrine
+  ? ddd97355
+  walks 6,8 7,8
+  uses sky_jump on 8,6
+  keg gx=8 gz=6 id=keg_1
+  damage corvus amount=39 hp=78 source=keg tags=💥 AETHER BLAST
+  status corvus status=burn turns=2
+  ground 7,5 burning 3, 9,5 burning 3, 7,6 burning 3, 8,6 burning 3, 7,7 burning 3
+  exp 0
+  = 56886c90
+25 dorian at 2,8 hp 168 mp 82 valor 25
+  ? 5e7268ab
+  uses trump_seal on 2,4
+  damage enemy_12_aether_valkyrie amount=84 hp=130 source=skill tags=🃏 WILD SHUFFLE +15% CRIT|INFLICTS MARK|DELAY TURN|DRAINS LIFE
+  status enemy_12_aether_valkyrie status=marked turns=2
+  exp 5
+  = 6fa38105
+26 enemy_5_chrono_monk at 7,3 hp 194 mp 56 valor 39
+  ? 461b6576
+  uses chrono_pulse on 7,7
+  damage corvus amount=17 hp=61 source=skill tags=🔮 ARCANE WARD -20%|AEGIS -25%|DELAY TURN
+  mp corvus amount=4 source=ward
+  ground 7,7 frozen 3
+  = 14eaa5bd
+27 elowen at 6,10 hp 168 mp 83 valor 39
+  ? 62823661
+  uses sanctuary_cure on 7,8
+  heal lucian amount=41 cleansed hp=217 mp=6 source=skill
+  bond lucian a=elowen amount=2 b=lucian
+  heal corvus amount=88 cleansed hp=149 source=skill
+  bond corvus a=elowen amount=2 b=corvus
+  exp 16
+  = cd7caefa
+28 enemy_6_sky_alchemist at 8,3 hp 196 mp 52 valor 47
+  ? 7fc09466
+  walks 8,3 7,3 6,3 6,2
+  uses vesper_mend on 7,4
+  heal enemy_0_sovereign_echo amount=52 hp=291 source=skill
+  = 67fb0d31
+  the ground changes
+29 dorian at 2,8 hp 168 mp 70 valor 47
+  ? 32044f80
+  uses trump_seal on 2,4
+  damage enemy_12_aether_valkyrie amount=105 hp=25 source=skill tags=🃏 WILD SHUFFLE +15% CRIT|MARKED +25%|INFLICTS MARK|DELAY TURN|DRAINS LIFE
+  status enemy_12_aether_valkyrie status=marked turns=2
+  exp 5
+  = 78a40e57
+30 enemy_0_sovereign_echo at 7,4 hp 291 mp 85 valor 61
+  ? df6de212
+  uses eclipse_seal on 7,8
+  damage lucian amount=86 hp=131 source=skill tags=INFLICTS CHILL|DELAY TURN
+  status lucian status=chill turns=2
+  damage corvus amount=32 hp=117 source=skill tags=🔮 ARCANE WARD -20%|AEGIS -25%|INFLICTS CHILL|DELAY TURN
+  status corvus status=chill turns=2
+  ground 7,8 frozen 3, 8,8 frozen 3, 6,8 frozen 3, 7,9 frozen 3, 7,7 frozen 3
+  = 81a4f512
+31 enemy_13_chrono_monk at 8,4 hp 194 mp 74 valor 61
+  ? 1cccef2b
+  walks 8,4 8,3 8,2
+  uses vesper_mend on 7,4
+  heal enemy_0_sovereign_echo amount=51 hp=342 mp=6 source=skill
+  = f036fc4b
+32 enemy_5_chrono_monk at 7,3 hp 194 mp 46 valor 61
+  ? f9041759
+  walks 7,3 6,3 5,3 4,3
+  uses vesper_mend on 2,4
+  heal enemy_12_aether_valkyrie amount=51 hp=76 source=skill
+  = 17525284
+33 lucian at 7,8 hp 131 mp 51 valor 61
+  order formation_rally
+  heal dorian amount=0 buff=aegis cleansed hp=168 source=valor
+  heal lucian amount=32 buff=aegis cleansed hp=163 source=valor
+  heal corvus amount=32 buff=aegis cleansed hp=149 source=valor
+  heal elowen amount=0 buff=aegis cleansed hp=168 source=valor
+  ? 3bdd686c
+  walks 7,8 7,7 7,6 7,5
+  damage lucian amount=8 hp=155 source=surface tags=🔥 SCORCHED
+  uses dragon_sweep on 7,3
+  damage enemy_0_sovereign_echo amount=139 crit hp=203 source=skill tags=✦ MOMENTUM +20%|★ BOSS SLAYER +10%|DRAINS LIFE
+  heal lucian amount=28 hp=183 source=drain
+  exp 8
+  = 6c778c10
+34 enemy_12_aether_valkyrie at 2,4 hp 76 mp 66 valor 15
+  ? abfef038
+  walks 2,4 1,4 1,5 1,6
+  uses sky_dive_foe on 2,8
+  damage dorian amount=84 crit hp=84 source=skill tags=▲ HIGH GROUND +20%|✦ MOMENTUM +20%|🍃 WIND-STEP -10%|AEGIS -25%
+  passive dorian tag=🍃 WIND-STEP text=+15 CT
+  = 39cfaaf7
+35 dorian at 2,8 hp 84 mp 58 valor 15
+  ? 5348ec7b
+  uses basic_card on 1,6
+  damage enemy_12_aether_valkyrie amount=81 hp=0 killed source=skill tags=🃏 WILD SHUFFLE +15% CRIT|MARKED +25%|DRAINS LIFE
+  heal dorian amount=8 hp=92 source=drain
+  mp dorian amount=4 source=basic
+  exp 11
+  = 28038f3f
+36 corvus at 7,7 hp 149 mp 120 valor 35
+  ? 98fbac31
+  uses crimson_flare on 7,4
+  damage enemy_0_sovereign_echo amount=123 hp=114 source=skill stopped tags=INFLICTS BURN
+  status enemy_0_sovereign_echo status=burn turns=2
+  mp corvus amount=2 source=basic
+  phase enemy_0_sovereign_echo phase=Sovereign Dawn Reckoning
+  summon enemy_14_anchor_golem
+  ground 7,4 burning 3, 8,4 burning 3, 6,4 burning 3, 7,5 burning 3, 7,3 burning 3
+  exp 8
+  = f79da3a2
+37 enemy_0_sovereign_echo at 7,4 hp 114 mp 77 valor 43
+  damage enemy_0_sovereign_echo amount=10 hp=104 source=burn
+  damage enemy_0_sovereign_echo amount=8 hp=96 source=surface tags=🔥 SCORCHED
+  ? 6f8773a2
+  walks 7,4 7,3 7,2
+  uses eclipse_seal on 7,6
+  damage corvus amount=49 crit hp=100 source=skill tags=🔮 ARCANE WARD -20%|AEGIS -25%|INFLICTS CHILL|DELAY TURN
+  status corvus status=chill turns=2
+  mp corvus amount=6 source=ward
+  damage lucian amount=53 hp=130 source=skill tags=AEGIS -25%|INFLICTS CHILL|DELAY TURN
+  status lucian status=chill turns=2
+  ground 7,6 frozen 3, 8,6 frozen 3, 6,6 frozen 3, 7,7 frozen 3, 7,5 frozen 3
+  = ce81a164
+38 elowen at 6,10 hp 168 mp 76 valor 43
+  ? 966aaaf3
+  walks 6,10 7,10
+  uses astral_revival on 7,6
+  heal corvus amount=49 buff=aegis cleansed hp=149 mp=6 source=skill
+  bond corvus a=elowen amount=2 b=corvus
+  heal lucian amount=87 cleansed hp=217 mp=6 source=skill
+  bond lucian a=elowen amount=2 b=lucian
+  exp 16
+  = e937768a
+39 enemy_6_sky_alchemist at 6,2 hp 196 mp 44 valor 51
+  ? f8f1f36f
+  walks 6,2 5,2 5,1
+  uses vesper_mend on 7,2
+  heal enemy_0_sovereign_echo amount=52 hp=148 source=skill
+  = 73e2d26c
+40 enemy_13_chrono_monk at 8,2 hp 194 mp 64 valor 51
+  ? 85818fb9
+  walks 8,2 8,1 8,0
+  uses vesper_mend on 7,2
+  heal enemy_0_sovereign_echo amount=51 hp=199 mp=6 source=skill
+  = 24b89834
+41 enemy_5_chrono_monk at 4,3 hp 194 mp 38 valor 51
+  ? 420e040c
+  walks 4,3 5,3 6,3 6,2
+  uses chrono_pulse on 7,5
+  damage lucian amount=33 hp=184 source=skill tags=AEGIS -25%|DELAY TURN
+  ground 7,5 frozen 3
+  = 844dc43f
+  the ground changes
+42 dorian at 2,8 hp 92 mp 64 valor 51
+  order second_wind
+  passive dorian tag=⚡ SECOND WIND text=EXTRA TURN · +12 MP
+  ? 2a6d496b
+  walks 2,8 2,7 2,6 2,5
+  uses royal_flush on 4,4
+  keg gx=4 gz=4 id=keg_2
+  ground 4,3 burning 3, 5,3 burning 3, 4,4 burning 3, 5,4 burning 3, 3,5 burning 3, 5,5 burning 3
+  exp 0
+  = be321e91
+  the ground changes
+43 dorian at 2,5 hp 92 mp 58 valor 11
+  ? 0eb7c6ff
+  walks 2,5 2,4 2,3 2,2 3,2
+  uses basic_card on 5,1
+  damage enemy_6_sky_alchemist amount=90 crit hp=106 source=skill tags=🃏 WILD SHUFFLE +15% CRIT|DRAINS LIFE
+  heal dorian amount=9 hp=101 source=drain
+  mp dorian amount=4 source=basic
+  exp 5
+  = 1f212519
+44 enemy_0_sovereign_echo at 7,2 hp 199 mp 69 valor 31
+  heal enemy_0_sovereign_echo amount=8 hp=207 mp=4 source=shrine
+  damage enemy_0_sovereign_echo amount=10 hp=197 source=burn
+  ? b1b607bd
+  uses eclipse_seal on 7,6
+  damage corvus amount=35 hp=114 source=skill tags=🔮 ARCANE WARD -20%|AEGIS -25%|INFLICTS CHILL|DELAY TURN
+  status corvus status=chill turns=2
+  mp corvus amount=6 source=ward
+  damage lucian amount=53 hp=131 source=skill tags=AEGIS -25%|INFLICTS CHILL|DELAY TURN
+  status lucian status=chill turns=2
+  ground 7,6 frozen 3, 8,6 frozen 3, 6,6 frozen 3, 7,7 frozen 3, 7,5 frozen 3
+  = efe74533
+45 elowen at 7,10 hp 168 mp 64 valor 31
+  ? e5a43aa8
+  uses astral_revival on 7,6
+  heal corvus amount=35 cleansed hp=149 source=skill
+  bond corvus a=elowen amount=2 b=corvus
+  heal lucian amount=86 cleansed hp=217 mp=6 source=skill
+  bond lucian a=elowen amount=2 b=lucian
+  exp 16
+  = 774b70f0
+46 enemy_13_chrono_monk at 8,0 hp 194 mp 56 valor 39
+  ? 7ef124e8
+  walks 8,0 8,1 9,1
+  uses vesper_mend on 7,2
+  heal enemy_0_sovereign_echo amount=51 hp=248 mp=6 source=skill
+  = 7529ca90
+47 enemy_6_sky_alchemist at 5,1 hp 106 mp 36 valor 39
+  ? 4d2cf07a
+  walks 5,1 4,1 4,0
+  uses alchemical_bomb on 3,2
+  damage dorian amount=33 hp=68 source=skill tags=🍃 WIND-STEP -10%|INFLICTS BURN
+  status dorian status=burn turns=2
+  passive dorian tag=🍃 WIND-STEP text=+15 CT
+  ground 3,2 burning 3, 4,2 burning 3, 2,2 burning 3, 3,1 burning 3
+  = edce7959
+48 lucian at 7,5 hp 217 mp 51 valor 39
+  ? 8ebe305a
+  walks 7,5 7,4 8,4 8,3
+  uses sky_jump on 6,3
+  damage enemy_14_anchor_golem amount=216 crit hp=12 source=skill tags=✦ MOMENTUM +20%|✦ FLANK +15%|DRAINS LIFE
+  exp 5
+  = da86334d
+49 corvus at 7,7 hp 149 mp 120 valor 53
+  ? 21fc4081
+  walks 7,7 6,7
+  uses frost_bind on 6,3
+  damage enemy_14_anchor_golem amount=171 crit hp=0 killed source=skill tags=DELAY TURN
+  mp corvus amount=2 source=basic
+  ground 6,3 frozen 3
+  exp 11
+  = 4a800dae
+50 enemy_5_chrono_monk at 6,2 hp 194 mp 28 valor 73
+  ? acb6a4a2
+  walks 6,2 5,2
+  uses chrono_pulse on 3,2
+  damage dorian amount=31 hp=37 source=skill tags=🍃 WIND-STEP -10%|DELAY TURN
+  passive dorian tag=🍃 WIND-STEP text=+15 CT
+  ground 3,2 frozen 3
+  = c4d864b9
+  the ground changes
+51 dorian at 3,2 hp 37 mp 64 valor 73
+  pouch healing_draught
+  heal dorian amount=48 hp=85 source=item
+  = 4b87310b
+52 enemy_0_sovereign_echo at 7,2 hp 248 mp 65 valor 73
+  heal enemy_0_sovereign_echo amount=8 hp=256 mp=4 source=shrine
+  ? 02bf25e6
+  uses crown_decree on 3,2
+  damage dorian amount=129 crit hp=0 killed source=skill tags=🔥 ICE SHATTER +20%|🍃 WIND-STEP -10%|INFLICTS BURN
+  ground 3,2 burning 3, 4,2 burning 3, 2,2 burning 3, 3,1 burning 3
+  = ce9b7c1d
+53 elowen at 7,10 hp 168 mp 52 valor 73
+  order formation_rally
+  heal lucian amount=0 buff=aegis cleansed hp=217 source=valor
+  heal corvus amount=0 buff=aegis cleansed hp=149 source=valor
+  heal elowen amount=0 buff=aegis cleansed hp=168 source=valor
+  ? 5f9b3fd7
+  walks 7,10 7,9 7,8 7,7
+  waits +6 CT +4 MP
+  = 3b212d70
+54 enemy_13_chrono_monk at 9,1 hp 194 mp 48 valor 13
+  ? e93ff98a
+  walks 9,1 8,1 8,0
+  uses chrono_pulse on 8,3
+  damage lucian amount=33 hp=184 source=skill tags=AEGIS -25%|DELAY TURN
+  ground 8,3 frozen 3
+  = 813fa859
+55 corvus at 6,7 hp 149 mp 110 valor 13
+  pouch phoenix_feather
+  revive vaan hp=104 mp=65
+  = a55afe5e
+56 enemy_5_chrono_monk at 5,2 hp 194 mp 18 valor 13
+  mp enemy_5_chrono_monk amount=4 source=shrine
+  ? d2805f45
+  uses chrono_pulse on 8,3
+  damage lucian amount=33 hp=151 source=skill tags=AEGIS -25%|DELAY TURN
+  ground 8,3 frozen 3
+  = bf39f21d
+57 enemy_6_sky_alchemist at 4,0 hp 106 mp 26 valor 13
+  ? 0fd47668
+  uses vesper_mend on 4,0
+  heal enemy_6_sky_alchemist amount=52 hp=158 source=skill
+  = bc45702f
+  the ground changes
+58 enemy_0_sovereign_echo at 7,2 hp 256 mp 53 valor 13
+  heal enemy_0_sovereign_echo amount=8 hp=264 mp=4 source=shrine
+  ? 5b4536df
+  walks 7,2 7,3 7,4
+  uses valerius_judgment on 7,7
+  damage elowen amount=127 crit hp=41 source=skill tags=▲ HIGH GROUND +20%|AEGIS -25%|⚡ CHAIN ARC|KNOCKBACK
+  mp elowen amount=6 source=ward
+  damage corvus amount=97 crit hp=52 source=skill tags=▲ HIGH GROUND +20%|AEGIS -25%|⚡ CHAIN ARC|KNOCKBACK
+  mp corvus amount=6 source=ward
+  knockback corvus from=6,7 to=5,8
+  knockback elowen from=7,7 to=7,8
+  = 286564b7
+59 elowen at 7,8 hp 41 mp 65 valor 13
+  pouch healing_draught
+  heal elowen amount=48 hp=89 source=item
+  = 3ee0c9b0
+60 lucian at 8,3 hp 151 mp 39 valor 13
+  ? 00059f08
+  walks 8,3 7,3 6,3 6,2
+  uses sky_jump on 7,4
+  damage enemy_0_sovereign_echo amount=228 hp=36 source=skill tags=▲ HIGH GROUND +20%|✦ MOMENTUM +20%|★ BOSS SLAYER +10%|✦ BACKSTAB +30%|DRAINS LIFE
+  heal lucian amount=46 hp=197 source=drain
+  exp 8
+  = 11c51048
+61 vaan at 5,6 hp 104 mp 65 valor 21
+  ? 5950d4df
+  walks 5,6 5,5 5,4
+  uses red_spiral on 5,2
+  damage enemy_5_chrono_monk amount=95 hp=99 source=skill tags=✦ SKY-PIRATE +12% CRIT|INFLICTS BURN|⚡ CHAIN ARC|DELAY TURN
+  steal enemy_5_chrono_monk amount=8
+  status enemy_5_chrono_monk status=burn turns=2
+  ground 5,2 burning 3, 6,2 burning 3, 4,2 burning 3, 5,3 burning 3, 5,1 burning 3
+  exp 5
+  = 0196a246
+62 enemy_13_chrono_monk at 8,0 hp 194 mp 38 valor 29
+  ? d139d4c5
+  uses chrono_pulse on 6,2
+  damage lucian amount=33 hp=164 source=skill tags=AEGIS -25%|DELAY TURN
+  ground 6,2 frozen 3
+  = 9a64e7e1
+63 corvus at 5,8 hp 52 mp 118 valor 29
+  pouch gale_draught
+  heal corvus amount=30 buff=aegis hp=82 source=item
+  passive corvus tag=🍃 GALE-STEP TONIC text=+25 CT
+  = 4349c094
+  the ground changes
+64 enemy_0_sovereign_echo at 7,4 hp 36 mp 43 valor 29
+  ? 52d87936
+  walks 7,4 6,4 6,5 5,5
+  uses valerius_judgment on 5,8
+  damage corvus amount=91 hp=0 killed source=skill tags=▲ HIGH GROUND +20%|AEGIS -25%|⚡ CHAIN ARC|KNOCKBACK
+  = 5007f316
+65 enemy_5_chrono_monk at 5,2 hp 99 mp 12 valor 29
+  heal enemy_5_chrono_monk amount=8 hp=107 mp=4 source=shrine
+  damage enemy_5_chrono_monk amount=10 hp=97 source=burn
+  damage enemy_5_chrono_monk amount=8 hp=89 source=surface tags=🔥 SCORCHED
+  ? ea62bd91
+  uses chrono_pulse on 5,4
+  damage vaan amount=44 hp=60 source=skill tags=DELAY TURN
+  reaction enemy_5_chrono_monk actor=vaan amount=40 hp=49 reactionId=wild_draw source=reaction tags=🃏 TRUMP COUNTER
+  status enemy_5_chrono_monk status=marked turns=2
+  ground 5,4 frozen 3
+  = bcfad5f3
+66 enemy_6_sky_alchemist at 4,0 hp 158 mp 18 valor 29
+  ? f0858ea8
+  walks 4,0 4,1 4,2 4,3
+  uses alchemical_bomb on 5,4
+  damage vaan amount=57 hp=3 source=skill tags=🔥 ICE SHATTER +20%|INFLICTS BURN
+  status vaan status=burn turns=2
+  reaction enemy_6_sky_alchemist actor=vaan amount=40 hp=118 reactionId=wild_draw source=reaction tags=🃏 TRUMP COUNTER
+  status enemy_6_sky_alchemist status=marked turns=2
+  ground 5,4 burning 3, 6,4 burning 3, 4,4 burning 3, 5,5 burning 3, 5,3 burning 3
+  = 92762e40
+67 elowen at 7,8 hp 89 mp 68 valor 29
+  ? d23f2d7b
+  walks 7,8 6,8 5,8 5,7
+  uses basic_staff on 5,5
+  damage enemy_0_sovereign_echo amount=50 hp=0 killed source=skill
+  mp elowen amount=4 source=basic
+  exp 18
+  = a8700e2f
+68 vaan at 5,4 hp 3 mp 47 valor 43
+  damage vaan amount=10 hp=0 killed source=burn
+  = 77ab47c8
+69 lucian at 6,2 hp 164 mp 27 valor 43
+  ? b6a6d9e7
+  uses dragon_sweep on 4,2
+  damage enemy_5_chrono_monk amount=115 hp=0 killed source=skill tags=✦ FLANK +15%|MARKED +25%|DRAINS LIFE
+  heal lucian amount=10 hp=174 source=drain
+  exp 11
+  = ab106b73
+70 enemy_13_chrono_monk at 8,0 hp 194 mp 28 valor 57
+  ? 7c2c9066
+  uses chrono_pulse on 6,2
+  damage lucian amount=62 crit hp=112 source=skill tags=DELAY TURN
+  ground 6,2 frozen 3
+  = be73aac0
+  the ground changes
+71 enemy_6_sky_alchemist at 4,3 hp 118 mp 8 valor 57
+  ? 99fab6b8
+  walks 4,3 4,2 4,1 4,0
+  uses vesper_mend on 4,0
+  heal enemy_6_sky_alchemist amount=52 hp=170 source=skill
+  = a22bea40
+72 elowen at 5,7 hp 89 mp 75 valor 57
+  order second_wind
+  passive elowen tag=⚡ SECOND WIND text=EXTRA TURN · +12 MP
+  ? a50df2e8
+  walks 5,7 6,7 6,6
+  uses sanctuary_cure on 6,3
+  heal lucian amount=105 hp=217 mp=6 source=skill
+  bond lucian a=elowen amount=2 b=lucian
+  exp 16
+  = 1bc9e587
+  the ground changes
+73 elowen at 6,6 hp 89 mp 80 valor 25
+  ? 6f3c5702
+  uses astral_revival on 6,5
+  heal elowen amount=79 buff=aegis hp=168 mp=6 source=skill
+  exp 16
+  = 46fa5d44
+74 lucian at 6,2 hp 217 mp 21 valor 33
+  ? d3ef257d
+  walks 6,2 5,2 4,2 3,2
+  uses heavenfall_lance on 4,0
+  damage enemy_6_sky_alchemist amount=221 hp=0 killed source=skill tags=✦ MOMENTUM +20%|✦ BACKSTAB +30%|MARKED +25%|KNOCKBACK|DRAINS LIFE
+  exp 11
+  = a1215548
+75 enemy_13_chrono_monk at 8,0 hp 194 mp 18 valor 47
+  ? 359851a4
+  walks 8,0 7,0 7,1 7,2
+  uses chrono_pulse on 3,2
+  damage lucian amount=44 hp=173 source=skill tags=DELAY TURN
+  ground 3,2 frozen 3
+  = 818fd4fa
+  the ground changes
+76 lucian at 3,2 hp 173 mp 3 valor 47
+  pouch aether_phial
+  mp lucian amount=22 source=item
+  passive lucian tag=💠 AETHER PHIAL text=+15 CT
+  = 632d1eba
+77 enemy_13_chrono_monk at 7,2 hp 194 mp 8 valor 47
+  mp enemy_13_chrono_monk amount=4 source=shrine
+  ? ba226755
+  uses chrono_pulse on 3,2
+  damage lucian amount=44 hp=129 source=skill tags=DELAY TURN
+  ground 3,2 frozen 3
+  = 26e31585
+78 elowen at 6,6 hp 168 mp 74 valor 47
+  ? f3f065e1
+  walks 6,6 5,6 4,6
+  uses astral_revival on 4,2
+  heal lucian amount=88 buff=aegis hp=217 mp=6 source=skill
+  bond lucian a=elowen amount=2 b=lucian
+  exp 16
+  = 39760a79
+79 lucian at 3,2 hp 217 mp 33 valor 55
+  ? be5d9a18
+  walks 3,2 4,2 5,2 6,2
+  uses basic_lance on 7,2
+  damage enemy_13_chrono_monk amount=106 crit hp=88 source=skill tags=✦ MOMENTUM +20%|DRAINS LIFE
+  mp lucian amount=4 source=basic
+  exp 5
+  = 20a89b9d
+80 enemy_13_chrono_monk at 7,2 hp 88 mp 2 valor 69
+  heal enemy_13_chrono_monk amount=8 hp=96 mp=4 source=shrine
+  ? 438bec92
+  uses basic_staff on 6,2
+  damage lucian amount=24 hp=193 source=skill tags=AEGIS -25%
+  reaction enemy_13_chrono_monk actor=lucian amount=49 hp=47 reactionId=counter_strike source=reaction tags=⚔ COUNTER
+  mp enemy_13_chrono_monk amount=4 source=basic
+  = e7b49abb
+81 elowen at 4,6 hp 168 mp 62 valor 69
+  order formation_rally
+  heal lucian amount=24 buff=aegis cleansed hp=217 source=valor
+  heal elowen amount=0 buff=aegis cleansed hp=168 source=valor
+  ? 27f8bc55
+  walks 4,6 5,6 5,5 5,4
+  waits +12 CT +4 MP
+  = 371be325
+82 lucian at 6,2 hp 217 mp 39 valor 9
+  ? bbd8e28e
+  walks 6,2 6,3 7,3 8,3
+  uses heavenfall_lance on 7,2
+  damage enemy_13_chrono_monk amount=248 crit hp=0 killed source=skill tags=✦ MOMENTUM +20%|✦ BACKSTAB +30%|KNOCKBACK|DRAINS LIFE
+  exp 11
+  = 1615ce13
+victory

@@ -200,6 +200,11 @@ describe('All 6 Reaction Skills & All 7 Support Passives in Combat Rules', () =>
     const { events } = resolveSkill({ grid, units, attacker, skill, gx: defender.gx, gz: defender.gz, rng: () => 0.99 });
     assert.ok(events.some((e) => e.type === 'reaction' && e.reactionId === 'wild_draw'));
     assert.ok(attacker.statuses.marked > 0);
+
+    const [promised] = REACTION_SKILLS.wild_draw.desc.match(/\d+(?=% of ATK or MAG)/);
+    const strength = Math.max(defender.stats.atk, defender.stats.mag);
+    const { amount } = events.find((e) => e.type === 'reaction');
+    assert.equal(amount, Math.round((strength * promised) / 100), 'as strongly as its text says');
   });
 
   test('wind_step reduces damage by 10% and grants +15 CT', () => {
@@ -315,7 +320,10 @@ describe('FF8 Card Junction, Aether Runes, 2-Piece Gear Sets & 8 Legendary Relic
     const f1 = createEnemyUnit({ archetype: 'crimson_lancer', gx: 6, gz: 7, level: 4 }, 1);
     const f2 = createEnemyUnit({ archetype: 'crimson_lancer', gx: 7, gz: 7, level: 4 }, 2);
     const { events } = resolveSkill({ grid, units: [hero, f1, f2], attacker: hero, skill: SKILLS.basic_melee, gx: 6, gz: 7, rng: () => 0.99 });
-    assert.ok(events.some((e) => e.type === 'damage' && e.source === 'chain' && e.unit === f2), 'Tempest Rune arcs lightning');
+    const [hit, arc] = [f1, f2].map((foe) => events.find((e) => e.type === 'damage' && e.unit === foe));
+    assert.equal(arc?.source, 'chain', 'Tempest Rune arcs lightning');
+    const [promised] = AETHER_RUNES.tempest_rune.weaponPerk.match(/\d+(?=%)/);
+    assert.equal(arc.amount, Math.round((hit.amount * promised) / 100), 'as strongly as its text says');
 
     // Phoenix Rune armor prevents burn damage on start of turn
     hero.statuses.burn = 2;

@@ -4,7 +4,8 @@ import { HALF_FIELD, groundPoint, paintedSky } from './perspective.js';
 // What happens to the finished picture of a town: far and near blur softly, lights bloom, and the light of the hour
 // lies over everything like a last thin wash. The paintings already carry their own light, so the wash stays thin.
 //
-// `evening` in the town's scene sets it. LIGHT_OF_DAY and BEAMS hold what a scene leaves out:
+// `evening` in the town's scene sets it for the hour of its painting, data/townHours.js for the others, and AS_PAINTED in
+// hourLight.js holds what both leave out:
 //   from       [x, y] the painted spot the light comes from
 //   warm       what lit paint is multiplied with near that spot, close to 1; it hardly touches the whites
 //   cool       what shadows are multiplied with far from it
@@ -16,19 +17,6 @@ import { HALF_FIELD, groundPoint, paintedSky } from './perspective.js';
 //   grain      0 .. 1, the watercolour paper under the paint
 //   blur       0 .. 1, how soft the far and the near are
 
-const LIGHT_OF_DAY = {
-  from: [6, -8], // the painted spot the light comes from
-  warm: [1.03, 1.005, 0.96],
-  cool: [0.95, 0.965, 1.03],
-  rich: 1,
-  spot: 0.6,
-  beams: null,
-  bloom: 0.7,
-  vignette: 0.3,
-  grain: 0.5,
-  blur: 0.7,
-};
-const BEAMS = { color: [1, 0.9, 0.68], strength: 0.16, reach: 1.5 };
 const PAPER = 256; // pixels per side of the tile of paper
 const SPOT_GAIN = 1.6;
 
@@ -156,16 +144,12 @@ function pressPaper() {
 }
 
 export class Lens {
-  /** `light` holds the uniforms the whole town shares. */
-  constructor(renderer, evening, light) {
+  /** `light` holds the uniforms the whole town shares, those of its `daylight` among them. */
+  constructor(renderer, daylight, light) {
     this.renderer = renderer;
-    const { from, warm, cool, rich, spot, beams, bloom, vignette, grain, blur } = { ...LIGHT_OF_DAY, ...evening };
-    const { color, strength, reach } = { ...BEAMS, ...(beams ?? { strength: 0 }) };
-    this.source = new THREE.Vector3(...paintedSky(...from));
+    this.daylight = daylight;
     this.anchor = new THREE.Vector3(...groundPoint(50, 58));
     this.probe = new THREE.Vector3();
-    this.blurShare = blur;
-    this.spot = spot;
     const target = () => new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false, colorSpace: THREE.NoColorSpace });
     this.targets = { sharp: target(), softA: target(), softB: target() };
     this.paper = pressPaper();
@@ -185,21 +169,32 @@ export class Lens {
       uAspect: { value: 1 },
       uFrom: { value: new THREE.Vector2() },
       uSheet: { value: new THREE.Vector2() },
-      uWarm: { value: new THREE.Vector3(...warm) },
-      uCool: { value: new THREE.Vector3(...cool) },
+      uWarm: light.uWarm,
+      uCool: light.uCool,
       uSun: light.uSun,
       uSpot: { value: 0 },
-      uRich: { value: rich },
-      uBeam: { value: new THREE.Vector4(...color, strength) },
-      uReach: { value: reach },
-      uBloom: { value: bloom },
-      uVignette: { value: vignette },
-      uGrain: { value: grain },
+      uRich: light.uRich,
+      uBeam: light.uBeam,
+      uReach: light.uReach,
+      uBloom: light.uBloom,
+      uVignette: light.uVignette,
+      uGrain: light.uGrain,
       uFlash: { value: 0 },
     });
     this.screen = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.glass);
     this.screen.frustumCulled = false;
     this.screenScene = new THREE.Scene().add(this.screen);
+  }
+
+  /** See TownStage.prepareShaders(). Returns the materials. */
+  prepareShaders(camera) {
+    const { renderer, targets, blur, glass, screen, screenScene } = this;
+    return [[blur, targets.softA], [glass, null]].map(([material, target]) => {
+      screen.material = material;
+      renderer.setRenderTarget(target);
+      renderer.compile(screenScene, camera);
+      return material;
+    });
   }
 
   /** In device pixels. */
@@ -218,10 +213,11 @@ export class Lens {
   follow(camera) {
     const { uFrom, uSheet, uClose, uSpot } = this.glass.uniforms;
     const { width, height } = this.targets.sharp;
-    const { x, y } = this.probe.copy(this.source).project(camera);
+    const { from, spot } = this.daylight.now;
+    const { x, y } = this.probe.fromArray(paintedSky(...from)).project(camera);
     uFrom.value.set((x + 1) / 2, (y + 1) / 2);
     uClose.value = camera.projectionMatrix.elements[5] * HALF_FIELD;
-    uSpot.value = this.spot * SPOT_GAIN * THREE.MathUtils.smoothstep(uClose.value, 1.1, 1.7);
+    uSpot.value = spot * SPOT_GAIN * THREE.MathUtils.smoothstep(uClose.value, 1.1, 1.7);
     this.probe.copy(this.anchor).project(camera);
     uSheet.value.set(-Math.round((this.probe.x * width) / 2) % PAPER, -Math.round((this.probe.y * height) / 2) % PAPER);
   }
@@ -235,7 +231,7 @@ export class Lens {
     this.follow(camera);
     glass.uniforms.uFocus.value = focus;
     glass.uniforms.uAcross.value = across;
-    glass.uniforms.uDepth.value = depth * this.blurShare;
+    glass.uniforms.uDepth.value = depth * this.daylight.now.blur;
     glass.uniforms.uIndoors.value = indoors;
     renderer.setRenderTarget(targets.sharp);
     renderer.render(scene, camera);

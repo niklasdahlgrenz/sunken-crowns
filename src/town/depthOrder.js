@@ -10,14 +10,19 @@ const ELBOW = 1.4; // how far a figure reaches to both sides, in percent
 
 /** Where the vertical line at `x` enters and leaves an outline: [top, bottom], or null beside it. */
 function crossOutline(shape, x) {
-  let [top, bottom] = [Infinity, -Infinity];
-  shape.forEach(([x0, y0], i) => {
-    const [x1, y1] = shape[(i + 1) % shape.length];
-    if (x < Math.min(x0, x1) || x > Math.max(x0, x1)) return;
-    const ys = x0 === x1 ? [y0, y1] : [y0 + ((y1 - y0) * (x - x0)) / (x1 - x0)];
-    top = Math.min(top, ...ys);
-    bottom = Math.max(bottom, ...ys);
-  });
+  // Every figure asks this of every thing near it in every frame, so nothing is created for the corners in between.
+  let top = Infinity;
+  let bottom = -Infinity;
+  let from = shape[shape.length - 1];
+  for (const to of shape) {
+    const [start, end] = from[0] <= to[0] ? [from, to] : [to, from];
+    from = to;
+    if (x < start[0] || x > end[0]) continue;
+    const isUpright = start[0] === end[0];
+    const y = isUpright ? start[1] : start[1] + ((end[1] - start[1]) * (x - start[0])) / (end[0] - start[0]);
+    top = Math.min(top, y, isUpright ? end[1] : y);
+    bottom = Math.max(bottom, y, isUpright ? end[1] : y);
+  }
   return top <= bottom ? [top, bottom] : null;
 }
 

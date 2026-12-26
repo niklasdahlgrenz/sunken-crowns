@@ -1,6 +1,6 @@
 import { createCanvas, fillHoles, rasterize } from '../src/town/fill.js';
 import { heightAlong } from '../src/town/perspective.js';
-import { asList, continued, layOut, toPercent, toSheet } from '../src/town/sheet.js';
+import { SPAN, asList, continued, layOut, toPercent, toSheet } from '../src/town/sheet.js';
 import { uncovers } from './stamp.js';
 import { distanceTo, findEdge, findFine } from './matte.js';
 import { patchHoles } from './patchwork.js';
@@ -92,6 +92,42 @@ function leaveUnseen(hole, width, height, isBare = () => false) {
   for (let i = 0; i < hole.length; i++) if (depth[i] > SEEN && !isBare(i)) hole[i] = 2;
 }
 
+/**
+ * A handrail that leaves the painting goes on beyond the edge `limit`, where its mirror image would turn back: there the
+ * piece shows itself once more, enlarged by `scale`, with its spot `from` moved to the spot `to` on the edge. `slant`:
+ * how much it comes down on its way outward.
+ */
+function goOn({ box, image: { data } }, limit, { from, to, scale, slant = 0 }, { width, height }) {
+  const { w, h } = box;
+  const size = [width, height];
+  const toBox = (spot) => toSheet(spot).map((v, k) => (v / 100) * size[k] - [box.x, box.y][k]);
+  const [start, source] = [toBox(to), toBox(from)];
+  const way = limit === 0 ? -1 : 1;
+  // Outward from the edge, so that whatever has gone on already can go on again.
+  for (let x = Math.round(start[0]); x >= 0 && x < w; x += way) {
+    const fromX = source[0] + (x - start[0]) / scale[0];
+    const [x0, fx] = [Math.floor(fromX), fromX - Math.floor(fromX)];
+    const down = ((slant * (x - start[0])) / width) * height;
+    for (let y = 0; y < h; y++) {
+      const fromY = source[1] + (y - start[1] - down) / scale[1];
+      const [y0, fy] = [Math.floor(fromY), fromY - Math.floor(fromY)];
+      const color = [0, 0, 0];
+      let cover = 0;
+      for (const [dx, dy, share] of [[0, 0, (1 - fx) * (1 - fy)], [1, 0, fx * (1 - fy)], [0, 1, (1 - fx) * fy], [1, 1, fx * fy]]) {
+        const [px, py] = [x0 + dx, y0 + dy];
+        if (px < 0 || px >= w || py < 0 || py >= h) continue;
+        const i = py * w + px;
+        const part = data[i * 4 + 3] * share;
+        cover += part;
+        for (let c = 0; c < 3; c++) color[c] += data[i * 4 + c] * part;
+      }
+      const i = y * w + x;
+      for (let c = 0; c < 3; c++) if (cover > 0) data[i * 4 + c] = color[c] / cover;
+      data[i * 4 + 3] = cover;
+    }
+  }
+}
+
 function cutThing(whole, sheet, thing, taken) {
   const { width } = sheet;
   const shapes = continued(asList(thing.shape));
@@ -125,13 +161,40 @@ function cutThing(whole, sheet, thing, taken) {
   }
   leaveUnseen(hole, w, h);
   const original = image.data.slice();
-  complete(image, hole, zone);
+  const open = hole.slice();
+  for (const { at, from } of thing.patches ?? []) {
+    const [right, down] = [Math.round((from[0] / SPAN) * width), Math.round((from[1] / SPAN) * sheet.height)];
+    const { data } = sheet.ctx.getImageData(box.x + right, box.y + down, w, h);
+    local([at]).forEach((cover, i) => {
+      if (cover <= 0.5 || !hole[i]) return;
+      for (let c = 0; c < 3; c++) image.data[i * 4 + c] = data[i * 4 + c];
+      open[i] = 0;
+    });
+  }
+  complete(image, open, zone);
   blendIn(image, original, hole, nearHidden);
   cleanEdge(image, alpha, isInk, thing.fine ? 0.8 : undefined);
   for (let row = 0; row < h; row++) {
     for (let x = 0; x < w; x++) if (alpha[row * w + x] > 0.4) taken[(box.y + row) * width + box.x + x] = 1;
   }
+  const { left, right } = thing.beyond ?? {};
+  if (left) goOn({ box, image }, 0, left, sheet);
+  if (right) goOn({ box, image }, 100, right, sheet);
   return { box, image, alpha };
+}
+
+/** Lays a whole piece of the painted sky over clouds that were made up, with soft edges, so that no patch shows. */
+function layClouds(image, painted, { at, from, soft = 2.5 }, sheet) {
+  const { width, height } = sheet;
+  const cover = rasterize([at.map(toSheet)], width, height, (soft / SPAN) * width);
+  const [right, down] = [Math.round((from[0] / SPAN) * width), Math.round((from[1] / SPAN) * height)];
+  for (let i = 0; i < cover.length; i++) {
+    if (cover[i] === 0) continue;
+    const [x, y] = [(i % width) + right, Math.floor(i / width) + down];
+    if (x < 0 || x >= width || y < 0 || y >= height) continue;
+    const source = (y * width + x) * 4;
+    for (let c = 0; c < 3; c++) image.data[i * 4 + c] += (painted[source + c] - image.data[i * 4 + c]) * cover[i];
+  }
 }
 
 /** The part of a piece that shows anything. */
@@ -219,7 +282,7 @@ export function cutTown(painting, plan, { only, log = () => {} } = {}) {
     toWhole([from], sheet).forEach((cover, i) => cover > 0.5 && !hole[i] && (zone[i] = OWN + k));
     toWhole([at], sheet).forEach((cover, i) => cover > 0.5 && hole[i] && (target[i] = OWN + k));
   });
-  const movers = plan.things.filter(uncovers);
+  const movers = plan.things.filter((thing) => uncovers(thing) || thing.beyond);
   const bare = toWhole(movers.flatMap(({ shape }) => asList(shape)).concat(plan.erase ?? []), sheet);
   leaveUnseen(hole, width, height, (i) => bare[i] > 0);
   log('the empty stage');
@@ -248,6 +311,7 @@ export function cutTown(painting, plan, { only, log = () => {} } = {}) {
   const before = image.data.slice();
   complete(image, behind, skyZone);
   blendIn(image, before, behind, untrusted);
+  for (const clouds of plan.clouds ?? []) layClouds(image, original, clouds, sheet);
 
   const toCanvas = (data) => {
     const canvas = createCanvas(width, height);

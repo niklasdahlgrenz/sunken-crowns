@@ -28,6 +28,22 @@ export const LAND = /* glsl */ `
   }
 `;
 
+/** GLSL: the paint in the light of the hour. Its bright and its dark parts change on their own; see hourLight.js. */
+export const RELIGHT = /* glsl */ `
+  uniform vec3 uLit;
+  uniform vec3 uDim;
+  uniform vec4 uLift;  // colour, and how strong the colours of the paint are
+  uniform float uPale; // how much of the tint of the brightest paint goes: white sails and clouds under another sun
+  vec3 relight(vec4 paint) {
+    float light = dot(paint.rgb, vec3(0.299, 0.587, 0.114));
+    float bright = smoothstep(0.1, 0.8, light / max(paint.a, 0.02));
+    vec3 color = max(vec3(0.0), mix(vec3(light), paint.rgb, uLift.a));
+    color *= mix(uDim, uLit, bright);
+    color = mix(color, vec3(light * 1.03), uPale * smoothstep(0.45, 0.8, light / max(paint.a, 0.02)));
+    return color + uLift.rgb * paint.a;
+  }
+`;
+
 // Everything a thing can do: trees sway, bells swing, ships rock, wheels turn, crystals float, flags flutter.
 const MOVED = /* glsl */ `
   attribute vec3 local;   // across and down the thing, 0..1, and how high above its foot
@@ -65,15 +81,24 @@ const MOVED = /* glsl */ `
 
 export const THING_VERTEX = /* glsl */ `
   ${MOVED}
+  attribute vec3 lamp;    // what the lamps around it throw on this spot, see lamplight.js
   varying vec2 vUv;
+  varying vec3 vLamp;
   void main() {
     vUv = uv;
+    vLamp = lamp;
     gl_Position = projectionMatrix * viewMatrix * vec4(moved(position), 1.0);
   }
 `;
 
 export const THING_FRAGMENT = /* glsl */ `
+  ${RELIGHT}
   uniform sampler2D uPaint;
+  uniform vec2 uTexel;   // of the picture of all pieces
+  uniform vec3 uRim;
+  uniform float uLamplight;
+  uniform float uShines; // 1 for what gives light of its own
+  varying vec3 vLamp;
   uniform float uHaze;
   uniform vec3 uHazeColor;
   uniform vec4 uGlow; // colour, and how strongly it breathes
@@ -83,7 +108,14 @@ export const THING_FRAGMENT = /* glsl */ `
   void main() {
     vec4 paint = texture2D(uPaint, vUv);
     if (paint.a < 0.004) discard;
-    vec3 color = mix(paint.rgb, uHazeColor * paint.a, uHaze);
+    vec3 color = mix(relight(paint), paint.rgb, uShines * uLamplight);
+    if (uRim.b > 0.0) {
+      // The low sun or the moon catches the edges that face the sky.
+      float open = 1.0 - texture2D(uPaint, vUv + vec2(-1.6, -2.6) * uTexel).a;
+      color += uRim * (0.25 + paint.rgb) * open * paint.a;
+    }
+    color = mix(color, uHazeColor * paint.a, uHaze);
+    color += paint.rgb * vLamp * uLamplight;
     color += uGlow.rgb * paint.rgb * uGlow.a * (0.6 + 0.4 * sin(uClock * 1.3 + uTurn.w));
     gl_FragColor = vec4(color, paint.a);
   }
@@ -126,17 +158,60 @@ export const FLAT_VERTEX = /* glsl */ `
   }
 `;
 
-export const LAND_FRAGMENT = /* glsl */ `
-  uniform sampler2D uPaint;
+export const LAND_VERTEX = /* glsl */ `
+  attribute vec3 lamp;
   varying vec2 vUv;
+  varying vec3 vLamp;
   void main() {
-    gl_FragColor = texture2D(uPaint, vUv);
-    if (gl_FragColor.a < 0.004) discard;
+    vUv = uv;
+    vLamp = lamp;
+    gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
   }
 `;
 
-// Two copies of the paint slide along the current, each fading out before it has to jump back.
+export const LAND_FRAGMENT = /* glsl */ `
+  ${RELIGHT}
+  uniform sampler2D uPaint;
+  uniform float uLamplight;
+  varying vec2 vUv;
+  varying vec3 vLamp;
+  void main() {
+    vec4 paint = texture2D(uPaint, vUv);
+    if (paint.a < 0.004) discard;
+    gl_FragColor = vec4(relight(paint) + paint.rgb * vLamp * uLamplight, paint.a);
+  }
+`;
+
+/** GLSL: the painted sky at another hour. Its brightness says where the air is clear and where a cloud is lit. */
+export const RELIGHT_SKY = /* glsl */ `
+  uniform vec3 uSkyLow;
+  uniform vec3 uSkyMiddle;
+  uniform vec3 uSkyHigh;
+  uniform vec3 uSkyTop;
+  uniform float uSkyOwn;
+  uniform vec3 uSkySteps; // how bright clear air, shaded and lit cloud are painted
+  uniform vec3 uSkyBy;
+  float cloudAt(vec3 paint) {
+    return dot(paint, uSkyBy);
+  }
+  vec3 relightSky(vec3 paint, float height) {
+    float cloud = cloudAt(paint);
+    vec3 color = mix(uSkyLow, uSkyMiddle, smoothstep(uSkySteps.x, uSkySteps.y, cloud));
+    color = mix(color, uSkyHigh, smoothstep(uSkySteps.y, uSkySteps.z, cloud));
+    color *= 0.94 + 0.3 * (cloud - uSkySteps.y); // what the brush left between the steps
+    color *= mix(uSkyTop, vec3(1.0), smoothstep(0.04, 0.42, height));
+    return mix(color, paint, uSkyOwn);
+  }
+`;
+
+// Two copies of the paint slide along the current, each fading out before it has to jump back. SKY is defined for the
+// sky, which has its own light.
 export const FLOW_FRAGMENT = /* glsl */ `
+  #ifdef SKY
+  ${RELIGHT_SKY}
+  #else
+  ${RELIGHT}
+  #endif
   uniform sampler2D uPaint;
   uniform vec2 uFlow;
   uniform float uSpeed;
@@ -158,6 +233,11 @@ export const FLOW_FRAGMENT = /* glsl */ `
     vec3 first = texture2D(uPaint, vUv - flow * (a - 0.5) + ripple).rgb;
     vec3 second = texture2D(uPaint, vUv - flow * (b - 0.5) + ripple).rgb;
     vec3 color = mix(first, second, abs(a * 2.0 - 1.0));
+    #ifdef SKY
+    color = relightSky(color, vUv.y);
+    #else
+    color = relight(vec4(color, 1.0));
+    #endif
     float crest = smoothstep(0.55, 0.95, dot(color, vec3(0.333))) * uGlint;
     color += uSun * crest * (0.3 + 0.35 * sin(uTime * 2.1 + vUv.x * 37.0 + vUv.y * 51.0));
     gl_FragColor = vec4(mix(color, uHazeColor, uHaze) * cover, cover);
@@ -182,13 +262,13 @@ export const MIST_VERTEX = /* glsl */ `
 export const MIST_FRAGMENT = /* glsl */ `
   uniform sampler2D uPaint;
   uniform float uTime;
-  uniform vec3 uTop;
-  uniform vec3 uBottom;
+  uniform vec3 uMistTop;
+  uniform vec3 uMistBottom;
   uniform float uDense;
   varying vec2 vUv;
   varying float vSeed;
   void main() {
     float a = texture2D(uPaint, vUv + vec2(sin(uTime * 0.07 + vSeed), 0.0) * 0.02).a * uDense;
-    gl_FragColor = vec4(mix(uBottom, uTop, smoothstep(0.75, 0.2, vUv.y)) * a, a);
+    gl_FragColor = vec4(mix(uMistBottom, uMistTop, smoothstep(0.75, 0.2, vUv.y)) * a, a);
   }
 `;

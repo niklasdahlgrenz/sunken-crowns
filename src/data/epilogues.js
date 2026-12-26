@@ -2,7 +2,7 @@
 // Reflects actual player achievements at the end of Act II: Class Promotions, Squad Captaincy,
 // Battle MVP tallies, and Rank-A Fellowship Bonds!
 
-import { BOND_PAIRS, BOND_PAIR_LIST } from './bonds.js';
+import { BOND_PAIR_LIST } from './bonds.js';
 import { CHAPTERS } from './chapters.js';
 import { CONTRACTS } from './contracts.js';
 import { HERO_DEFS, HERO_ORDER, getHeroRole } from './roster.js';

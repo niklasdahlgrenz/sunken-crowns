@@ -5,6 +5,7 @@ import {
   TRIAD_CARDS,
   TRIAD_RULES,
   computeTriadScores,
+  countCardsToTide,
   evaluateTriadPlacement,
   formatRank,
   generateElementalBoard,
@@ -208,11 +209,16 @@ test('Fallen Ace reads the numbers after the element tile', () => {
   assert.deepEqual(lay(ace, { fallenAce: true }, 4, card(3, 1, 1, 1), tiles).flippedCells, [1], 'the 3 is a 2 here');
 });
 
-test('the tide turns after every third card', () => {
-  const states = Array.from({ length: 9 }, (_, laid) => isLowTide(boardOf(Object.fromEntries(
-    Array.from({ length: laid }, (_unused, i) => [i, mine(FIVES)])
-  ))));
-  assert.deepEqual(states, [false, false, false, true, true, true, false, false, false]);
+test('the water falls after three cards and is back after two more', () => {
+  const boards = Array.from({ length: 9 }, (_, laid) =>
+    boardOf(Object.fromEntries(Array.from({ length: laid }, (_unused, i) => [i, mine(FIVES)])))
+  );
+  const low = boards.map(isLowTide);
+  assert.deepEqual(low, [false, false, false, true, true, false, false, false, false]);
+  const byStarter = low.filter((_, laid) => laid % 2 === 0);
+  const byRival = low.filter((_, laid) => laid % 2 === 1);
+  assert.equal(byStarter.filter(Boolean).length, byRival.filter(Boolean).length, 'each side lays one card at low tide');
+  assert.deepEqual(boards.map(countCardsToTide), [3, 2, 1, 2, 1, 0, 0, 0, 0]);
 });
 
 test('at low tide the lower number wins, and the third card still plays at high tide', () => {
@@ -248,7 +254,7 @@ function referee(board, tiles, rules, cell, cardId, owner) {
   const next = board.map((c) => (c ? { ...c } : null));
   next[cell] = { cardId, owner };
   const laid = board.filter(Boolean).length;
-  const low = rules.tide && laid >= 3 && laid <= 5;
+  const low = rules.tide && (laid === 3 || laid === 4);
   const [row, col] = [Math.floor(cell / 3), cell % 3];
   const at = (r, c) => (r < 0 || r > 2 || c < 0 || c > 2 ? 'wall' : r * 3 + c);
   const around = (r, c) => [

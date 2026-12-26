@@ -64,11 +64,6 @@ class VoicePlayer {
     return VOICE_CLIPS.has(clipId);
   }
 
-  /** Registers extra recorded clip IDs dynamically (e.g. variant MP3s). */
-  registerClips(clipIds = []) {
-    for (const id of clipIds) VOICE_CLIPS.add(id);
-  }
-
   /**
    * Non-repeating shuffle-bag picker: exhausts every item in `list` before reshuffling,
    * and never repeats the same entry back-to-back across reshuffle boundaries.

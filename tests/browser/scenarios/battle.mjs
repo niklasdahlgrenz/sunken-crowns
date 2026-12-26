@@ -145,9 +145,21 @@ export default {
         const used = await page.eval(async (chapterId) => {
           const game = window.__tactics;
           game.startChapter(chapterId);
-          await new Promise((resolve) => setTimeout(resolve, 350));
-          const { memory, programs } = game.stage.renderer.info;
-          return { ...memory, programs: programs.length };
+          const count = () => {
+            const { memory, programs } = game.stage.renderer.info;
+            return { ...memory, programs: programs.length };
+          };
+          // Pictures reach the graphics card when they are drawn for the first time, and a busy computer needs its time for that.
+          // So the numbers count once they have rested for a second and 20 drawn frames, or as they are after 20 seconds.
+          const begun = performance.now();
+          let [used, restsSince, frames] = [count(), begun, 0];
+          while (performance.now() - begun < 20000 && (frames < 20 || performance.now() - restsSince < 1000)) {
+            await new Promise((resolve) => requestAnimationFrame(resolve));
+            const now = count();
+            if (Object.keys(now).some((kind) => now[kind] !== used[kind])) [used, restsSince, frames] = [now, performance.now(), 0];
+            else frames += 1;
+          }
+          return used;
         }, id);
         peak = Object.fromEntries(Object.keys(peak).map((key) => [key, Math.max(peak[key], used[key])]));
       }
@@ -165,8 +177,8 @@ export default {
 
     const visitCity = async () => {
       await page.eval(() => window.__tactics.openCamp());
-      await page.waitFor(`!!document.querySelector('#city-walk-canvas')`);
-      await page.sleep(200);
+      // The town loads its engine first. Counted before that, a visit would seem to have one loop less than the next one.
+      await page.waitFor(`!!window.__tactics.ui.worldUI.walkEngine?.hasArrived`, { timeout: 60000 });
       return callbacksPerFrame(page);
     };
     const firstVisit = await visitCity();
@@ -176,6 +188,7 @@ export default {
       await page.click('[data-camp-tab="city"]');
       await page.sleep(80);
     }
-    assert.ok((await visitCity()) <= firstVisit + 0.2, 'coming back to a city never adds a second loop');
+    const lastVisit = await visitCity();
+    assert.ok(lastVisit <= firstVisit + 0.2, `coming back to a city never adds a second loop: ${firstVisit}, then ${lastVisit}`);
   },
 };

@@ -1,6 +1,8 @@
 // Watchtower Outpost: a garrison on both sides of a canyon, under a floating crystal. The fields are explained in
 // ../townScenes.js.
 
+import { HOME_AT_NIGHT } from '../routines.js';
+
 const WIDE_TO_HIGH = 16 / 9; // one percent across is this many percent down
 
 /** The outline of a rope along `line`, `thick` percent wide. */
@@ -20,6 +22,8 @@ const FALL = [
   [51.2, 55], [51.7, 58], [51.8, 62], [52.2, 70], [52.8, 80], [52.7, 88], [52, 93], [46, 93], [45, 88], [44.6, 80],
   [44.2, 70], [43.6, 62], [43, 58],
 ];
+
+const ALONG_THE_WALL = [[17, 86], [12.6, 88.4], [8, 91], [5, 94.4], [10, 92.4], [15, 88.6]];
 
 export const WATCHTOWER_OUTPOST = {
   ground: [
@@ -815,11 +819,17 @@ export const WATCHTOWER_OUTPOST = {
     workers: [
       {
         id: 'wt_osk', name: 'Lookout Osk', spriteKey: 'osk', x: 90, y: 51, facing: 'right', job: 'guard',
+        hours: { // has the evening and the night; Maud of data/townsfolk.js has the rest
+          morning: { x: 21.8, y: 54.6, facing: 'left', job: 'rest', call: undefined, lines: ['Awake all night, and now the birds are too loud to sleep.', 'Maud has the lookout. She moved my stool. I can feel it.'] },
+          day: null,
+          night: { call: 'Who goes there? Oh, it is you. Good night!', lines: ['Three mesas, two rivers, no riders. And about a thousand stars.', 'If you see Maud, tell her that my tea is cold.'] },
+        },
         call: 'Best seat in the whole canyon. Good evening!',
         lines: ['Three mesas, two rivers, no riders. A good evening.', 'If you see Maud, tell her that my tea is cold.'],
       },
       {
         id: 'wt_ansel', name: 'Archivist Ansel', spriteKey: 'ansel_wt', x: 59, y: 31.8, facing: 'right', job: 'study',
+        hours: HOME_AT_NIGHT,
         call: 'Oh! Mind the chalk marks, please.',
         lines: [
           'Three rings, and no two of them turn alike…',
@@ -829,22 +839,26 @@ export const WATCHTOWER_OUTPOST = {
       },
       {
         id: 'wt_bram', name: 'Bram the Smith', spriteKey: 'bram_smith', x: 87.6, y: 80.4, facing: 'left',
-          job: 'hammer', anvil: [85.7, 79.9],
+        hours: { night: { x: 75.5, y: 68.3, facing: 'right', job: 'rest', lines: ['Soup for the watch. Do not ask what is in it. Ask how hot it is.', 'If I hammer now, the whole garrison jumps out of bed. So I cook.'] } },
+        job: 'hammer', anvil: [85.7, 79.9],
         lines: ['Lances, hinges, soup ladles. I mend them all.'],
       },
       {
         id: 'wt_jory', name: 'Jory', spriteKey: 'jory', job: 'rest', pause: 5,
-        route: [[84.6, 81], [79.9, 62.4]],
+        hours: HOME_AT_NIGHT,
+        route: [[84.2, 81.7], [80.3, 60]],
         load: { shape: [[84, 77], [84.6, 76.6], [85.1, 77], [85.1, 79], [84.6, 79.4], [84.1, 79.1]] },
         lines: ['One more crate, and then supper!', 'Blankets, beans, more beans…'],
       },
       {
         id: 'wt_hale', name: 'Dragoon Hale', spriteKey: 'dragoon_hale', x: 72.8, y: 64.9, facing: 'right',
+        hours: { night: { lines: ['Did you hear that? Out there, in the canyon.', 'An owl does not have red eyes, Senna.', 'I am not afraid. My lance is afraid.'] } },
           job: 'chat', with: 'wt_senna',
         lines: ['And then I jumped.', 'From the big one. With my eyes shut.', 'Well. Mostly on my feet.'],
       },
       {
         id: 'wt_senna', name: 'Dragoon Senna', spriteKey: 'dragoon_senna', x: 78.2, y: 64.9, facing: 'left',
+        hours: { night: { lines: ['That was an owl, Hale.', 'That is our own brazier. On the other wall.', 'Then hold it a little closer, both of you.'] } },
           job: 'chat', with: 'wt_hale',
         lines: ['From the little mesa, you mean.', 'And you landed on your feet, I suppose?', 'The goats still talk about it.'],
       },
@@ -853,6 +867,25 @@ export const WATCHTOWER_OUTPOST = {
       spriteKeys: ['child_girl', 'child_boy'], names: ['Pip', 'Runa'],
       route: [[18, 81], [21, 82.6], [16, 87], [11, 91.6], [6, 95], [8, 91], [13, 86.6]],
       shouts: ['I’m a Dragoon! Whoosh!', 'You can’t catch me!', 'Look, Haribon!', 'Last one to the brazier washes the bowls!'],
+      hours: {
+        morning: { route: ALONG_THE_WALL },
+        evening: { // Ilse of data/townsfolk.js calls them in
+          route: ALONG_THE_WALL,
+          shouts: ['Five more jumps!', 'Dragoons don’t wash!', 'We are the night watch!', 'She only said it twice!'],
+        },
+        night: null,
+      },
+    },
+    ways: {
+      gate: [[1.5, 94.5], [-5, 96]],
+      gorge: [[2, 50.8], [-4, 51]],
+      stores: [[81.5, 65.5], [83, 64.8]],
+      yard: [[95, 83.4], [98.5, 83.5]],
+      tower: [[71.8, 31.8], [73.4, 30.6]],
+    },
+    regulars: {
+      spot_lucian: { hours: { morning: { greeting: 'You are early. Good. The canyon belongs to whoever is awake.' } } },
+      spot_elowen: { hours: { night: { greeting: 'Softly, please. I have only just sung the last of them to sleep.' } } },
     },
     flocks: [
       { x: 6, y: 50.4, count: 4, spread: 2.6, kind: 'crow' },

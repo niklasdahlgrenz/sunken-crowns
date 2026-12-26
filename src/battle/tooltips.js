@@ -138,11 +138,13 @@ export function getSkillTooltipData(skill, { rank = 1, canAfford = true, isMaste
     ? '★ RELIC ART'
     : isMaster
       ? '✦ MASTER ART'
-      : skill.mpCost === 0
+      : skill.mpCost === 0 && !skill.wasArt
         ? 'BASIC ATTACK'
         : 'COMBAT ART';
   const rankBadge = rank > 1 ? ` · RANK ${rank === 3 ? 'III' : 'II'}` : '';
-  const costStr = skill.mpCost > 0 ? `${skill.mpCost} MP` : '+4 MP on hit';
+  // In a voyage an art may cost nothing, and a borrowed one is gone after use.
+  const freeStr = skill.isBorrowed ? 'Free, once' : skill.wasArt ? 'Free' : '+4 MP on hit';
+  const costStr = skill.mpCost > 0 ? `${skill.mpCost} MP` : freeStr;
 
   const tags = [];
   if (skill.power > 0) {

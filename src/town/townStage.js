@@ -1,9 +1,13 @@
 import * as THREE from 'three';
+import { CITY_LAYOUTS } from '../data/cityLayouts.js';
 import { prefersReducedMotion } from '../settings.js';
+import { Daylight } from './daylight.js';
 import { disposeEnhanceKit } from './enhance.js';
+import { isIndoors } from './hourLight.js';
+import { findLamps, spotOf } from './lamplight.js';
 import { buildLayers } from './layers.js';
 import { Lens } from './lens.js';
-import { addWindows } from './townGlow.js';
+import { LampSwitch, addWindows } from './townGlow.js';
 import { ParticleKit } from './particles.js';
 import { ASPECT, EYE_HEIGHT, HALF_FIELD, PITCH, UP, groundPoint, toPainting } from './perspective.js';
 import { fitView, frameOf } from './townCamera.js';
@@ -47,37 +51,125 @@ const RING_FRAGMENT = /* glsl */ `
 `;
 
 export class TownStage {
-  constructor(canvas, cut, plan) {
+  /**
+   * `hour`: one of HOURS in data/townHours.js; left out, the hour of the painting. `windows`: those of the plan, or what
+   * stories have made of them.
+   */
+  constructor(canvas, cut, plan, sceneId, hour, windows = plan.windows) {
     this.canvas = canvas;
     this.plan = plan;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' });
     this.renderer.autoClear = false;
-    const { sun, shade, shadow, cast } = plan.evening;
+    this.daylight = new Daylight(sceneId, plan.evening, hour);
     this.light = {
+      ...this.daylight.uniforms,
       uTime: { value: 0 },
       uUp: { value: new THREE.Vector3(...UP) },
-      uSun: { value: new THREE.Vector3(...sun) },
-      uShade: { value: new THREE.Vector3(...shade) },
-      uShadow: { value: new THREE.Vector4(...shadow) },
-      uCast: { value: new THREE.Vector2(...cast) },
+      uSky: { value: null },
       uLand: { value: null },
       uLandBox: { value: new THREE.Vector4() },
-      uHazeColor: { value: new THREE.Vector3(...(plan.evening.haze ?? [0.98, 0.84, 0.74])) },
       uWind: { value: plan.air?.wind ?? 1 }, // see wind.js
     };
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(30, ASPECT, 1, 2000);
     this.camera.rotation.x = -PITCH;
     this.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
-    this.disposables = buildLayers(this.renderer, this.scene, cut, plan, this.light, this.anisotropy);
-    this.particles = new ParticleKit();
-    this.disposables.push(...addWindows(this.scene, plan.windows, this.light));
+    this.room = isIndoors(sceneId) ? CITY_LAYOUTS[sceneId].image : null;
+    this.kindled = new Map(); // spotOf(lamp) -> how brightly it burns, of those that somebody has to light
+    this.arrangeLamps(windows ?? []);
+    this.disposables = buildLayers(this.renderer, this.scene, cut, plan, this.light, this.lamps, this.anisotropy);
+    this.particles = new ParticleKit(this.light);
+    this.hangLamps();
     this.rings = [];
 
     this.shot = { x: 50, y: 60, zoom: 1 }; // what the camera frames right now, see townCamera.js
     this.indoors = 0;
     this.speed = { step: 0, frames: 0, time: 0 };
-    this.lens = new Lens(this.renderer, plan.evening, this.light);
+    this.lens = new Lens(this.renderer, this.daylight, this.light);
+  }
+
+  /**
+   * The lit windows and lanterns of the scene, or other ones than before because a story has lit a lamp or put one out. What
+   * they throw on the ground and on walls is worked out as the town opens and stays; people pass through the new light.
+   */
+  lightWindows(windows) {
+    const isSame = windows.length === this.windows.length && windows.every((lamp, i) => lamp === this.windows[i]);
+    if (isSame) return;
+    this.arrangeLamps(windows);
+    this.hangLamps();
+  }
+
+  /** What burns, and what is painted as if it did although a story has put it out: that stays dark, whoever comes to light it. */
+  arrangeLamps(windows) {
+    const burning = new Set(windows.map(spotOf));
+    const out = (this.plan.windows ?? []).filter((lamp) => !burning.has(spotOf(lamp)));
+    this.windows = windows;
+    this.putOut = new Set(out.map(spotOf));
+    this.lamps = findLamps({ ...this.plan, windows: [...windows, ...out] }, Boolean(this.room));
+    for (const lamp of this.lamps) if (lamp.window) lamp.share = this.getShare(lamp.window);
+    this.painted = [...windows, ...out];
+  }
+
+  hangLamps() {
+    const { scene, plan, light, room, painted } = this;
+    for (const thing of this.glows ?? []) thing.dispose();
+    this.glowGroup?.removeFromParent();
+    this.glowGroup = new THREE.Group();
+    scene.add(this.glowGroup);
+    this.lampSwitch = new LampSwitch();
+    this.glows = addWindows(this.glowGroup, painted, light, { room, lampSwitch: this.lampSwitch, things: plan.things });
+    for (const lamp of painted) if (this.getShare(lamp) !== 1) this.lampSwitch.set(lamp, this.getShare(lamp));
+  }
+
+  isOut(lamp) {
+    return this.putOut.has(spotOf(lamp));
+  }
+
+  /** How brightly a lamp burns: 0 dark, 1 as bright as this hour has it. */
+  getShare(lamp) {
+    return this.isOut(lamp) ? 0 : (this.kindled.get(spotOf(lamp)) ?? 1);
+  }
+
+  /** Somebody lights a lamp of the scene, or it goes out until somebody does; see lampRound.js. */
+  kindle(lamp, share) {
+    this.kindled.set(spotOf(lamp), share);
+    this.lampSwitch.set(lamp, this.getShare(lamp));
+    for (const other of this.lamps) {
+      if (other.window && spotOf(other.window) === spotOf(lamp)) other.share = this.getShare(lamp);
+    }
+  }
+
+  /** Lamps, as in `windows`, suddenly burn bright at any hour, first as unsteadily as somebody laughs, until calmFlare(). */
+  flareUp(lamps) {
+    this.putOutFlare();
+    const strength = { value: 0 };
+    const group = new THREE.Group();
+    this.scene.add(group);
+    this.flare = { strength, group, time: 0, isOver: false, things: addWindows(group, lamps, { ...this.light, uWindows: strength }) };
+  }
+
+  calmFlare() {
+    if (this.flare) this.flare.isOver = true;
+  }
+
+  putOutFlare() {
+    for (const thing of this.flare?.things ?? []) thing.dispose();
+    this.flare?.group.removeFromParent();
+    this.flare = null;
+  }
+
+  updateFlare(dt) {
+    const { flare } = this;
+    if (!flare) return;
+    flare.time += dt;
+    const { strength, time } = flare;
+    if (flare.isOver) {
+      strength.value -= dt * 0.7;
+      if (strength.value <= 0) this.putOutFlare();
+      return;
+    }
+    const laugh = prefersReducedMotion() ? 0 : Math.exp(-time * 0.5) * (0.5 + 0.4 * Math.sin(time * 12));
+    strength.value = Math.min(1, time / 0.35) * (1 + laugh);
   }
 
   /** A flat ring on the ground: { set(x, y, radius, color, alpha, fill), hide() }. */
@@ -203,8 +295,28 @@ export class TownStage {
   // =========================================================================
   // ONE FRAME
   // =========================================================================
+  /**
+   * Asks for the shaders of everything that hangs in the scene, also of what nobody sees yet. The driver makes them beside the
+   * game; one that is first met in the middle of a walk stops the picture, for up to a second.
+   */
+  prepareShaders() {
+    const { renderer, scene, camera, lens } = this;
+    renderer.setRenderTarget(lens.targets.sharp); // a shader is made for the place that it draws to
+    this.awaited = [...renderer.compile(scene, camera), ...lens.prepareShaders(camera)];
+    renderer.setRenderTarget(null);
+  }
+
+  /** Whether all of them are there. A material that is gone by now has no program. */
+  areShadersReady() {
+    const { properties } = this.renderer;
+    return this.awaited.every((material) => properties.get(material).currentProgram?.isReady() ?? true);
+  }
+
   render(dt, frameTime, { skipSpeedWatch = false } = {}) {
+    if (!skipSpeedWatch) this.watchSpeed(frameTime); // before anything is drawn: another resolution empties the canvas
     this.light.uTime.value += dt;
+    this.daylight.update(dt);
+    this.updateFlare(dt);
     this.aim();
     const focus = this.toScreen(groundPoint(clamp(this.shot.x, 0, 100), clamp(this.shot.y, 20, 100)), this.focusPoint ??= {});
     this.lens.render(this.scene, this.camera, {
@@ -214,7 +326,6 @@ export class TownStage {
       indoors: this.indoors,
       isFast: this.speed.step === 0,
     });
-    if (!skipSpeedWatch) this.watchSpeed(frameTime);
   }
 
   /** Steps resolution down when genuinely slow, and steps back up when frames stay comfortably fast. */
@@ -250,7 +361,8 @@ export class TownStage {
   }
 
   dispose() {
-    for (const thing of this.disposables) thing.dispose();
+    this.putOutFlare();
+    for (const thing of [...this.disposables, ...this.glows]) thing.dispose();
     this.ringShape?.dispose();
     this.particles.dispose();
     this.lens.dispose();

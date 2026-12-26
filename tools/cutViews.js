@@ -1,5 +1,5 @@
 import { CITY_LAYOUTS } from '../src/data/cityLayouts.js';
-import { TOWN_SCENES } from '../src/data/townScenes.js';
+import { loadTownScene } from '../src/data/townScenes.js';
 import { createCanvas } from '../src/town/fill.js';
 import { asList, layOut, toPercent } from '../src/town/sheet.js';
 import { stampOf } from './stamp.js';
@@ -80,7 +80,7 @@ export async function viewCrop(cityId, [x0, y0, x1, y1]) {
   ctx.strokeStyle = '#ffffff';
   for (const shape of CITY_LAYOUTS[cityId].ground) trace(ctx, shape, place);
   ctx.setLineDash([]);
-  const plan = TOWN_SCENES[cityId];
+  const plan = await loadTownScene(cityId);
   if (!plan) return encode(canvas, 'image/jpeg', 0.9);
   plan.things.forEach(({ name, base, shape, holes }, i) => {
     ctx.strokeStyle = LINES[i % LINES.length];
@@ -97,7 +97,7 @@ export async function viewCrop(cityId, [x0, y0, x1, y1]) {
 
 export async function cutAndView(cityId, { look, only }) {
   const painting = await load(cityId);
-  const plan = TOWN_SCENES[cityId];
+  const plan = await loadTownScene(cityId);
   const { pieces, land, sky, map } = cutTown(painting, plan, { only });
   const files = only ? {} : {
     [`${cityId}_pieces.webp`]: encode(pieces, 'image/webp', 0.94),

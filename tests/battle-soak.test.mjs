@@ -17,6 +17,7 @@ import {
   isInRange,
   tickSurfaces,
   tileKey,
+  TURN_CT,
 } from '../src/battle/rules.js';
 import { CHAPTERS } from '../src/data/chapters.js';
 import { ENEMY_ARCHETYPES, HERO_DEFS, SKILLS } from '../src/data/roster.js';
@@ -96,10 +97,11 @@ function checkUnits(grid, units) {
   assert.equal(new Set(standing.map((u) => tileKey(u.gx, u.gz))).size, standing.length, 'a tile is shared');
   assert.equal(new Set(units.map((u) => u.id)).size, units.length, 'an id is used twice');
   for (const unit of units) {
-    const { stats, statuses, hp, mp, ct, alive } = unit;
+    const { stats, statuses, hp, mp, ct, alive, phaseIndex } = unit;
     const isWhole = Number.isInteger(hp) && Number.isInteger(mp) && Number.isInteger(ct);
     assert.ok(isWhole && hp >= 0 && hp <= stats.maxHp && mp >= 0 && mp <= stats.maxMp, `${unit.id}: ${hp}/${mp}`);
-    assert.ok(ct >= 0 && ct < 200, `${unit.id} has ${ct} CT`);
+    const owed = TURN_CT * (phaseIndex || 0); // every phase brings a boss one turn early, which he pays for afterwards
+    assert.ok(ct >= -owed && ct < 200, `${unit.id} has ${ct} CT`);
     assert.equal(alive, hp > 0, `${unit.id} is neither dead nor alive`);
     assert.ok(Object.values(statuses).every((turns) => [0, 1, 2].includes(turns)), JSON.stringify(statuses));
     if (alive) assert.ok(grid.isWalkable(unit.gx, unit.gz), `${unit.id} stands on nothing`);

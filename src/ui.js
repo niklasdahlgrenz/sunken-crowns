@@ -5,7 +5,6 @@ import {
   SKILLS,
   getHeroPromotion,
   getHeroRole,
-  getHeroSkills,
   getHeroTitle,
   isHeroPromoted,
 } from './data/roster.js';
@@ -33,6 +32,8 @@ import { CHAPTERS, getNextStoryChapter } from './data/chapters.js';
 import { CONTRACTS, VETERAN_LEVELS, VETERAN_REWARD_MULT } from './data/contracts.js';
 import { ELEMENTS, TRIAD_CARDS, TRIAD_CARD_ORDER } from './data/triad.js';
 import { ACHIEVEMENTS, WORLD_CITIES } from './data/worldData.js';
+import { KEEPSAKES } from './data/voyage/keepsakes.js';
+import { QUIRKS, TWISTS } from './data/voyage/twists.js';
 import { DIFFICULTY_MODES } from './state.js';
 import {
   BASIC_HIT_MP,
@@ -41,11 +42,15 @@ import {
   FOCUS_STAND_MP,
   SHRINE_HEAL,
   SHRINE_MP,
+  describeGoal,
+  describePhaseAhead,
+  describeTrick,
   getEffectiveSkill,
   getMoveRange,
   getObjectAt,
   getSkillAffectedCoords,
   getSkillTargets,
+  getValorOrder,
   parseTileKey,
   resolveSkill,
   tileKey,
@@ -58,7 +63,7 @@ import {
   getStatusTooltipData,
   tipAttrs,
 } from './battle/tooltips.js';
-import { getCutInDisplaySrc, getCutInUrl } from './cutins.js';
+import { getCutInDisplaySrc } from './cutins.js';
 import { CutsceneEngine } from './cutsceneEngine.js';
 import { bindFullscreen } from './fullscreen.js';
 import { TriadController } from './triadUI.js';
@@ -151,6 +156,7 @@ const KEY_HELP = [
     ['Shift', 'Run'],
     ['E', 'Talk, enter and inspect'],
     ['M', 'Open the sky map'],
+    ['I', 'Open the items'],
   ]],
 ];
 
@@ -233,6 +239,15 @@ function formatStatusChips(unit) {
     .join('');
 }
 
+/** A copy of a battle's tale to rehearse with. Whoever stands on the field is replaced by the copy that rehearses. */
+function copyTale(value, standIns) {
+  if (value === null || typeof value !== 'object' || value instanceof Map) return value; // the map only remembers skills
+  if (standIns.has(value)) return standIns.get(value);
+  if (value instanceof Set) return new Set(value);
+  if (Array.isArray(value)) return value.map((entry) => copyTale(entry, standIns));
+  return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, copyTale(entry, standIns)]));
+}
+
 /** Lets every number in [data-count-to] run up from zero. */
 function countUp(el) {
   if (prefersReducedMotion()) return;
@@ -248,8 +263,14 @@ function countUp(el) {
   requestAnimationFrame(step);
 }
 
-/** Modifiers and effects of a skill on one target, as tags. `events` holds the target's events by type. */
-function listForecastTags(skill, outcome, { damage, heal, buff, status, knockback, phase }) {
+/** Not every phase brings its boss the next turn: a card game may cost him that, and at a gentle wind he waits for his own. */
+const tellTurn = ({ phase }) => (phase.trick === 'duel' || phase.waits ? '' : ' · acts next');
+
+/**
+ * Modifiers and effects of a skill on one target, as tags. `events` holds the target's events by type, `phaseByCrit` the phase that
+ * only a critical hit would start.
+ */
+function listForecastTags(skill, outcome, { damage, heal, buff, status, knockback, phase, phaseName }, phaseByCrit) {
   const nameStatus = (id) => `${STATUS_META[id].icon} ${STATUS_META[id].label}`;
   const survives = damage && !damage.killed;
   const effects = [
@@ -261,7 +282,11 @@ function listForecastTags(skill, outcome, { damage, heal, buff, status, knockbac
     heal?.mp && `+${heal.mp} MP`,
     survives && skill.knockback && (knockback ? 'Pushed back' : 'Holds its ground'),
     survives && skill.delayCt && 'Turn delayed',
-    phase && '♛ Next phase',
+    // The trick of a boss of a voyage has a line of its own.
+    phaseName && damage?.stopped && '♛ Blow stops here',
+    phaseName && `♛ ${esc(phaseName)}${tellTurn(phase)}`,
+    phase && !phaseName && `♛ ${damage?.stopped ? 'Blow stops at next phase' : 'Next phase'}${tellTurn(phase)}`,
+    !phase && phaseByCrit && `♛ Crit: next phase${tellTurn(phaseByCrit)}`,
   ].filter(Boolean);
   return [
     ...outcome.tags.filter((tag) => tag.endsWith('%')).map((tag) => `<span>${esc(tag)}</span>`),
@@ -315,6 +340,7 @@ export class GameUI {
     this.triad = new TriadController(this);
     this.items = new ItemsScreenController(this);
     this.worldUI = new WorldExplorerUI(this);
+    this.voyage = null; // the pages of The Endless Sky, see SunkenCrownsGame.loadVoyage()
     this.cutscene = new CutsceneEngine(this);
     this.bindStaticEvents();
   }
@@ -340,9 +366,13 @@ export class GameUI {
     this.elBonusObj = document.getElementById('hud-bonus-obj');
     this.elCaptainAura = document.getElementById('hud-captain-aura');
     this.elTurnCount = document.getElementById('hud-turn-count');
+    this.elTaleRow = document.getElementById('hud-tale');
     this.elWeatherPill = document.getElementById('hud-weather-pill');
     this.elFormationBar = document.getElementById('formation-bar');
     this.elFormationHint = document.getElementById('formation-hint');
+    // On a small window the card of the unit stands on this bar, which is as high as its hint is long.
+    const measureFormation = () => this.elHud.style.setProperty('--formation-height', `${this.elFormationBar.offsetHeight}px`);
+    new ResizeObserver(measureFormation).observe(this.elFormationBar);
     this.elBtnBeginBattle = document.getElementById('btn-begin-battle');
     this.elBossBars = document.getElementById('boss-bars');
     this.elPhaseBanner = document.getElementById('phase-banner');
@@ -571,6 +601,9 @@ export class GameUI {
     ).join('');
     const camp = this.game.campaign;
     const currentDiff = camp.getDifficulty().id;
+    // On the title no adventure is open yet: an adventure that waits in a slot keeps the difficulty it has.
+    const isForNewAdventure = this.game.screen === 'title' && !camp.persist;
+    const describeDifficulty = () => `${isForNewAdventure ? 'For the next new adventure. ' : ''}${camp.getDifficulty().blurb}`;
     const diffPills = Object.values(DIFFICULTY_MODES)
       .map(
         (d) => `
@@ -615,7 +648,7 @@ export class GameUI {
             <span>Difficulty</span>
             <span class="set-pills">${diffPills}</span>
           </div>
-          <p class="set-diff-blurb" id="set-diff-blurb">${esc(camp.getDifficulty().blurb)}</p>
+          <p class="set-diff-blurb" id="set-diff-blurb">${esc(describeDifficulty())}</p>
           <div class="set-row" role="radiogroup" aria-label="Battle speed">
             <span>Battle speed</span>
             <span class="set-pills">${speedPills}</span>
@@ -637,7 +670,7 @@ export class GameUI {
       if (target.dataset.difficulty) {
         camp.setDifficulty(target.value);
         const blurb = dialog.querySelector('#set-diff-blurb');
-        if (blurb) blurb.textContent = camp.getDifficulty().blurb;
+        if (blurb) blurb.textContent = describeDifficulty();
         return;
       }
       const key = target.dataset.setting;
@@ -684,7 +717,14 @@ export class GameUI {
     document.querySelectorAll('[data-count]').forEach((el) => {
       el.textContent = CONTENT_COUNTS[el.dataset.count];
     });
+    // A key held down presses a button once. The browser would press it again and again, and spend all the gold in a shop.
+    document.addEventListener('keydown', (e) => {
+      if (e.repeat && e.key === 'Enter' && e.target.closest?.('button, summary')) e.preventDefault();
+    }, true);
+    window.addEventListener('storage', (e) => this.followOtherWindow(e));
+
     this.elBtnNew.addEventListener('click', async () => {
+      if (this.game.screen !== 'title') return; // it keeps the focus while the title fades
       sfx.select();
       const slot = await this.findSlotForNewGame();
       if (slot) this.game.startNewCampaign(slot);
@@ -744,7 +784,9 @@ export class GameUI {
     // Battle controls
     document.getElementById('btn-camp').addEventListener('click', async () => {
       sfx.select();
-      if (await this.confirmAbandon('Leave this battle?', 'Leave')) this.game.openCamp();
+      if (!(await this.confirmAbandon('Leave this battle?', 'Leave'))) return;
+      if (this.game.isVoyage) this.game.openVoyage();
+      else this.game.openCamp();
     });
     document.getElementById('btn-reset').addEventListener('click', async () => {
       sfx.select();
@@ -848,7 +890,9 @@ export class GameUI {
       game.playerTurns === 0 ||
       (await this.confirm({
         title,
-        text: 'Your heroes keep the experience they have earned, but the battle will start from the beginning.',
+        text: game.isVoyage
+          ? 'The battle will be told again from the beginning, and the tale remembers that it was interrupted.'
+          : 'Your heroes keep the experience they have earned, but the battle will start from the beginning, and whatever they found in it goes back.',
         confirmLabel,
         cancelLabel: 'Fight On',
       }));
@@ -879,6 +923,7 @@ export class GameUI {
     this.dialogueCallback = null;
     this.recruitCallback = null;
     this.game.dialogueActive = false;
+    this.worldUI?.stories.breakOff();
     this.elDialogue.classList.remove('show', 'rival');
     this.elHud.classList.remove('cutscene-mode');
     this.closePanel(this.elRecruitModal);
@@ -951,6 +996,30 @@ export class GameUI {
     else this.showToast(`Slot ${slot} could not be opened.`);
   }
 
+  /** Two windows would write over each other in the same slot: the one that was used last keeps it, and this one takes over from there. */
+  async followOtherWindow(change) {
+    const { game } = this;
+    const { campaign } = game;
+    if (!campaign.isWrittenElsewhere(change)) return;
+    if (game.screen === 'title') {
+      campaign.awaitAdventure();
+      this.renderTitleMenu();
+      return;
+    }
+    campaign.persist = false;
+    await this.openDialog(
+      'confirm-dialog',
+      `<h2>This adventure goes on elsewhere</h2>
+      <p>It was played and saved in another window. Go on here from where it stands now.</p>
+      <div class="dialog-actions"><button class="btn-primary" value="confirm">Go On Here</button></div>`
+    );
+    this.triad.leaveMatch();
+    game.leaveBattle();
+    this.worldUI.destroyWalkEngine();
+    if (campaign.load(campaign.activeSlot)) game.openCamp();
+    else this.showTitle();
+  }
+
   /** Resolves to the number of the chosen save slot, or to null. */
   async pickSlot({ title, text, saves }) {
     const slotButton = (save) => `
@@ -984,11 +1053,12 @@ export class GameUI {
     this.elHud.classList.add('show');
     document.activeElement.blur(); // or Enter would press Restart again after the opening lines
 
-    const { encounter, campaign } = this.game;
-    this.previousBestTurns = encounter.kind === 'contract' ? campaign.getContractRecord(def.id).bestTurns : null;
-    this.levelsAtStart = Object.fromEntries(Object.entries(campaign.heroes).map(([id, hero]) => [id, hero.level]));
+    const { encounter, ledger } = this.game;
+    this.previousBestTurns = encounter.kind === 'contract' ? ledger.getContractRecord(def.id).bestTurns : null;
+    this.levelsAtStart = Object.fromEntries(Object.entries(ledger.heroes).map(([id, hero]) => [id, hero.level]));
     this.renderBattleHeader(def);
-    setHtml(this.elTerrainBadge, '<span class="tb-loc">Hover a tile to inspect terrain</span>');
+    this.renderTaleRow(def.tale);
+    setHtml(this.elTerrainBadge, '<span class="tb-loc">Point at a tile to inspect terrain</span>');
     this.forecastPointer = [];
     this.updateBattleHUD();
   }
@@ -2082,18 +2152,25 @@ export class GameUI {
   // =========================================================================
   // STORY CUTSCENE DIALOGUE & RECRUITMENT BANNER
   // =========================================================================
-  playDialogue(lines, onComplete) {
+  /**
+   * Shows `lines` one after the other and then calls onComplete. In a town (`isInTown`) nobody is about to fight: whoever
+   * speaks is no rival, and the last button says `lastLabel`. `onBeat(beat)` hears about every line as it begins. With
+   * `onLeave` Escape breaks the talk off and calls that instead of onComplete.
+   */
+  playDialogue(lines, onComplete, { isInTown = false, lastLabel = isInTown ? 'Goodbye' : 'Continue ⚔', onBeat = null, onLeave = null } = {}) {
     this.stopTyping();
     voice.stop();
     this.dialogueLines = lines || [];
     this.dialogueIndex = 0;
     this.dialogueCallback = onComplete;
+    this.dialogueStyle = { isInTown, lastLabel, onBeat, onLeave };
     if (this.dialogueLines.length === 0) {
       this.dialogueCallback = null;
       if (onComplete) onComplete();
       return;
     }
     this.elHud.classList.add('cutscene-mode');
+    this.elDialogue.classList.remove('above'); // unless the town asks for it
     this.elDialogue.classList.add('show');
     this.renderDialogueBeat();
   }
@@ -2110,13 +2187,14 @@ export class GameUI {
     const beat = this.dialogueLines[this.dialogueIndex];
     if (!beat) return;
 
-    const isRival = beat.side === 'right';
+    const { isInTown, lastLabel, onBeat } = this.dialogueStyle;
+    onBeat?.(beat);
+    const isRival = beat.side === 'right' && !isInTown;
     this.elDialogue.classList.toggle('rival', isRival);
     this.elDlgSpeaker.textContent = beat.speaker;
     this.elDlgTitle.textContent = beat.title || '';
     this.elDlgCounter.textContent = `${this.dialogueIndex + 1} / ${this.dialogueLines.length}`;
-    this.elDlgNext.textContent =
-      this.dialogueIndex === this.dialogueLines.length - 1 ? 'Continue ⚔' : 'Next ▸';
+    this.elDlgNext.textContent = this.dialogueIndex === this.dialogueLines.length - 1 ? lastLabel : 'Next ▸';
 
     const mood = beat.mood || (beat.line.includes('!') ? 'fierce' : 'neutral');
     const pUrl = this.getPortraitUrl(beat.spriteKey, mood);
@@ -2142,7 +2220,7 @@ export class GameUI {
   }
 
   advanceDialogue() {
-    if (!this.elDialogue.classList.contains('show')) return;
+    if (!this.elDialogue.classList.contains('show') || this.isChoosing) return;
     sfx.select();
     // If still typing, reveal the full line first!
     if (this.typingTimer) {
@@ -2166,10 +2244,24 @@ export class GameUI {
     }
     if (this.cutscene.skip()) return;
     if (this.elRecruitModal.classList.contains('show')) this.elRecruitContinue.click();
+    else if (this.dialogueCallback && this.dialogueStyle.onLeave) this.leaveDialogue();
     else this.skipDialogue();
   }
 
+  /** True while the dialogue box waits for an answer, see ChoicePanel in storyUI.js: nothing but an answer ends that. */
+  get isChoosing() {
+    return this.elDialogue.classList.contains('choosing');
+  }
+
+  /** Escape in a talk that can be broken off. */
+  leaveDialogue() {
+    const { onLeave } = this.dialogueStyle;
+    this.dialogueCallback = onLeave;
+    this.skipDialogue();
+  }
+
   skipDialogue(silent = false) {
+    if (this.isChoosing) return;
     if (!silent) sfx.select();
     this.stopTyping();
     this.elDialogue.classList.remove('show', 'rival');
@@ -2228,10 +2320,12 @@ export class GameUI {
     this.updateForecast(...this.forecastPointer);
   }
 
-  renderBattleHeader({ code, title, objective, stars, bonusObjective }) {
+  renderBattleHeader({ code, title, objective, stars, bonusObjective, tale, captainAura }) {
     const { kind, veteran } = this.game.encounter;
-    this.elChapterBadge.textContent = `${code} · ${title}`;
-    this.elObjective.textContent = objective;
+    this.elHud.classList.toggle('in-voyage', Boolean(tale));
+    this.elChapterBadge.textContent = tale ? title : `${code} · ${title}`; // in a voyage the title is a whole sentence
+    // The goal of a voyage battle stands in the next line, so this one is left to the children by the fire.
+    this.elObjective.textContent = tale ? (TWISTS[tale.twist] ? `“But wait— ${TWISTS[tale.twist].line}”` : '') : objective;
     this.elContractMarks.innerHTML =
       kind === 'contract'
         ? `<span class="star-rating" title="Difficulty ${stars} of 5">${'★'.repeat(stars)}</span>
@@ -2242,7 +2336,7 @@ export class GameUI {
     }
     if (this.elCaptainAura) {
       const capId = this.game.squadCaptainId;
-      const aura = capId && CAPTAIN_AURAS[capId];
+      const aura = capId && (captainAura ?? CAPTAIN_AURAS[capId]);
       if (aura) {
         this.elCaptainAura.hidden = false;
         this.elCaptainAura.textContent = `★ ${HERO_DEFS[capId].name.split(' ')[0]} · ${aura.name}`;
@@ -2271,12 +2365,52 @@ export class GameUI {
     this.elWeatherPill.dataset.tipTitle = `${w.icon} ${w.name}`;
     this.elWeatherPill.dataset.tipKicker = 'LIVE BATTLEFIELD WEATHER';
     this.elWeatherPill.dataset.tipBody = w.desc;
-    this.elWeatherPill.dataset.tipMeta = w.shortDesc;
+    const next = this.game.world?.tale?.nextWeather;
+    this.elWeatherPill.dataset.tipMeta = next ? `${w.shortDesc} · Next: ${getWeatherDef(next).name}` : w.shortDesc;
     this.elWeatherPill.dataset.tipAccent = w.accent;
     setHtml(
       this.elWeatherPill,
-      `<span>${w.icon}</span><span class="wp-tag">${esc(w.name)}</span><span class="wp-sub">· ${esc(w.shortDesc)}</span>`
+      `<span>${w.icon}</span><span class="wp-tag">${esc(w.name)}</span><span class="wp-sub">· ${esc(w.shortDesc)}</span>${
+        next ? `<span class="wp-next">▸ ${getWeatherDef(next).icon}</span>` : ''
+      }`
     );
+  }
+
+  /** What a voyage has brought into this battle: the twist, the cards on the chart and the keepsakes, each with a tooltip. */
+  renderTaleRow(tale) {
+    this.elTaleRow.hidden = !tale;
+    if (!tale) return;
+    const twist = TWISTS[tale.twist];
+    const chips = [
+      ...(twist ? [{ cls: 'twist', label: esc(twist.name), tip: { title: twist.name, kicker: 'BUT WAIT—', body: twist.text, accent: '#ff9c94' } }] : []),
+      ...tale.laid
+        .filter(({ cardId }) => cardId)
+        .map(({ cardId, line }) => {
+          const { name } = TRIAD_CARDS[cardId];
+          return { cls: 'laid', label: esc(name), tip: { title: name, kicker: 'LAID ON THE CHART', body: line, accent: '#d8a8ff' } };
+        }),
+      ...tale.keepsakes.map((id) => {
+        const { name, icon, text } = KEEPSAKES[id];
+        const label = renderItemSvg(icon, 'item-svg-inline');
+        return { cls: 'keepsake', id, label, tip: { title: name, kicker: 'KEEPSAKE', body: text } };
+      }),
+    ];
+    this.elTaleRow.hidden = chips.length === 0;
+    setHtml(
+      this.elTaleRow,
+      chips
+        .map(({ cls, id, label, tip }) => `<button class="tale-chip ${cls}" ${id ? `data-keepsake="${id}"` : ''} aria-label="${esc(tip.title)}" ${tipAttrs(tip)}>${label}</button>`)
+        .join('')
+    );
+  }
+
+  /** A keepsake has just done what it is there for. */
+  pulseKeepsake(id) {
+    const chip = this.elTaleRow.querySelector(`[data-keepsake="${id}"]`);
+    if (!chip) return;
+    chip.classList.remove('pulse');
+    void chip.offsetWidth; // starts the animation anew
+    chip.classList.add('pulse');
   }
 
   /** Shows or hides the Pre-Battle 3D Formation Swap bar. */
@@ -2287,13 +2421,19 @@ export class GameUI {
     if (!active || !this.elFormationHint) return;
     const picked = this.game.formationSelectedHero;
     this.elFormationHint.textContent = picked
-      ? `Click another glowing hero to swap positions with ${picked.name}`
-      : 'Click two heroes on glowing tiles to swap positions — or press Begin Battle';
+      ? `Choose another glowing hero to swap positions with ${picked.name}`
+      : 'Choose two heroes on glowing tiles to swap positions — or press Begin Battle';
   }
 
   /** Live mid-battle tracker for the active Bonus Objective (Zero KOs / Valor Order / Turn Par). */
   renderBonusObjectiveStatus(explicitBonus = null) {
     if (!this.elBonusObj) return;
+    this.elBonusObj.classList.toggle('goal', this.game.isVoyage);
+    if (this.game.isVoyage) {
+      this.renderGoal();
+      return;
+    }
+    delete this.elBonusObj.dataset.tipTitle; // of a goal
     const def = this.game.encounter?.def || this.game.activeChapter;
     const bonus = explicitBonus || def?.bonusObjective || null;
     const turns = this.game.playerTurns || 0;
@@ -2337,9 +2477,26 @@ export class GameUI {
     }
   }
 
-  /** Contracts remember the fewest hero turns, so their counter runs in view. */
+  /** What has to be done to win a battle of a voyage, and how far it is. */
+  renderGoal() {
+    const { units, world } = this.game;
+    const { text, rule, done, total, who } = describeGoal(units, world);
+    this.elBonusObj.hidden = false;
+    this.elBonusObj.classList.remove('missed', 'ready');
+    this.elBonusObj.textContent = `✦ ${text}${who ? ` Beat ${who}.` : ''}${total > 1 ? ` (${done}/${total})` : ''}`;
+    this.elBonusObj.dataset.tipTitle = text;
+    this.elBonusObj.dataset.tipKicker = 'HOW THIS BATTLE IS WON';
+    this.elBonusObj.dataset.tipBody = rule ?? 'The battle is won when no foe is left standing.';
+  }
+
+  /** Contracts remember the fewest hero turns, so their counter runs in view. In a voyage many things ask for the round. */
   renderTurnCount() {
-    const { encounter, playerTurns } = this.game;
+    const { encounter, playerTurns, world } = this.game;
+    if (world?.tale) {
+      this.elTurnCount.hidden = false;
+      this.elTurnCount.textContent = `Round ${world.tale.round} · turn ${Math.max(1, world.tale.turns)}`;
+      return;
+    }
     this.elTurnCount.hidden = encounter.kind !== 'contract';
     if (encounter.kind !== 'contract') return;
     const best = this.previousBestTurns;
@@ -2371,9 +2528,10 @@ export class GameUI {
   }
 
   renderTurnTimeline() {
+    const goalId = this.game.world?.tale?.goal.unitId;
     const pips = this.game.getUpcomingTurnQueue(8).map((u, i) => {
       return `
-        <button class="turn-pip ${u.team} ${u.isBoss ? 'boss' : ''} ${i === 0 ? 'active' : ''}"
+        <button class="turn-pip ${u.team} ${u.isBoss ? 'boss' : ''} ${i === 0 ? 'active' : ''} ${u.id === goalId ? 'goal' : ''}"
           data-inspect-id="${esc(u.id)}" title="${esc(u.name)} (${esc(u.role)}) · SPD ${u.stats.spd}">
           <img src="${this.getPortraitUrl(u.spriteKey)}" alt="${esc(u.name)}" />
           ${i === 0 ? '<span class="now-tag">NOW</span>' : `<span class="spd-tag">${u.stats.spd}</span>`}
@@ -2403,7 +2561,8 @@ export class GameUI {
 
     this.elUnitCard.classList.toggle('enemy', u.team === 'enemy');
     const moveRange = getMoveRange(u, this.game.world);
-    const progress = u.heroId ? this.game.campaign.heroes[u.heroId] : null;
+    // In a voyage everybody is as strong as the tale says: there is no experience to show and nothing that was built.
+    const progress = u.heroId && !this.game.isVoyage ? this.game.ledger.heroes[u.heroId] : null;
     const skills = [u.basicSkill, ...u.skills].map((id) => SKILLS[id]).filter(Boolean);
     const stats = ['atk', 'mag', 'def', 'res', 'spd'].map(
       (key) => `<span ${tipAttrs(STAT_TOOLTIPS[key])}><b>${key.toUpperCase()}</b> ${u.stats[key]}</span>`
@@ -2476,12 +2635,24 @@ export class GameUI {
               </div>`
             : ''
         }
+        ${this.game.isVoyage ? this.formatTaleHints(u) : ''}
         ${this.formatUnitBuildChips(u, progress)}
         <div class="status-row">${formatStatusChips(u)}</div>
       </div>
     `
     );
     this.paintHp(this.elUnitCard, u);
+  }
+
+  /** What is odd about somebody in a voyage, in a line each. */
+  formatTaleHints(u) {
+    const { encounter, world } = this.game;
+    const hints = (u.quirks || []).map((id) => QUIRKS[id].text);
+    if (u.isBoss && encounter.def.subtitle) hints.push(encounter.def.subtitle);
+    if (u.id === world.tale.goal.unitId) hints.push('The one with the hat. When this one falls, the others run.');
+    if (u.cardId) hints.push('Stepped out of the card that you laid.');
+    if (u.borrowed) hints.push(`May say ${SKILLS[u.borrowed].name} once.`);
+    return hints.map((hint) => `<div class="uc-passive">✦ ${esc(hint)}</div>`).join('');
   }
 
   formatUnitBuildChips(u, progress) {
@@ -2550,6 +2721,16 @@ export class GameUI {
     return chips.length ? `<div class="uc-build-chips">${chips.join('')}</div>` : '';
   }
 
+  /** What a boss of a voyage is up to, and whether the heroes stand where it helps. The whole rule is in the tooltip. */
+  formatTrick(boss) {
+    const { units, world } = this.game;
+    const trick = world?.tale && describeTrick(units, world, boss);
+    if (!trick) return '';
+    const { name, line, rule, isAnswered } = trick;
+    const tip = tipAttrs({ title: name, kicker: 'THE TRICK', body: rule, accent: isAnswered ? '#7ef7b4' : '#ffbe54' });
+    return `<span class="bb-trick ${isAnswered ? 'answered' : ''}" ${tip}>${isAnswered ? '✓' : '♛'} ${esc(line)}</span>`;
+  }
+
   renderBossBars() {
     const bosses = this.game.units.filter((u) => u.isBoss);
     setHtml(
@@ -2566,6 +2747,7 @@ export class GameUI {
                 ${(boss.phases || []).map((p) => `<i class="bb-mark" style="left:${p.hpBelow * 100}%"></i>`).join('')}
               </span>
               <span class="status-row"></span>
+              ${this.formatTrick(boss)}
             </span>
           </button>`
         )
@@ -2582,7 +2764,7 @@ export class GameUI {
   /** Announces that a boss entered a new phase ({ name, line }). It never blocks the battle. */
   showPhaseBanner(unit, { name, line }) {
     this.elPhaseBanner.innerHTML = `
-      <img src="${this.getPortraitUrl(unit.spriteKey)}" alt="" />
+      <img src="${this.getPortraitUrl(unit.speaksAs ?? unit.spriteKey)}" alt="" />
       <div>
         <div class="pb-kicker">${esc(unit.name)}</div>
         <div class="pb-name">${esc(name)}</div>
@@ -2692,6 +2874,10 @@ export class GameUI {
     else if (cell.t === 'water' && surf?.kind === 'frozen') tipParts.push('Frozen Ice Bridge: temporarily walkable across water!');
     if (surfMeta) tipParts.push(`${surfMeta.icon} ${surfMeta.label} (${surf.turns}T): ${surfMeta.desc}.`);
     if (obj?.kind === 'keg') tipParts.push('💣 Explosive Aether Keg: attack or knock a foe into it to trigger a 3×3 Fire blast (26% max HP + Burn) and chain nearby kegs!');
+    const { tale } = world;
+    const isHere = ({ gx, gz }) => gx === tile.gx && gz === tile.gz;
+    if (tale?.goal.kind === 'reach' && isHere(tale.goal)) tipParts.push('✦ The bell hangs here. A hero who ends a turn on this tile wins the battle.');
+    if (tale?.forecastTiles.some(isHere)) tipParts.push('🔥 This tile catches fire when the next round begins.');
     if (obj?.kind === 'chest') tipParts.push('🎁 Battlefield Supply Chest: move any hero onto this tile to claim bonus Gold, Shards, or Battle Pouch items!');
 
     this.elTerrainBadge.dataset.tipTitle = `${info.label} · Elev ${cell.h}`;
@@ -2730,16 +2916,19 @@ export class GameUI {
       return;
     }
 
+    const skillHint = u.acted ? null : this.game.skillHint;
+
     // Compact Shared Valor Bar + 3 Tactical Orders
     if (this.elValorBar) {
       const vPct = Math.min(100, Math.max(0, Math.round(valor || 0)));
-      const orderBtns = Object.values(VALOR_ORDERS)
-        .map((ord) => {
+      const orderBtns = Object.keys(VALOR_ORDERS)
+        .map((id) => {
+          const ord = getValorOrder(id, this.game.world);
           const ready = vPct >= ord.cost && !busy;
           const tip = tipAttrs({
             title: `${ord.icon} ${ord.name}`,
             kicker: `SQUAD VALOR ORDER · ${ord.cost} VALOR (FREE ACTION)`,
-            body: ord.summary,
+            body: ord.heals === false ? `A golden sky-strike across every foe. ${KEEPSAKES.empty_throne.text}` : ord.summary,
             meta: ready ? 'Ready to trigger without spending your hero’s turn!' : `Requires ${ord.cost} Squad Valor (currently ${vPct})`,
             accent: '#ffe066',
           });
@@ -2776,13 +2965,15 @@ export class GameUI {
          <span class="si-text">${esc(item.desc)} <em>(Click a highlighted ally tile · Rng ${item.maxRange})</em></span>`
       );
     } else {
-      setHtml(this.elSkillInfo, selected ? this.formatSkillInfo(u, selected) : this.formatMoveInfo(u));
+      const isPlain = !selected || selected.id === u.basicSkill;
+      if (isPlain && skillHint) setHtml(this.elSkillInfo, this.formatSkillHint(skillHint));
+      else setHtml(this.elSkillInfo, selected ? this.formatSkillInfo(u, selected) : this.formatMoveInfo(u));
     }
 
     // Battle Pouch Drawer (opens on clicking Pouch or when in item mode; only shows unlocked consumables)
-    const camp = this.game.campaign;
-    const pouchCounts = camp.world.consumables || {};
-    const unlockedConsumables = Object.values(CONSUMABLES).filter((c) => camp.isConsumableUnlocked(c.id));
+    const { ledger } = this.game;
+    const pouchCounts = ledger.world.consumables || {};
+    const unlockedConsumables = Object.values(CONSUMABLES).filter((c) => ledger.isConsumableUnlocked(c.id));
     const totalPouch = unlockedConsumables.reduce((s, c) => s + (pouchCounts[c.id] || 0), 0);
     if (this.elPouchDrawer) {
       const showPouch = (this.pouchOpen || isItem) && !u.acted && !busy;
@@ -2822,25 +3013,28 @@ export class GameUI {
       const isRelic = skillId === u.relicSkill;
       const isSpecial = isMaster || isRelic;
       const lacksMp = u.mp < skill.mpCost;
-      const cls = [isSupport && 'cmd-heal', isSpecial && 'cmd-master', selected?.id === skill.id && 'active'].filter(Boolean).join(' ');
+      const isHinted = skillHint?.skill.id === skill.id;
+      const cls = [
+        isSupport && 'cmd-heal', isSpecial && 'cmd-master', skill.isBorrowed && 'cmd-borrowed', selected?.id === skill.id && 'active', isHinted && 'cmd-hinted',
+      ].filter(Boolean).join(' ');
       const tip = tipAttrs(getSkillTooltipData(skill, { rank, canAfford: !lacksMp, isMaster, isRelic }));
       return `
         <button class="cmd-btn ${cls}" data-cmd-skill="${skill.id}" ${u.acted || lacksMp || busy ? 'disabled' : ''} ${tip}>
           <kbd>${i + 2}</kbd>
           <span>${isRelic ? '★ ' : isSpecial ? '👑 ' : ''}${esc(skill.name)}${rank > 1 ? `<em class="cmd-rank">${roman[rank - 1]}</em>` : ''}</span>
           <span class="cmd-mp ${lacksMp ? 'short' : ''} ${skill.mpCost ? '' : 'gain'}">${
-            skill.mpCost ? `${skill.mpCost} MP` : `+${BASIC_HIT_MP} MP`
+            skill.isBorrowed ? 'once' : skill.wasArt ? 'free' : skill.mpCost ? `${skill.mpCost} MP` : `+${BASIC_HIT_MP} MP`
           }</span>
         </button>`;
     };
     const canUndo = moveSnapshot && !u.acted && !busy;
     const focusMp = u.acted ? 0 : u.moved ? FOCUS_MOVE_MP : FOCUS_STAND_MP;
     const focused = [...this.elActionRow.children].indexOf(document.activeElement);
-    const activeSkillIds = [u.basicSkill, ...u.skills.slice(0, 5)];
+    const activeSkillIds = this.game.listCommandSkills(u);
     const moveBtnTip = tipAttrs({
       title: 'Move',
       kicker: `MOV ${getMoveRange(u, this.game.world)} · JMP ${u.stats.jmp}`,
-      body: 'Click a glowing teal tile to reposition. Stepping onto a Battlefield Chest claims its treasure automatically.',
+      body: 'Choose a glowing teal tile to reposition. Stepping onto a Battlefield Chest claims its treasure automatically.',
       accent: '#56f0e4',
     });
     const pouchBtnTip = tipAttrs({
@@ -2886,9 +3080,16 @@ export class GameUI {
   formatMoveInfo(u) {
     return `
       <span class="si-badge move">MOVE</span>
-      <span class="si-text">Click a glowing <b>teal tile</b> to move (MOV ${getMoveRange(u, this.game.world)}, JMP ${u.stats.jmp})${
-        u.acted ? '.' : ' — or click a gold-lit foe to strike!'
+      <span class="si-text">Choose a glowing <b>teal tile</b> to move (MOV ${getMoveRange(u, this.game.world)}, JMP ${u.stats.jmp})${
+        u.acted ? '.' : ' — or a gold-lit foe to strike!'
       }</span>`;
+  }
+
+  /** Takes the place of the words about moving, so it covers nothing and nobody has to close it. */
+  formatSkillHint({ skill, target, amount }) {
+    return `
+      <span class="si-badge tip">Tip</span>
+      <span class="si-text si-tip" role="status">You have the MP for <b>${esc(skill.name)}</b>: it could do <b>${amount}</b> damage to ${esc(target.name)}.</span>`;
   }
 
   formatSkillInfo(u, skill) {
@@ -2910,7 +3111,7 @@ export class GameUI {
   updateForecast(tile, clientX, clientY) {
     this.forecastPointer = [tile, clientX, clientY];
     const unit = this.game.getCommandableUnit();
-    const skill = tile && unit && !unit.acted ? this.getSkillAimedAt(unit, tile) : null;
+    const skill = this.game.getStrike(tile);
     const aim = skill && `${unit.id} ${skill.id} ${tileKey(tile.gx, tile.gz)}`;
     if (!aim) {
       this.hideForecast();
@@ -2946,31 +3147,23 @@ export class GameUI {
     this.elForecast.classList.remove('show');
   }
 
-  /** The skill a click on `tile` would use: the chosen one, or the basic attack on a foe/keg in reach while moving. */
-  getSkillAimedAt(unit, { gx, gz }) {
-    if (this.game.commandMode === 'item') return null;
-    const key = tileKey(gx, gz);
-    if (this.game.commandMode === 'skill') {
-      return this.game.skillTargetSet.has(key) ? this.game.getSelectedSkill() : null;
-    }
-    const basic = getEffectiveSkill(unit, unit.basicSkill, this.game.world);
-    const isFoe = this.game.getUnitAt(gx, gz)?.team === 'enemy';
-    const isKeg = Boolean(getObjectAt(this.game.world, gx, gz, 'keg'));
-    return (isFoe || isKeg) && this.game.computeSkillTiles(unit, basic).has(key) ? basic : null;
-  }
-
   /**
    * Plays a skill through on cloned units & cloned grid state (never mutating live kegs/surfaces on hover!).
    * `luck` replaces the dice: 0 makes every hit critical, 1 none.
    */
   rehearseSkill(attacker, skill, { gx, gz }, luck) {
     const { units, world } = this.game;
-    const copies = units.map((u) => ({ ...u, view: null, stats: { ...u.stats }, statuses: { ...u.statuses } }));
+    const copies = units.map((u) => ({
+      ...u, view: null, stats: { ...u.stats }, statuses: { ...u.statuses },
+      ...(u.told && { told: { ...u.told, hits: [...u.told.hits] } }),
+    }));
     const actor = copies[units.indexOf(attacker)];
+    const standIns = new Map([[units, copies], ...units.map((u, i) => [u, copies[i]])]);
     const simGrid = {
       w: world.w,
       d: world.d,
       weather: world.weather,
+      tale: world.tale && copyTale(world.tale, standIns),
       surfaces: new Map([...(world.surfaces?.entries() || [])].map(([k, v]) => [k, { ...v }])),
       objects: (world.objects || []).map((o) => ({ ...o })),
       getCell: (x, z) => world.getCell(x, z),
@@ -2997,18 +3190,23 @@ export class GameUI {
     if (targets.length === 0 && hitKegs.length === 0 && !freezesWater) return '';
 
     const events = this.rehearseSkill(attacker, skill, tile, 1);
-    const critHits = this.rehearseSkill(attacker, skill, tile, 0).filter(
-      (event) => event.type === 'damage' && event.source === 'skill'
-    );
+    const critEvents = this.rehearseSkill(attacker, skill, tile, 0);
+    const critHits = critEvents.filter((event) => event.type === 'damage' && event.source === 'skill');
     const rows = targets.map(({ unit, isSplash }) => {
       const outcome = this.game.computeCombatOutcome(attacker, skill, unit, { isSplash });
       const unitEvents = events.filter((e) => e.unit?.id === unit.id);
       const own = Object.fromEntries(unitEvents.map((e) => [e.type, e]));
       const mainDmg = unitEvents.find((e) => e.type === 'damage' && e.source === 'skill');
       if (mainDmg) own.damage = mainDmg;
+      if (own.phase && world.tale) {
+        // A boss of a voyage has a trick, and what it does to the numbers of this blow would only confuse them.
+        own.phaseName = describePhaseAhead(world, own.phase, unitEvents);
+        if (own.heal?.source === 'take_back') delete own.heal;
+      }
       const bonusDmg = unitEvents.filter((e) => e.type === 'damage' && e.source !== 'skill');
       const critHit = critHits.find((event) => event.unit?.id === unit.id);
-      const tags = listForecastTags(skill, outcome, own);
+      const phaseByCrit = critEvents.find((event) => event.type === 'phase' && event.unit.id === unit.id);
+      const tags = listForecastTags(skill, outcome, own, outcome.critChance > 0 && phaseByCrit);
       for (const b of bonusDmg) {
         if (b.tags?.[0]) tags.push(`<span class="effect">${esc(b.tags[0])} -${b.amount}</span>`);
       }
@@ -3282,13 +3480,21 @@ export class GameUI {
       <div class="res-kicker">${esc(def.code)}</div>
       <h2 class="res-title">Company Fallen</h2>
       <p class="res-sub">${esc(def.title)}</p>
-      <div class="res-note">${esc(hint.text)}</div>`,
+      <div class="res-note">${esc(hint.text)}</div>
+      ${this.formatEasierMode()}`,
       [
         { id: 'retry', label: '↺ Retry Battle', run: () => this.game.restartEncounter() },
         ...(hint.gear ? [{ id: 'party', label: '🛡 Party & Gear', run: () => this.game.openCamp('party') }] : []),
         { id: 'camp', label: '🗺 Return to Open World', run: () => this.game.openCamp() },
       ]
     );
+  }
+
+  /** Only the settings name the modes, and whoever has just lost is the one who should hear of the easier one. */
+  formatEasierMode() {
+    const { story } = DIFFICULTY_MODES;
+    if (this.game.campaign.getDifficulty() === story) return '';
+    return `<p class="res-sub">Here for the story? Pick <b>${esc(story.name)}</b> under Difficulty in the settings: foes are weaker, and you can change back at any time.</p>`;
   }
 
   /** The most useful thing to try before the next attempt: gear, then levels, then tactics. */

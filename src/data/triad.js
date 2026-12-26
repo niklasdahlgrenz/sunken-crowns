@@ -407,7 +407,7 @@ export const TRIAD_CARDS = {
     element: 'fire',
     ranks: [8, 6, 4, 7],
     artType: 'portrait',
-    spriteKey: 'smuggler',
+    spriteKey: 'captain_reyna',
     price: 280,
     modGold: 84,
     modElixir: 'swift_tonic',
@@ -514,7 +514,7 @@ export const TRIAD_CARDS = {
     element: 'earth',
     ranks: [9, 6, 5, 8],
     artType: 'portrait',
-    spriteKey: 'storm_halberdier',
+    spriteKey: 'warlord_hadrik',
     price: 410,
     modGold: 123,
     modElixir: 'might_tonic',
@@ -529,7 +529,7 @@ export const TRIAD_CARDS = {
     element: 'light',
     ranks: [7, 8, 9, 5],
     artType: 'portrait',
-    spriteKey: 'lion_knight',
+    spriteKey: 'sir_aldric',
     price: 430,
     modGold: 129,
     modElixir: 'vital_tonic',
@@ -1072,6 +1072,11 @@ export const DECK_MASTERY_TIERS = [
 // =========================================================================
 // WORLD TRIAD OPPONENTS (Integrated Across All 6 Cities, Rivals & Tournaments!)
 // =========================================================================
+/**
+ * `difficulty` says how well an opponent thinks (see PLAY_STYLES). `rating` is what the player sees: how hard the table
+ * is with the cards a traveler owns on the first visit, by the matches a casual player wins in the playtest lab.
+ * 1: about half, 2: about a third, 3: about a fifth, 4: fewer than 15 of 100. Neither has to do with a Star Cap.
+ */
 export const TRIAD_CHALLENGERS = [
   // --- BANAUE AERIE (Act I: Lv.1–2 Commoner Tables) ---
   {
@@ -1081,6 +1086,7 @@ export const TRIAD_CHALLENGERS = [
     title: 'Terrace Fisherman',
     spriteKey: 'old_tomas',
     difficulty: 1,
+    rating: 1,
     maxStars: 8,
     rules: { same: false, plus: false, elemental: false },
     rulesLabel: 'Banaue · ★8 Cap · Basic Capture',
@@ -1102,6 +1108,7 @@ export const TRIAD_CHALLENGERS = [
     title: 'Terrace Wind-Reader',
     spriteKey: 'banaue_bayani',
     difficulty: 1,
+    rating: 2,
     maxStars: 8,
     rules: { same: false, plus: false, elemental: true },
     rulesLabel: 'Banaue · ★8 Cap · Elemental',
@@ -1123,6 +1130,7 @@ export const TRIAD_CHALLENGERS = [
     title: 'Sky-Corsair Partner',
     spriteKey: 'kaelen',
     difficulty: 1,
+    rating: 2,
     maxStars: 9,
     rules: { same: false, plus: false, elemental: false },
     rulesLabel: 'Banaue · ★9 Cap · Basic Capture',
@@ -1130,7 +1138,7 @@ export const TRIAD_CHALLENGERS = [
     winQuote: '“Alright, alright—you read my hand clean! Take your pick of my cards.”',
     loseQuote: '“Haha! Never bet against a sky-corsair. Swap a stronger corner card in and run it back.”',
     drawQuote: '“A tie? My coin just landed on its edge. Go on, one more!”',
-    deck: ['haribon', 'imperial_archer', 'sky_poacher', 'terrace_hound', 'lantern_moth'],
+    deck: ['haribon', 'sky_poacher', 'cloud_koi', 'village_sparrow', 'militia_spear'],
     firstWinGold: 65,
     repeatWinGold: 28,
     firstWinRep: 25,
@@ -1144,6 +1152,7 @@ export const TRIAD_CHALLENGERS = [
     title: 'Aerie Keeper',
     spriteKey: 'elder_mateo',
     difficulty: 2,
+    rating: 3,
     maxStars: 10,
     rules: { same: true, plus: false, elemental: false },
     rulesLabel: 'Banaue · ★10 Cap · Same + Combo',
@@ -1167,10 +1176,11 @@ export const TRIAD_CHALLENGERS = [
     title: 'Harbor Tide-Caller',
     spriteKey: 'nando',
     difficulty: 2,
+    rating: 2,
     maxStars: 10,
     rules: { same: false, plus: false, elemental: false, tide: true, fallenAce: true },
     rulesLabel: 'Harbor Pier · ★10 Cap · The Tide · Fallen Ace',
-    quote: '“Harbor rules, Falconer! Every third card the tide turns and low numbers win—so don’t leave your humble Lv.1 cards at home!”',
+    quote: '“Harbor rules, Falconer! After three cards the water drops, and for the next two the low numbers win—so don’t leave your humble Lv.1 cards at home!”',
     winQuote: '“Hah! You rode the low water like a born sailor. Pick a prize from my crate!”',
     loseQuote: '“Caught you at low tide! Save a Cloud Koi or Sparrow for when the water drops.”',
     drawQuote: '“Dead slack water! Wait for the next swell and deal again.”',
@@ -1188,6 +1198,7 @@ export const TRIAD_CHALLENGERS = [
     title: 'Rose-Crest Tactician',
     spriteKey: 'astrid',
     difficulty: 2,
+    rating: 2,
     maxStars: 11,
     rules: { same: true, plus: false, elemental: false },
     rulesLabel: 'Port Solis · ★11 Cap · Same + Combo',
@@ -1209,6 +1220,7 @@ export const TRIAD_CHALLENGERS = [
     title: 'Rival Card Prodigy',
     spriteKey: 'dorian',
     difficulty: 2,
+    rating: 3,
     maxStars: 11,
     rules: { same: true, plus: false, elemental: true },
     rulesLabel: 'Port Solis · ★11 Cap · Same · Elemental',
@@ -1230,6 +1242,7 @@ export const TRIAD_CHALLENGERS = [
     title: 'Back-Alley Shark',
     spriteKey: 'vex',
     difficulty: 3,
+    rating: 3,
     maxStars: 12,
     rules: { same: true, plus: true, elemental: false },
     rulesLabel: 'Back-Alley · ★12 Cap · Same · Plus · Combo',
@@ -1251,6 +1264,7 @@ export const TRIAD_CHALLENGERS = [
     title: 'Rabanastre Sky-Pirate',
     spriteKey: 'vaan',
     difficulty: 3,
+    rating: 3,
     maxStars: 12,
     rules: { same: false, plus: true, elemental: true, fallenAce: true },
     rulesLabel: 'Secret Pier · ★12 Cap · Plus · Elemental · Fallen Ace',
@@ -1274,6 +1288,7 @@ export const TRIAD_CHALLENGERS = [
     title: 'Outpost Tactician',
     spriteKey: 'brenna',
     difficulty: 2,
+    rating: 2,
     maxStars: 12,
     rules: { same: true, plus: false, elemental: true },
     rulesLabel: 'Watchtower · ★12 Cap · Same · Elemental',
@@ -1295,6 +1310,7 @@ export const TRIAD_CHALLENGERS = [
     title: 'Exiled Sky-Dragoon',
     spriteKey: 'lucian',
     difficulty: 3,
+    rating: 2,
     maxStars: 15,
     rules: { same: true, plus: true, elemental: false },
     rulesLabel: 'Watchtower · ★15 Cap · Same · Plus · Combo',
@@ -1316,6 +1332,7 @@ export const TRIAD_CHALLENGERS = [
     title: 'Lantern Keeper',
     spriteKey: 'elowen',
     difficulty: 3,
+    rating: 2,
     maxStars: 14,
     rules: { same: false, plus: false, elemental: true, tide: true },
     rulesLabel: 'Watchtower · ★14 Cap · Elemental · The Tide',
@@ -1339,6 +1356,7 @@ export const TRIAD_CHALLENGERS = [
     title: 'Circle of Four · Scribe',
     spriteKey: 'obs_ansel',
     difficulty: 3,
+    rating: 2,
     maxStars: 15,
     rules: { same: false, plus: true, elemental: true, fallenAce: true },
     rulesLabel: 'Observatory · ★15 Cap · Plus · Elemental · Fallen Ace',
@@ -1360,6 +1378,7 @@ export const TRIAD_CHALLENGERS = [
     title: 'Circle of Four · Spade',
     spriteKey: 'dorian',
     difficulty: 3,
+    rating: 2,
     maxStars: 16,
     rules: { same: true, plus: true, elemental: true },
     rulesLabel: 'Observatory · ★16 Cap · Same · Plus · Elemental',
@@ -1381,6 +1400,7 @@ export const TRIAD_CHALLENGERS = [
     title: 'Observatory Grandmaster',
     spriteKey: 'corvus',
     difficulty: 4,
+    rating: 4,
     rules: { same: true, plus: true, elemental: true },
     rulesLabel: 'Observatory · Open · Same · Plus · Elemental',
     quote: '“Alaric and I played this game for years in the Observatory. Bring your finest Open hand and see if you can claim his card.”',
@@ -1403,6 +1423,7 @@ export const TRIAD_CHALLENGERS = [
     title: 'Mythic Triad Sovereign',
     spriteKey: 'sky_queen',
     difficulty: 4,
+    rating: 4,
     rules: { same: true, plus: true, elemental: true },
     rulesLabel: 'Mist-Hollow · Open · Same · Plus · Elemental',
     quote: '“Few mortals find the road through the mist. Show me a hand worthy of the First Falconer’s Diadem.”',
@@ -1425,6 +1446,7 @@ export const TRIAD_CHALLENGERS = [
     title: 'Corsair at Leisure',
     spriteKey: 'captain_reyna',
     difficulty: 4,
+    rating: 2,
     rules: { same: false, plus: true, elemental: true, fallenAce: true },
     rulesLabel: 'Corsair Rules · Open · Plus · Elemental · Fallen Ace',
     quote: '“You sank my ship, Falconer. The least you can do is lose at cards—I even picked up a Rabanastre legend on the sky-lanes!”',
@@ -1446,6 +1468,7 @@ export const TRIAD_CHALLENGERS = [
     title: 'Storm of the Canyon',
     spriteKey: 'hadrik',
     difficulty: 4,
+    rating: 1,
     rules: { same: true, plus: true, elemental: false, sameWall: true },
     rulesLabel: 'Canyon Rules · Open · Same Wall · Plus',
     quote: '“You beat me with steel. Cards need patience. I have been practicing.”',
@@ -1467,6 +1490,7 @@ export const TRIAD_CHALLENGERS = [
     title: 'The Last Lion',
     spriteKey: 'sir_aldric',
     difficulty: 4,
+    rating: 2,
     rules: { same: true, plus: true, elemental: true, suddenDeath: true },
     rulesLabel: 'Oath Rules · Open · Same · Plus · Elemental · Sudden Death',
     quote: '“The old court played by candlelight. Indulge a tired knight, my lady.”',
@@ -1488,12 +1512,13 @@ export const TRIAD_CHALLENGERS = [
     title: 'The Queen at Peace',
     spriteKey: 'ysolde',
     difficulty: 4,
+    rating: 2,
     rules: { same: true, plus: false, elemental: false, tide: true },
     rulesLabel: 'Tidal Rules · Open · The Tide · Same',
     quote: '“I had forgotten that water can also play. Sit with me a while.”',
     winQuote: '“So light, to lose. Thank you.”',
-    loseQuote: '“The tide always comes back, dear one. Keep a humble card for the low water.”',
-    drawQuote: '“High water and low water, just as long. How lovely.”',
+    loseQuote: '“The tide always comes back, dear one. Low water lasts for two cards. Meet it with your smallest number.”',
+    drawQuote: '“The water cannot choose between us. How lovely.”',
     deck: ['drowned_queen_card', 'haribon_matriarch', 'mist_arcanist_card', 'cloud_koi', 'village_sparrow'],
     firstWinGold: 440,
     repeatWinGold: 145,
@@ -1511,6 +1536,7 @@ export const TRIAD_CHALLENGERS = [
     title: 'Stormwall Vanguard',
     spriteKey: 'signe',
     difficulty: 3,
+    rating: 1,
     maxStars: 16,
     rules: { same: true, plus: false, elemental: true, sameWall: true },
     rulesLabel: 'Stormwall · ★16 Cap · Same Wall · Elemental',
@@ -1532,6 +1558,7 @@ export const TRIAD_CHALLENGERS = [
     title: 'Storm-Marshal at Ease',
     spriteKey: 'archon_valerius',
     difficulty: 4,
+    rating: 2,
     rules: { same: true, plus: true, elemental: true, sameWall: true },
     rulesLabel: 'Stormwall Rules · Open · Same Wall · Plus · Elemental',
     quote: '“You broke my Valkyrie Wing on the ramparts. Now let us see how your mind commands nine squares.”',
@@ -1553,6 +1580,7 @@ export const TRIAD_CHALLENGERS = [
     title: 'Keeper of the Vault',
     spriteKey: 'inquisitor_vespera',
     difficulty: 4,
+    rating: 2,
     rules: { same: true, plus: true, elemental: true, fallenAce: true, suddenDeath: true },
     rulesLabel: 'Vault Rules · Open · Same · Plus · Elemental · Fallen Ace · Sudden Death',
     quote: '“The Vault stands open to the dawn. Care to wager your finest aces against three centuries of discipline?”',
@@ -1580,7 +1608,7 @@ export const TRIAD_TOURNAMENTS = [
     maxStars: 12,
     rules: { same: true, plus: false, elemental: true },
     rulesLabel: '★12 Cap · Same · Elemental',
-    rounds: ['bayani_terrace', 'nando_pier', 'dorian_rival_1'],
+    rounds: [{ challenger: 'bayani_terrace', rating: 1 }, 'nando_pier', { challenger: 'dorian_rival_1', rating: 2 }],
     prizeGold: 220,
     prizeRep: 75,
     prizeShards: 2,
@@ -1596,7 +1624,7 @@ export const TRIAD_TOURNAMENTS = [
     minRep: 200,
     rules: { same: true, plus: true, elemental: true },
     rulesLabel: 'Open · Same · Plus · Elemental',
-    rounds: ['ansel_salon', 'dorian_rival_2', 'corvus_master'],
+    rounds: ['ansel_salon', { challenger: 'dorian_rival_2', rating: 2 }, 'corvus_master'],
     prizeGold: 400,
     prizeRep: 140,
     prizeShards: 4,
@@ -1612,7 +1640,7 @@ export const TRIAD_TOURNAMENTS = [
     minRep: 340,
     rules: { same: true, plus: true, elemental: true },
     rulesLabel: 'Master Rules · All Active',
-    rounds: ['dorian_rival_2', 'corvus_master', 'sky_queen_boss'],
+    rounds: [{ challenger: 'dorian_rival_2', rating: 4 }, 'corvus_master', 'sky_queen_boss'],
     prizeGold: 640,
     prizeRep: 200,
     prizeShards: 6,
@@ -1630,7 +1658,7 @@ export const TRIAD_TOURNAMENTS = [
     lockText: 'Clear Chapter V: Siege of the Stormwall to open the Stormwall Grand Cup!',
     rules: { same: true, plus: true, elemental: true, suddenDeath: true },
     rulesLabel: 'Stormwall Grand · Same · Plus · Elemental · Sudden Death',
-    rounds: ['dorian_rival_2', 'valerius_table', 'vespera_table'],
+    rounds: [{ challenger: 'dorian_rival_2', rating: 1 }, 'valerius_table', 'vespera_table'],
     prizeGold: 780,
     prizeRep: 220,
     prizeShards: 6,
@@ -1655,6 +1683,7 @@ export const TRIAD_TOURNAMENTS = [
         rulesLabel: 'Elder’s Table · Same Wall · Sudden Death',
         deck: ['first_falconer_card', 'morning_star_relic', 'haribon_matriarch', 'elowen_card', 'tala_card'],
         difficulty: 4,
+        rating: 1,
       },
       {
         challenger: 'reyna_table',
@@ -1666,6 +1695,7 @@ export const TRIAD_TOURNAMENTS = [
         challenger: 'ysolde_table',
         rules: { same: true, tide: true, suddenDeath: true },
         rulesLabel: 'Ysolde’s Tide · The Tide · Same · Sudden Death',
+        rating: 1,
       },
     ],
     prizeGold: 720,
@@ -1677,17 +1707,25 @@ export const TRIAD_TOURNAMENTS = [
   },
 ];
 
+/** Every Star Cap in use, the tightest first. */
+const STAR_CAPS = [...TRIAD_CHALLENGERS, ...TRIAD_TOURNAMENTS].flatMap(({ maxStars }) => maxStars || []).sort((a, b) => a - b);
+
+/** The tightest Star Cap a hand of this weight still fits, or null when only Open tables will have it. */
+export function getTightestCap(stars) {
+  return STAR_CAPS.find((cap) => cap >= stars) ?? null;
+}
+
 /**
- * A cup round as { challenger, rules, rulesLabel, deck, difficulty }. The rules are the cup's and the rest is the
+ * A cup round as { challenger, rules, rulesLabel, deck, difficulty, rating }. The rules are the cup's and the rest is the
  * challenger's own, unless the round is given as an object that says otherwise.
  */
 export function getTournamentRound(tournament, index) {
   const { rules, rulesLabel, maxStars } = tournament;
   const given = tournament.rounds[index];
   const round = typeof given === 'string' ? { challenger: given } : given;
-  const { deck, difficulty } = TRIAD_CHALLENGERS.find((ch) => ch.id === round.challenger);
+  const { deck, difficulty, rating } = TRIAD_CHALLENGERS.find((ch) => ch.id === round.challenger);
   const cap = round.maxStars ?? maxStars;
-  return { rules, rulesLabel, ...(cap != null ? { maxStars: cap } : {}), deck, difficulty, ...round };
+  return { rules, rulesLabel, ...(cap != null ? { maxStars: cap } : {}), deck, difficulty, rating, ...round };
 }
 
 // =========================================================================
@@ -1737,7 +1775,7 @@ export const TRIAD_RULES = {
   tide: {
     id: 'tide',
     label: 'The Tide',
-    text: 'After every third card the tide turns. At low tide the lower number wins, until the water comes back.',
+    text: 'After three cards the water falls, and for the next two the lower number wins. Then the tide comes back.',
   },
   suddenDeath: {
     id: 'suddenDeath',
@@ -1746,9 +1784,62 @@ export const TRIAD_RULES = {
   },
 };
 
+/**
+ * What only a table inside a voyage's tale can add. In a `rules` object `lowWins` is a flag, `nearSame` and `nailed`
+ * name the side they help ('player' or 'opponent'), and `threads` holds the embroidery of both hands as
+ * { player: { cardId: [top, right, bottom, left] }, opponent: {} }, in points on each side.
+ * `rivalText` is the explanation when the rule helps the other side.
+ */
+export const TALE_RULES = {
+  lowWins: {
+    id: 'lowWins',
+    label: 'Upside Down',
+    text: 'This table stands on its head. Where your number is lower than a rival’s, that card is yours.',
+  },
+  nearSame: {
+    id: 'nearSame',
+    label: 'Nearly the Same',
+    text: 'For you, numbers that differ by one count as equal when Same is checked.',
+    rivalText: 'For your rival, numbers that differ by one count as equal when Same is checked.',
+  },
+  nailed: {
+    id: 'nailed',
+    label: 'Nailed Card',
+    text: 'The card you lay in the middle is nailed down. Nobody can turn it.',
+    rivalText: 'The card your rival lays in the middle is nailed down. Nobody can turn it.',
+  },
+  threads: {
+    id: 'threads',
+    label: 'Embroidery',
+    text: 'Numbers sewn in gold thread are higher than printed, up to A. The thread stays on a card that is turned.',
+  },
+};
+
+// Two rules read the other way around on a table that stands on its head.
+const UPSIDE_DOWN_TEXTS = {
+  fallenAce: 'Pride goes before the fall: here an A captures a humble 1 or 2.',
+  tide: 'After three cards the water falls, and for the next two the higher number wins. Then the tide comes back.',
+};
+
+function hasThreads({ threads }) {
+  return Object.values(threads ?? {}).some((cards) => Object.values(cards ?? {}).some(isSewn));
+}
+
 /** The special rules in force at a table, in the order they are best explained. Empty means plain capturing. */
 export function getActiveRules(rules) {
-  return Object.values(TRIAD_RULES).filter(({ id }) => (id === 'combo' ? rules.same || rules.plus : rules[id]));
+  const usual = Object.values(TRIAD_RULES)
+    .filter(({ id }) => (id === 'combo' ? rules.same || rules.plus : rules[id]))
+    .map((rule) => (rules.lowWins && UPSIDE_DOWN_TEXTS[rule.id] ? { ...rule, text: UPSIDE_DOWN_TEXTS[rule.id] } : rule));
+  const { lowWins, ...others } = TALE_RULES;
+  const told = Object.values(others)
+    .filter(({ id }) => (id === 'threads' ? hasThreads(rules) : rules[id]))
+    .map((rule) => (rules[rule.id] === 'opponent' ? { ...rule, text: rule.rivalText } : rule));
+  return [...(rules.lowWins ? [lowWins] : []), ...usual, ...told];
+}
+
+/** Everything a player has to know at a table: how cards are captured there, then the special rules. */
+export function getTableRules(rules) {
+  return rules.lowWins ? getActiveRules(rules) : [TRIAD_RULES.capture, ...getActiveRules(rules)];
 }
 
 // =========================================================================
@@ -1757,6 +1848,7 @@ export function getActiveRules(rules) {
 
 const ACE = 10;
 const HUMBLE = 2; // the ranks up to here topple an Ace under Fallen Ace
+const MIDDLE = 4; // the cell where a card can be nailed down
 
 // Sides are 0 top, 1 right, 2 bottom, 3 left. NEIGHBORS lists the cells around each cell with the side that touches
 // them and the side of theirs that faces back; RIM_SIDES lists the sides that lie against the edge of the board.
@@ -1786,10 +1878,25 @@ export function getElementModifier(cardId, tileElement) {
   return card.element === tileElement ? 1 : -1;
 }
 
-export function getEffectiveRank(cardId, sideIdx, tileElement) {
-  const card = TRIAD_CARDS[cardId];
-  if (!card) return 1;
-  return Math.max(1, Math.min(ACE, card.ranks[sideIdx] + getElementModifier(cardId, tileElement)));
+const isSewn = (thread) => thread?.some((points) => points > 0) === true;
+
+/** The embroidery of a card in somebody's hand as [top, right, bottom, left], or null. It belongs to the card id. */
+export function getTriadThread(rules, owner, cardId) {
+  const thread = rules.threads?.[owner]?.[cardId];
+  return isSewn(thread) ? thread : null;
+}
+
+/** The four numbers as they stand on a card: what is printed there plus its embroidery, never above A. */
+export function getShownRanks(cardId, thread = null) {
+  const { ranks } = TRIAD_CARDS[cardId];
+  return thread ? ranks.map((rank, side) => Math.min(ACE, rank + thread[side])) : ranks;
+}
+
+/** The number a card strikes and defends with: the one it shows, one more or less for the tile it lies on. */
+export function getEffectiveRank(cardId, sideIdx, tileElement, thread = null) {
+  if (!TRIAD_CARDS[cardId]) return 1;
+  const shown = getShownRanks(cardId, thread)[sideIdx];
+  return Math.max(1, Math.min(ACE, shown + getElementModifier(cardId, tileElement)));
 }
 
 export function generateElementalBoard(enabled, random = Math.random) {
@@ -1807,27 +1914,44 @@ export function generateElementalBoard(enabled, random = Math.random) {
   return tiles;
 }
 
-/** Under the Tide rule lower ranks win at low tide. The tide turns after every third card, so the board tells it. */
+// So many cards lie on the board when the water falls and when it is back. Two cards are laid in between, one by each
+// side: with three, whoever did not begin the match would strike twice at low tide.
+const TIDE_FALLS = 3;
+const TIDE_RETURNS = 5;
+
+const countLaid = (board) => board.reduce((laid, cell) => laid + (cell ? 1 : 0), 0);
+
+/** Under the Tide rule lower ranks win at low tide. The tide follows the number of cards laid, so the board tells it. */
 export function isLowTide(board) {
-  let laid = 0;
-  for (const cell of board) if (cell) laid++;
-  return Math.floor(laid / 3) % 2 === 1;
+  const laid = countLaid(board);
+  return laid >= TIDE_FALLS && laid < TIDE_RETURNS;
 }
 
-function beats(attack, defend, fallenAce, lowTide) {
-  const winner = lowTide ? defend : attack;
-  const loser = lowTide ? attack : defend;
+/** How many more cards are laid before the tide turns, or 0 when it stays as it is until the end. */
+export function countCardsToTide(board) {
+  const laid = countLaid(board);
+  return Math.max(0, (laid < TIDE_FALLS ? TIDE_FALLS : TIDE_RETURNS) - laid);
+}
+
+/** Whether the lower number wins at the moment: at low tide, or upside down. Both together cancel out. */
+export function doesLowerWin(board, rules) {
+  return (rules.tide === true && isLowTide(board)) !== (rules.lowWins === true);
+}
+
+function beats(attack, defend, fallenAce, lowerWins) {
+  const winner = lowerWins ? defend : attack;
+  const loser = lowerWins ? attack : defend;
   return winner > loser || (fallenAce === true && winner <= HUMBLE && loser === ACE);
 }
 
-/** The cards around a cell as a newly laid card meets them, number against number as printed. */
-export function getTriadContacts(board, cellIdx, cardId, owner) {
-  const { ranks } = TRIAD_CARDS[cardId];
+/** The cards around a cell as a newly laid card meets them, number against number as the cards show them. */
+export function getTriadContacts(board, cellIdx, cardId, owner, thread = null) {
+  const ranks = getShownRanks(cardId, thread);
   const contacts = [];
   for (const { side, facing, cell } of NEIGHBORS[cellIdx]) {
     const other = board[cell];
     if (!other) continue;
-    const theirs = TRIAD_CARDS[other.cardId].ranks[facing];
+    const theirs = getShownRanks(other.cardId, other.thread)[facing];
     contacts.push({ cell, side, rival: other.owner !== owner, mine: ranks[side], theirs, sum: ranks[side] + theirs });
   }
   return contacts;
@@ -1839,40 +1963,49 @@ export function getTriadContacts(board, cellIdx, cardId, owner) {
  *
  * `triggers` retells it in that order as { kind: 'SAME' | 'PLUS' | 'BASIC' | 'COMBO', from, cells }: the cell that
  * captured and the cells it took. Same and Plus add `sides`, the matching sides of the laid card.
+ *
+ * A cell of the board is { cardId, owner }, with `thread` if the card is embroidered and `nailed` if nobody can turn it.
  */
 export function evaluateTriadPlacement(board, tileElements, rules, cellIdx, cardId, owner) {
   const nextBoard = board.slice();
+  const thread = getTriadThread(rules, owner, cardId);
   nextBoard[cellIdx] = { cardId, owner };
+  if (thread) nextBoard[cellIdx].thread = thread;
+  if (rules.nailed === owner && cellIdx === MIDDLE) nextBoard[cellIdx].nailed = true;
   const flippedCells = [];
   const triggers = [];
-  const contacts = getTriadContacts(board, cellIdx, cardId, owner);
+  const contacts = getTriadContacts(board, cellIdx, cardId, owner, thread);
   if (contacts.length === 0) return { nextBoard, flippedCells, triggers };
 
-  const lowTide = rules.tide === true && isLowTide(board);
-  const isRival = (cell) => nextBoard[cell] !== null && nextBoard[cell].owner !== owner;
+  const lowerWins = doesLowerWin(board, rules);
+  const isRival = (cell) => nextBoard[cell] !== null && nextBoard[cell].owner !== owner && !nextBoard[cell].nailed;
   const capture = (kind, from, cells, details) => {
     if (cells.length === 0) return;
-    for (const cell of cells) nextBoard[cell] = { cardId: nextBoard[cell].cardId, owner };
+    for (const cell of cells) nextBoard[cell] = { ...nextBoard[cell], owner };
     flippedCells.push(...cells);
     triggers.push({ kind, from, cells, ...details });
   };
   const captureAround = (kind, from) => {
-    const { cardId: attacker } = nextBoard[from];
+    const attacker = nextBoard[from];
     const cells = [];
     for (const { side, facing, cell } of NEIGHBORS[from]) {
       if (!isRival(cell)) continue;
-      const attack = getEffectiveRank(attacker, side, tileElements?.[from]);
-      const defend = getEffectiveRank(nextBoard[cell].cardId, facing, tileElements?.[cell]);
-      if (beats(attack, defend, rules.fallenAce, lowTide)) cells.push(cell);
+      const defender = nextBoard[cell];
+      const attack = getEffectiveRank(attacker.cardId, side, tileElements?.[from], attacker.thread);
+      const defend = getEffectiveRank(defender.cardId, facing, tileElements?.[cell], defender.thread);
+      if (beats(attack, defend, rules.fallenAce, lowerWins)) cells.push(cell);
     }
     capture(kind, from, cells);
   };
 
   if (rules.same) {
-    const matches = contacts.filter((c) => c.mine === c.theirs);
-    const walls = rules.sameWall ? RIM_SIDES[cellIdx].filter((side) => TRIAD_CARDS[cardId].ranks[side] === ACE) : [];
+    const tolerance = rules.nearSame === owner ? 1 : 0;
+    const isSame = (a, b) => Math.abs(a - b) <= tolerance;
+    const ranks = getShownRanks(cardId, thread);
+    const matches = contacts.filter((c) => isSame(c.mine, c.theirs));
+    const walls = rules.sameWall ? RIM_SIDES[cellIdx].filter((side) => isSame(ranks[side], ACE)) : [];
     if (matches.length + walls.length >= 2) {
-      const cells = matches.filter((c) => c.rival).map((c) => c.cell);
+      const cells = matches.map((c) => c.cell).filter(isRival);
       capture('SAME', cellIdx, cells, { sides: [...matches.map((c) => c.side), ...walls] });
     }
   }
@@ -1978,10 +2111,10 @@ function playOut(board, tileElements, rules, hand, rivalHand, owner, alpha, beta
 }
 
 /** How well a card's sides suit a cell: strong ones toward open cells, weak ones against the rim. */
-function ratePlacement(board, tileElements, cellIdx, cardId, lowTide) {
+function ratePlacement(board, tileElements, cellIdx, { cardId, thread }, lowerWins) {
   const strength = (side) => {
-    const rank = getEffectiveRank(cardId, side, tileElements?.[cellIdx]);
-    return lowTide ? ACE + 1 - rank : rank;
+    const rank = getEffectiveRank(cardId, side, tileElements?.[cellIdx], thread);
+    return lowerWins ? ACE + 1 - rank : rank;
   };
   let rating = 0;
   for (const side of RIM_SIDES[cellIdx]) rating += (7 - strength(side)) * 0.03;
@@ -2008,15 +2141,17 @@ export function chooseTriadAIMove(
   const moves = listMoves(board, aiHand);
   if (moves.length === 0) return null;
   const style = PLAY_STYLES[Math.max(1, Math.min(PLAY_STYLES.length, difficulty)) - 1];
-  const knownRules = random() < style.rulesSense ? rules : { tide: rules.tide };
+  // Whoever forgets the special rules still sees what lies on the table: the tide, the thread, the nail.
+  const { tide, lowWins, threads, nailed } = rules;
+  const knownRules = random() < style.rulesSense ? rules : { tide, lowWins, threads, nailed };
   const noticed = moves.filter(() => random() < style.attention);
 
   const options = (noticed.length > 0 ? noticed : moves).map((move) => {
     const { cardId, cellIdx } = move;
     const placed = evaluateTriadPlacement(board, tileElements, knownRules, cellIdx, cardId, 'opponent');
-    const lowTideNext = rules.tide === true && isLowTide(placed.nextBoard);
+    const lowerWinsNext = doesLowerWin(placed.nextBoard, rules);
     let liking = placed.flippedCells.length + random() * style.whim;
-    liking += style.placement * ratePlacement(board, tileElements, cellIdx, cardId, lowTideNext);
+    liking += style.placement * ratePlacement(board, tileElements, cellIdx, placed.nextBoard[cellIdx], lowerWinsNext);
     if (style.foresight > 0) {
       liking -= style.foresight * countBestCapture(placed.nextBoard, tileElements, knownRules, playerHand, 'player');
     }

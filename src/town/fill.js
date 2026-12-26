@@ -71,10 +71,9 @@ export function fillHoles(image, isHole) {
 }
 
 export function createCanvas(width, height = width) {
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(width));
-  canvas.height = Math.max(1, Math.round(height));
-  return canvas;
+  const [w, h] = [width, height].map((size) => Math.max(1, Math.round(size)));
+  if (typeof document === 'undefined') return new OffscreenCanvas(w, h); // in a worker
+  return Object.assign(document.createElement('canvas'), { width: w, height: h });
 }
 
 /** How much of each pixel (0..1) lies inside polygons given in percent; `blur` softens the edge, in pixels. */

@@ -19,10 +19,13 @@
 //   emitters,   [{ kind, ... }] particles, see PARTICLES in cityWalkEngine.js
 // }
 
+import { collectFromAreas } from './areas.js';
+
 /** How many percent across cost as much walking as one percent down. */
 export const DEPTH_STRETCH = 1.3;
 
 export const CITY_LAYOUTS = {
+  ...collectFromAreas('layout'),
   // =========================================================================
   // BANAUE AERIE: road and meadows, bell terrace, inn yard, bridge, far meadow
   // =========================================================================
@@ -1029,15 +1032,32 @@ export function nearestDoorstep(layout, x, y) {
   return closestCell(layout, x, y, (dx, dy) => Math.hypot(dx * 1.5, dy > 0 ? dy * 0.9 : dy * 2.6));
 }
 
-function hasClearLine(layout, a, b) {
+function hasClearLine(layout, a, b, others = []) {
   const cells = getReachableCells(layout);
   const steps = Math.ceil(groundDistance(a.x, a.y, b.x, b.y) / 0.5);
   for (let i = 1; i < steps; i++) {
     const x = a.x + ((b.x - a.x) * i) / steps;
     const y = a.y + ((b.y - a.y) * i) / steps;
     if (!cells[Math.floor(y) * GRID + Math.floor(x)] && !isWalkable(layout, x, y)) return false;
+    if (others.some((other) => groundDistance(x, y, other.x, other.y) < BODY)) return false;
   }
   return true;
+}
+
+const BODY = 1.4; // percent: whoever passes this close walks through somebody
+const THROUGH = 4; // what a step through somebody costs: a small detour is better, but a stair may be too narrow for one
+
+/** The cells where people stand. */
+function getCrowd(people) {
+  const crowd = new Set();
+  for (const { x, y } of people) {
+    for (let cy = Math.floor(y) - 1; cy <= y + 1; cy++) {
+      for (let cx = Math.floor(x) - 1; cx <= x + 1; cx++) {
+        if (groundDistance(cx + 0.5, cy + 0.5, x, y) < BODY) crowd.add(cy * GRID + cx);
+      }
+    }
+  }
+  return crowd;
 }
 
 // Reusable A* scratch buffers (zero 80KB per-call GC allocations!) with binary min-heap.
@@ -1048,13 +1068,19 @@ const heapNode = new Int32Array(GRID * GRID);
 const heapF = new Float32Array(GRID * GRID);
 let astarRunId = 0;
 
-/** Waypoints from `from` to the ground closest to `to`, around everything in between (A* on percent cells). */
-export function findPath(layout, from, to) {
+/**
+ * Waypoints from `from` to the ground closest to `to`, around everything in between (A* on percent cells), and around
+ * `people` who stand on the way.
+ */
+export function findPath(layout, from, to, people = []) {
   const start = nearestGround(layout, from.x, from.y);
   const goal = nearestGround(layout, to.x, to.y);
-  if (hasClearLine(layout, start, goal)) return [goal];
+  // Not around whoever sets off, or stands where the way ends.
+  const others = people.filter(({ x, y }) => [start, goal].every((end) => groundDistance(x, y, end.x, end.y) > BODY));
+  if (hasClearLine(layout, start, goal, others)) return [goal];
 
   const cells = getReachableCells(layout);
+  const crowd = getCrowd(others);
   const goalX = Math.floor(goal.x);
   const goalY = Math.floor(goal.y);
   const goalIndex = goalY * GRID + goalX;
@@ -1118,7 +1144,7 @@ export function findPath(layout, from, to) {
       if (nx < 0 || ny < 0 || nx >= GRID || ny >= GRID) continue;
       const next = ny * GRID + nx;
       if (!cells[next]) continue;
-      const nextCost = curCost + n.cost;
+      const nextCost = curCost + n.cost + (crowd.has(next) ? THROUGH : 0);
       if (astarStamp[next] === stamp && nextCost >= astarCost[next]) continue;
       astarStamp[next] = stamp;
       astarCost[next] = nextCost;
@@ -1137,7 +1163,7 @@ export function findPath(layout, from, to) {
   let at = start;
   for (let i = 0; i < corners.length; ) {
     let far = corners.length - 1;
-    while (far > i && !hasClearLine(layout, at, corners[far])) far--;
+    while (far > i && !hasClearLine(layout, at, corners[far], others)) far--;
     at = corners[far];
     path.push(at);
     i = far + 1;

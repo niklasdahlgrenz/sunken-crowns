@@ -9,6 +9,8 @@ const DEFAULT_YAW = Math.PI / 4;
 const QUARTER_TURN = Math.PI / 2;
 const DISTANCE = 22;
 const HUD_INSETS = { top: 80, bottom: 62, side: 24 }; // CSS pixels taken by the turn strip and the command dock
+const PHONE_INSETS = { top: 160, bottom: 230, side: 12 }; // the same on a phone held upright, where the panels stand in towers
+const PHONE_WIDTH = 560; // as in styles/battle.css
 const UNIT_HEIGHT = 1.3; // sprite plus HP bar
 const CHEST_HEIGHT = 0.6;
 
@@ -57,6 +59,7 @@ export class CameraRig {
     this.zoom = 1;
     this.width = 1;
     this.height = 1;
+    this.insets = HUD_INSETS;
     this.fitZoom = 1;
     this.sides = [0, 1, 2, 3].map(() => ({ x: 0, y: 0, width: 13, height: 9 })); // see frame()
     this.limits = { x: 0, z: 0 };
@@ -80,6 +83,7 @@ export class CameraRig {
   resize(width, height) {
     this.width = width;
     this.height = height;
+    this.insets = width <= PHONE_WIDTH && height > width ? PHONE_INSETS : HUD_INSETS;
     this.fit();
   }
 
@@ -123,8 +127,8 @@ export class CameraRig {
   getFreeSpace(zoom) {
     const unitsPerPixel = VIEW_HEIGHT / (this.height * zoom);
     return {
-      width: (this.width - HUD_INSETS.side * 2) * unitsPerPixel,
-      height: (this.height - HUD_INSETS.top - HUD_INSETS.bottom) * unitsPerPixel,
+      width: (this.width - this.insets.side * 2) * unitsPerPixel,
+      height: (this.height - this.insets.top - this.insets.bottom) * unitsPerPixel,
     };
   }
 
@@ -201,10 +205,24 @@ export class CameraRig {
     const step = (PAN_SPEED * dt) / Math.max(1, this.magnify.value);
     const cos = Math.cos(this.yaw);
     const sin = Math.sin(this.yaw);
-    const { x, z } = this.limits;
+    this.slideTo(
+      this.targetFocus.x + (right * cos + back * sin) * step,
+      this.targetFocus.z + (back * cos - right * sin) * step
+    );
+  }
+
+  /** Keeps the ground under a finger that moved by so many CSS pixels. */
+  drag(right, down) {
+    const unitsPerPixel = VIEW_HEIGHT / (this.height * this.zoom);
+    const way = this.toGround(-right * unitsPerPixel, down * unitsPerPixel, this.yaw);
+    this.slideTo(this.focus.x + way.x, this.focus.z + way.z);
+    this.focus.copy(this.targetFocus);
+  }
+
+  slideTo(x, z) {
+    const { limits } = this;
     this.subject = null;
-    this.targetFocus.x = clamp(this.targetFocus.x + (right * cos + back * sin) * step, -x, x);
-    this.targetFocus.z = clamp(this.targetFocus.z + (back * cos - right * sin) * step, -z, z);
+    this.targetFocus.set(clamp(x, -limits.x, limits.x), 0, clamp(z, -limits.z, limits.z));
   }
 
   rotate(quarterTurns) {
@@ -290,7 +308,7 @@ export class CameraRig {
     const shake = this.trauma * this.trauma;
     const halfHeight = VIEW_HEIGHT / 2;
     const halfWidth = halfHeight * (this.width / this.height);
-    const insetShift = ((HUD_INSETS.top - HUD_INSETS.bottom) / 2) * (VIEW_HEIGHT / (this.height * this.zoom));
+    const insetShift = ((this.insets.top - this.insets.bottom) / 2) * (VIEW_HEIGHT / (this.height * this.zoom));
     const shiftX = wobble(this.clock, 0) * shake * SHAKE.offset;
     const shiftY = wobble(this.clock, 5) * shake * SHAKE.offset + insetShift;
     camera.rotateZ(wobble(this.clock, 9) * shake * SHAKE.roll);

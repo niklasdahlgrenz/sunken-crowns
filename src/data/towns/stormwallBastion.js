@@ -1,6 +1,8 @@
 // Stormwall Bastion: a wind-turbine fortress on the eastern edge, snug and proud while the storm stays outside. The
 // fields are explained in ../townScenes.js.
 
+import { HOME_AT_NIGHT } from '../routines.js';
+
 // Half the width of a turned stone baluster, from its head (0) down to its foot (1): on the stairs, and the stout ones
 // in front, whose feet stand below the picture.
 const SLENDER = [
@@ -661,8 +663,11 @@ export const STORMWALL_BASTION = {
       [50.8, 35, 0.6, 5.2], [50, 53.6, 1.8, 5], [49.9, 5.2, 0.7, 3.6],
     ].map(([x, y, w, h]) => ({ x, y, w, h, base: 56 })),
     // Lamps on walls and posts.
-    ...[[12.7, 59.6], [24.7, 60.6], [30.5, 61.2]].map(([x, y]) => ({ x, y, base: 73.5, kind: 'lantern', pool: 4 })),
-    ...[[82, 61], [90.4, 60.6]].map(([x, y]) => ({ x, y, base: 72.3, kind: 'lantern', pool: 4 })),
+    { x: 12.7, y: 59.6, base: 73.5, kind: 'lantern', pool: 4, glass: [12.6, 60, 1, 1.7] },
+    { x: 24.7, y: 60.6, base: 73.5, kind: 'lantern', pool: 4, glass: [24.7, 61, 0.8, 1.4] },
+    { x: 30.5, y: 61.2, base: 73.5, kind: 'lantern', pool: 4, glass: [30.5, 61.7, 0.7, 1.3] },
+    { x: 82, y: 61, base: 72.3, kind: 'lantern', pool: 4, glass: [81.92, 61.2, 0.8, 1.6] },
+    { x: 90.4, y: 60.6, base: 72.3, kind: 'lantern', pool: 4, glass: [90.35, 60.8, 0.85, 1.7] },
     ...[[35.2, 47], [65, 47]].map(([x, y]) => ({ x, y, w: 1.2, h: 2.8, base: 74.6, kind: 'lantern', pool: 5 })),
   ],
   chimneys: [
@@ -695,32 +700,82 @@ export const STORMWALL_BASTION = {
     workers: [
       {
         id: 'sb_osric', name: 'Forgemaster Osric', spriteKey: 'osric', x: 21, y: 71.2, facing: 'left', job: 'hammer', anvil: [19.2, 72.9],
+        hours: { night: { job: 'rest', lines: ['Even thunder has to breathe in between.', 'The coals keep until morning. So do I.'] } },
         lines: ['Hear that? The steel sings back.', 'Thunder keeps the beat. I only follow.'],
       },
       {
         id: 'sb_holt', name: 'Wallguard Holt', spriteKey: 'holt', x: 61.8, y: 73.6, facing: 'left', job: 'guard',
         call: 'Welcome in out of the wind!',
         lines: ['Quiet watch. Loud sky.', 'Four hours more, then soup at the inn.'],
+        hours: { night: { x: 78.4, y: 76.4, facing: 'right', job: 'rest', call: undefined, lines: ['Four hours, I said. And here is the soup.', 'Tallow has the post until I am done. He points his pole at everything.'] } },
       },
       {
         id: 'sb_marta', name: 'Innkeeper Marta', spriteKey: 'marta', x: 82.4, y: 75, facing: 'left', job: 'wave',
         call: 'In with you, dears, before the rain comes!',
         lines: ['The soup is hot and the shutters are tight.', 'One bed left, right under the roof. Best rain in town!'],
+        hours: {
+          evening: { lines: ['Bo! Liv! Wash your hands! Both sides!', 'The soup is hot and the shutters are tight.', 'I can see you behind that lamp, Bo.'] },
+          night: { job: 'rest', call: 'Shh… come in, dear, come in.', lines: ['They are asleep, both of them. It took three stories.', 'One more bowl, Holt? The pot is looking at you.'] },
+        },
       },
       {
         id: 'sb_ansgar', name: 'Brother Ansgar', spriteKey: 'ansgar', x: 57, y: 79.6, facing: 'left', job: 'sweep',
+        hours: HOME_AT_NIGHT,
         lines: ['I sweep them left, the wind sweeps them right.', 'Every leaf in the east comes to visit me.'],
       },
       {
         id: 'sb_tam', name: 'Tam', spriteKey: 'tam', job: 'rest', pause: 5, route: [[76.4, 74.6], [28, 75.4]],
+        hours: {
+          evening: { x: 36.4, y: 81.6, facing: 'right', route: undefined, load: undefined, lines: ['The bread is out. So are my legs.', 'Osric dipped his in the coal bucket again. He did not notice.'] },
+          night: null,
+        },
         load: { shape: [[76.7, 70.5], [77.4, 70.2], [78.1, 70.3], [78.1, 72.5], [77.4, 72.6], [76.85, 72.3]] },
         lines: ['Bread for the forge. They forget to eat, you know.', 'Hold on to your hat out here!'],
+      },
+      {
+        id: 'sb_tallow', name: 'Tallow', spriteKey: 'wick', job: 'rest', pause: 6, pace: 4.6,
+        hours: {
+          morning: null,
+          day: null,
+          evening: { // the round, see town/lampRound.js
+            pace: 6.4, pause: 3,
+            route: [
+              [88.9, 73.9, { lights: [[90.4, 60.6]] }],
+              [78.8, 74.3, { lights: [[82, 61]] }],
+              [66, 75.6, { lights: [[65, 47]] }],
+              [37, 75.6, { lights: [[35.2, 47]] }],
+              [32.7, 74.6, { lights: [[30.5, 61.2]] }],
+              [29, 74.6, { lights: [[24.7, 60.6]] }],
+              [13.5, 72, { lights: [[12.7, 59.6]] }],
+            ],
+            lines: ['You do not fight the wind. You wait until it breathes in.', 'My twin lights Port Solis. He got the quiet wind.'],
+          },
+        },
+        route: [[66, 75.6], [37, 75.6]],
+        lines: ['Seven lamps. The wind has tried every one of them.', 'My brother Wick writes that he has forty. Show-off.'],
       },
     ],
     children: {
       spriteKeys: ['child_girl', 'child_boy'], names: ['Bo', 'Liv'],
       route: [[38, 87], [46, 84.6], [60, 86], [68, 90.5], [58, 94], [42, 92]],
       shouts: ['I’m a windmill! Whoosh!', 'The wind is pushing me!', 'Count! Flash… one, two, three!', 'Look, Haribon!'],
+      hours: {
+        evening: { // Marta calls them in
+          route: [[70, 79.6], [64, 81.4], [60, 84.4], [51, 82.4], [58, 81.6], [66, 79.4]],
+          shouts: ['Two more flashes!', 'My hands ARE clean!', 'The wind is pushing me!', 'She can’t see us behind the lamp!'],
+        },
+        night: null,
+      },
+    },
+    ways: {
+      inn: [[86.4, 73.6], [86.6, 72.2]],
+      foundry: [[20.5, 71.2], [20.5, 69.4]],
+      arch: [[50, 67], [50, 65]],
+      turret: [[72.6, 72.7], [72.9, 71.2]],
+      square: [[48.5, 94.5], [48.5, 125]],
+    },
+    regulars: {
+      spot_signe_rampart: { hours: { night: { greeting: 'Halt! Who walks so softly at this hour? …Ah. Of course.' } } },
     },
     flocks: [
       { x: 27, y: 87, count: 5, spread: 3 },

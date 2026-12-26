@@ -31,18 +31,32 @@ import { CHAPTERS } from './data/chapters.js';
 import { BOND_PAIR_LIST, getBondProgress } from './data/bonds.js';
 import { VETERAN_LEVELS, VETERAN_REWARD_MULT, getCityContracts, getContract } from './data/contracts.js';
 import { CUTSCENE_ORDER, STORY_CUTSCENES } from './data/cutscenes.js';
-import { CityWalkEngine } from './cityWalkEngine.js';
+import { CityWalkEngine, getMemory } from './cityWalkEngine.js';
+import { findWay, getCityAreas, getPaths } from './data/areas.js';
 import { CITY_LAYOUTS, nearestDoorstep } from './data/cityLayouts.js';
+import { getCityScenes, getCitySpots, getWaitingOpponents, getWalkScene } from './data/cityScenes.js';
+import { HOURS, HOUR_LOOKS, getHourLook, getNextHour } from './data/townHours.js';
+import { getHoursBetween, getHoursOf } from './town/hourLight.js';
 import { getShopInterior } from './data/interiors.js';
 import { TOWNSFOLK } from './data/townsfolk.js';
-import { TOWN_SCENES } from './data/townScenes.js';
+import { loadTownScene } from './data/townScenes.js';
+import { getPlaceOfSounds } from './data/surroundings.js';
+import { SkyMap, flyShip } from './world/skyMap.js';
+import { prefersReducedMotion } from './settings.js';
 import { sfx } from './sfx.js';
+import { surroundings } from './surroundings.js';
 import { music } from './music.js';
+import { StoryUI } from './storyUI.js';
+import { getCityOf, getFinishedStories, getObjective, getOpenStories, getStepScene, getStoriesBehind, getStoriesIn, getStoriesOnStreet, getStoryAhead, getWait } from './storyProgress.js';
 import { voice } from './voice.js';
+import { buildMapCardHTML, buildMapFireHTML } from './voyageSign.js';
 
 const MAX_UPGRADE_LEVEL = 3;
 const GEAR_SLOTS = ['weapon', 'armor', 'accessory'];
 const MAX_VISIBLE_NOTICES = 3;
+const FLIGHT = 2.6; // seconds from one island to another
+const FLIGHT_HOUR = 1.1; // and for every further hour that passes on the way
+const SCROLL_KEYS = { ArrowDown: 0.2, ArrowUp: -0.2, PageDown: 0.85, PageUp: -0.85 }; // how far a list moves, in its own height
 
 // Sky-lanes drawn between the islands of the world map.
 const SKY_LANES = [
@@ -70,6 +84,11 @@ const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one :
 const buildStars = (count, max) => '★'.repeat(count) + '☆'.repeat(Math.max(0, max - count));
 const getChallenger = (id) => TRIAD_CHALLENGERS.find((c) => c.id === id);
 const getCity = (id) => WORLD_CITIES.find((c) => c.id === id);
+
+const wait = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
+
+/** An hour of the day, wherever there is no town with a name of its own for it. */
+const buildHourLabel = (hour) => `${HOUR_LOOKS[hour].icon} ${HOUR_LOOKS[hour].name}`;
 
 /** Entries with the same key together, in order of appearance: [{ entry, count }]. */
 function groupBy(list, getKey) {
@@ -132,11 +151,14 @@ function buildEventNote(camp, subject) {
   return cityId === camp.world.currentCityId && isAbout === subject ? `<p class="event-note">✦ ${esc(desc)}</p>` : '';
 }
 
+/** Where a city's own painting hangs on its plan, in percent: across from its areas. */
+const getCityOnPlan = (areas) => ({ x: 50, y: areas.every(({ plan }) => plan.y > 50) ? 26 : 72 });
+
 const isVisibleSpot = (spot, camp) => !spot.isHiddenUntil || spot.isHiddenUntil(camp);
 
 /** Battles, duels and secrets of a city as { done, total }. What the player cannot know about yet is not counted. */
 function getCityProgress(camp, cityId) {
-  const spots = getCity(cityId).spots.filter((spot) => isVisibleSpot(spot, camp));
+  const spots = getCitySpots(cityId).filter((spot) => isVisibleSpot(spot, camp));
   const chapters = spots.filter((spot) => spot.kind === 'battle').map((spot) => spot.chapterId);
   const contracts = getCityContracts(cityId);
   const duels = spots.filter((spot) => spot.challengerId).map((spot) => spot.challengerId);
@@ -182,7 +204,10 @@ function swapHTML(host, html) {
 // BUTTONS: what a click does, by the button's id or by its data attribute (whose value is passed on)
 // =========================================================================
 const CLICKS = {
-  'btn-city-quest-chip': (ui) => ui.openModal('quests', { tab: 'quests' }),
+  'btn-city-quest-chip': (ui) => {
+    ui.openModal('quests', { tab: 'quests' });
+    ui.showTaleInLog();
+  },
   'btn-open-quests': (ui) => ui.openModal('quests', { tab: 'quests' }),
   'btn-open-feats': (ui) => ui.openModal('quests', { tab: 'feats' }),
   'btn-open-chronicle': (ui) => ui.openModal('chronicle'),
@@ -191,19 +216,23 @@ const CLICKS = {
   'btn-modal-rest-city': (ui) => ui.restAtCurrentCity(),
   'btn-inn-rest': (ui) => ui.restAtCurrentCity(),
   'btn-enter-arena': (ui) => ui.enterSkyArena(),
+  voyage: (ui, where) => ui.visitVoyage(where),
   'btn-start-ngplus': (ui) => ui.startNewGamePlus(),
   'btn-open-cup': (ui) => ui.openModal('tournament', { tournamentId: ui.game.campaign.getTournamentRun().tournament.id }),
   'btn-goto-map': (ui) => ui.openMap(),
   'btn-exit-interior': (ui) => ui.exitInterior({ withTransition: true }),
+  'btn-city-plan': (ui) => ui.openModal('plan'),
   'btn-event-map': (ui) => ui.openMap(ui.game.campaign.getActiveWorldEvent().cityId),
   'btn-enter-current-city': (ui) => ui.enterCity(),
   'btn-close-world-modal': (ui) => ui.closeModal(),
   'btn-secret-ok': (ui) => ui.closeModal(),
   'btn-pack-ok': (ui) => ui.closeModal(),
   closeModal: (ui) => ui.closeModal(),
+  restUntil: (ui, hour) => ui.restAtCurrentCity(hour),
   watchScene: (ui, sceneId) => ui.watchScene(sceneId),
   watchBond: (ui, spec) => ui.watchBondFromChronicle(spec),
   watchEnding: (ui) => ui.watchEndingFromChronicle(),
+  walkTo: (ui, sceneId) => ui.strollTo(sceneId),
   mapCity: (ui, cityId) => ui.selectIsland(cityId),
   travelTo: (ui, cityId) => ui.travelTo(cityId),
   showIsland: (ui, cityId) => ui.openMap(cityId),
@@ -245,7 +274,7 @@ export class WorldExplorerUI {
     this.ui = ui;
     this.game = ui.game;
 
-    this.mode = 'city'; // 'city' | 'map' | 'triad_match' | 'party' | 'items' | 'deck'
+    this.mode = 'city'; // 'city' | 'map' | 'triad_match' | 'party' | 'items' | 'deck' | 'voyage'
     this.activeInteriorId = null; // shopId while walking inside a painted shop/inn interior
     this.selectedMapCityId = 'banaue_aerie';
     this.modal = null; // { kind, data, parent }; buildModalHTML() lists the kinds
@@ -257,10 +286,24 @@ export class WorldExplorerUI {
     this.focusBeforeModal = '';
     this.waitingNotices = [];
     this.returnFromHotkey = null;
+    this.skyMap = new SkyMap();
+    this.flight = null; // { land } while the airship crosses the map; land() ends it early
+    this.stories = new StoryUI(this);
     window.addEventListener('keydown', (e) => this.handleKey(e));
+    surroundings.follow(() => this.getWhereabouts());
+  }
+
+  /** Where the company can be heard, for src/surroundings.js: { place, hour, indoors }, or null outside of the towns. */
+  getWhereabouts() {
+    if (this.game.screen !== 'camp' || this.mode === 'voyage' || this.ui.cutscene?.isFullscreenActive) return null;
+    const { currentCityId, hour } = this.game.campaign.world;
+    if (this.mode === 'map') return { place: 'sky', hour, indoors: false };
+    const place = getPlaceOfSounds(this.game.campaign.getCurrentScene().id, currentCityId);
+    return { place, hour, indoors: this.mode === 'triad_match' || Boolean(this.activeInteriorId) };
   }
 
   destroyWalkEngine() {
+    this.stories.breakOff();
     this.walkEpoch += 1;
     this.walkEngine?.destroy();
     this.walkEngine = null;
@@ -286,17 +329,18 @@ export class WorldExplorerUI {
     this.mode = initialMode;
     this.activeInteriorId = null;
     this.modal = null;
+    this.ui.triad.targetTable = null; // it may belong to another save
     this.selectedMapCityId = this.game.campaign.world.currentCityId;
     this.render();
   }
 
   getActiveSceneCity(camp = this.game.campaign) {
-    const city = camp.getCurrentCity();
-    if (this.mode !== 'city' || !this.activeInteriorId) return city;
+    const scene = getWalkScene(camp.getCurrentScene().id);
+    if (this.mode !== 'city' || !this.activeInteriorId) return scene;
     const interior = getShopInterior(this.activeInteriorId);
-    if (interior && interior.cityId === city.id) return interior;
+    if (interior && interior.cityId === camp.world.currentCityId) return interior;
     this.activeInteriorId = null;
-    return city;
+    return scene;
   }
 
   // =========================================================================
@@ -306,16 +350,17 @@ export class WorldExplorerUI {
     const camp = this.game.campaign;
     if (this.mode === 'city') {
       const sceneCity = this.getActiveSceneCity(camp);
-      const sceneLife = TOWN_SCENES[sceneCity?.id]?.life;
       this.game.spriteBank?.ensureReady?.([
         ...camp.unlockedHeroes,
         ...(sceneCity?.spots || []).map((s) => s.spriteKey).filter(Boolean),
         ...(sceneCity?.spots || []).map((s) => s.shopId && WORLD_SHOPS[s.shopId]?.spriteKey).filter(Boolean),
         ...TRIAD_CHALLENGERS.filter((c) => c.cityId === sceneCity?.id).map((c) => c.spriteKey).filter(Boolean),
         ...(TOWNSFOLK[sceneCity?.id] || []).map((p) => p.spriteKey).filter(Boolean),
-        ...(sceneLife?.workers || []).map((w) => w.spriteKey).filter(Boolean),
-        ...(sceneLife?.children?.spriteKeys || []),
+        ...getOpenStories(camp)
+          .filter(({ story, step }) => getStepScene(story, step) === sceneCity?.id)
+          .flatMap(({ step }) => (step.scene ?? []).map((beat) => beat.spriteKey).filter(Boolean)),
       ]);
+      this.readyWorkers(sceneCity.id).catch(() => {}); // startWalking() says so if the scene cannot be loaded
     } else {
       this.game.spriteBank?.ensureReady?.(camp.unlockedHeroes);
     }
@@ -332,6 +377,8 @@ export class WorldExplorerUI {
       } else if (this.mode === 'deck') {
         this.ui.triad.view = 'hall';
         this.ui.triad.render(this.ui.elCampBody);
+      } else if (this.mode === 'voyage') {
+        this.ui.voyage.render(this.ui.elCampBody);
       } else {
         this.ui.elCampBody.innerHTML = '<div id="world-triad-host"></div>';
       }
@@ -339,22 +386,37 @@ export class WorldExplorerUI {
     if (this.mode !== 'triad_match') this.notify(camp.popNotifications());
   }
 
+  /** The pictures of those who work and play in a town, as soon as it is known who they are. */
+  async readyWorkers(sceneId) {
+    const { workers = [], children } = (await loadTownScene(sceneId))?.life ?? {};
+    this.game.spriteBank?.ensureReady?.([...workers.map(({ spriteKey }) => spriteKey).filter(Boolean), ...(children?.spriteKeys ?? [])]);
+  }
+
   /** Music, the readouts of the slim top bar, badge counts and active tabs. */
   renderShell(camp) {
     const city = camp.getCurrentCity();
     const { gold, world } = camp;
     const { current: rank } = getReputationRank(world.reputation);
-    if (this.mode !== 'triad_match') music.play(this.mode === 'map' ? 'map' : `city:${city.id}`, { preserveJukebox: true });
+    music.setHour(world.hour);
+    surroundings.look();
+    if (this.shownMode !== this.mode) this.ui.elCampBody.scrollTop = 0; // another page is read from its top
+    this.shownMode = this.mode;
+    if (this.mode !== 'triad_match' && this.mode !== 'voyage') {
+      const { music: ownTrack } = this.getActiveSceneCity(camp) ?? {};
+      music.play(this.mode === 'map' ? 'map' : ownTrack ?? `city:${city.id}`, { preserveJukebox: true });
+    }
     this.ui.elCamp.classList.toggle('mode-city', this.mode === 'city');
     this.ui.elCamp.classList.toggle('mode-map', this.mode === 'map');
+    this.ui.elCamp.classList.toggle('mode-voyage', this.mode === 'voyage');
     this.ui.elCampGold.textContent = `${gold} G`;
-    if (this.ui.elCampCityName) this.ui.elCampCityName.textContent = city.name;
+    if (this.ui.elCampCityName) this.ui.elCampCityName.textContent = camp.getCurrentScene().name;
     this.ui.elCampProgress.textContent = `💎 ${world.shards} · 🃏 ${camp.getUniqueTriadCardCount()}/${TRIAD_CARD_ORDER.length}`;
     this.ui.elCampProgress.title = `${city.name} · ${rank.title} (${world.reputation} Rep) · ${plural(world.shards, 'Shard')}`;
     const questBadge = document.getElementById('badge-quests');
     if (questBadge) {
-      questBadge.textContent = String(world.activeQuests.length);
-      questBadge.hidden = world.activeQuests.length === 0;
+      const count = world.activeQuests.length + getOpenStories(camp).filter(({ isBegun }) => isBegun).length;
+      questBadge.textContent = String(count);
+      questBadge.hidden = count === 0;
     }
     const featsBtn = document.getElementById('btn-open-feats');
     if (featsBtn) featsBtn.title = `Feats (${world.achievements.length}/${ACHIEVEMENTS.length}) · ${rank.title} (${world.reputation} Rep)`;
@@ -379,6 +441,7 @@ export class WorldExplorerUI {
     this.shownWorld = camp.world;
     if (this.mode === 'map') {
       swapHTML(this.getPart('map'), this.buildMapHTML(camp));
+      if (!this.flight) this.lightMap(camp.world.hour).then(() => this.prepareNextHour());
     } else {
       swapHTML(this.getPart('city'), sceneCity.isInterior ? this.buildInteriorHeaderHTML(sceneCity, city) : this.buildCityHeaderHTML(camp, city));
       if (this.walkEngine) this.walkEngine.refresh();
@@ -407,44 +470,49 @@ export class WorldExplorerUI {
 
   startWalking(city) {
     const canvas = this.frame.querySelector('#city-walk-canvas');
-    if (!this.canLiveIn(city)) {
-      this.createWalkEngine(CityWalkEngine, canvas, city);
-      return;
-    }
     if (canvas.dataset.city) return; // its engine is on the way
     const epoch = ++this.walkEpoch;
     canvas.dataset.city = city.id;
-    canvas.style.backgroundImage = `url("${CITY_LAYOUTS[city.id].image}")`; // until then
-    import('./town/townEngine.js').then(({ TownEngine }) => {
+    // Until then: the painting, or the dark of the evening it does not know.
+    const isPaintedHour = this.game.campaign.world.hour === getHoursOf(city.id).painted;
+    if (isPaintedHour) canvas.style.backgroundImage = `url("${CITY_LAYOUTS[city.id].image}")`;
+    else canvas.style.backgroundColor = `rgb(${CITY_LAYOUTS[city.id].shade})`;
+    const arriving = Promise.all([loadTownScene(city.id), this.canLive() ? import('./town/townEngine.js') : {}]).catch((err) => {
+      console.warn('Living town could not be loaded, the stage stays flat:', err);
+      return [null, {}];
+    });
+    arriving.then(([scene, { TownEngine }]) => {
       if (epoch !== this.walkEpoch || !canvas.isConnected) return; // left or restarted before it arrived
-      const fallback = (err) => {
+      const start = (Engine, stage, extra) => {
+        this.createWalkEngine(Engine, stage, city, extra);
+        if (this.modal || this.ui.openDialogCount > 0 || this.ui.cutscene?.isFullscreenActive) this.walkEngine.pause({ render: false });
+      };
+      if (!scene || !TownEngine) {
+        start(CityWalkEngine, canvas);
+        return;
+      }
+      const onFallback = (err) => {
         if (epoch !== this.walkEpoch || !canvas.isConnected) return;
         console.warn('Living town renderer unavailable, falling back to 2D stage:', err);
         this.hasWebGL2 = false;
+        this.stories.breakOff();
         this.walkEngine?.destroy();
         this.walkEngine = null;
         const fresh = canvas.cloneNode(false);
         delete fresh.dataset.city;
         canvas.replaceWith(fresh);
-        this.createWalkEngine(CityWalkEngine, fresh, city);
-        if (this.modal || this.ui.openDialogCount > 0 || this.ui.cutscene?.isFullscreenActive) {
-          this.walkEngine.pause({ render: false });
-        }
+        start(CityWalkEngine, fresh);
       };
       try {
-        this.createWalkEngine(TownEngine, canvas, city, { onFallback: fallback });
-        if (this.modal || this.ui.openDialogCount > 0 || this.ui.cutscene?.isFullscreenActive) {
-          this.walkEngine.pause({ render: false });
-        }
+        start(TownEngine, canvas, { onFallback });
       } catch (err) {
-        fallback(err);
+        onFallback(err);
       }
     });
   }
 
-  /** Uses the living 3D town engine automatically for cities with a scene in TOWN_SCENES when WebGL 2 is available. */
-  canLiveIn(city) {
-    if (!Object.hasOwn(TOWN_SCENES, city.id)) return false;
+  /** Whether this browser can draw a living town. Without WebGL 2 it stays flat. */
+  canLive() {
     if (this.hasWebGL2 === undefined) {
       const context = document.createElement('canvas').getContext('webgl2');
       this.hasWebGL2 = !!context;
@@ -465,6 +533,8 @@ export class WorldExplorerUI {
         if (this.game.campaign.meetTownsfolk(person.id)) this.render();
       },
       onOpenMap: () => this.openMap(),
+      onStory: (mark, target, goOn) => this.stories.start(mark, target, goOn),
+      onArrival: (engine) => this.stories.resume(engine),
       ...extra,
     });
   }
@@ -489,34 +559,55 @@ export class WorldExplorerUI {
     `;
   }
 
+  /** A story that Tala is in the middle of and that goes on in this city: here it comes before every quest. */
+  findTaleHere(camp, cityId) {
+    const isHere = ({ story, step, isBegun }) => isBegun && getCityOf(getStepScene(story, step) ?? story.cityId) === cityId;
+    const [tale] = getOpenStories(camp)
+      .filter((progress) => isHere(progress) && !(getWait(progress, camp)?.journeys > 0))
+      .sort((a, b) => Boolean(getWait(a, camp)) - Boolean(getWait(b, camp)));
+    return tale;
+  }
+
+  /** The story the chip at the top speaks of: one that goes on here, or else the one that a journey would carry on. */
+  findTale(camp) {
+    return this.findTaleHere(camp, camp.world.currentCityId) ?? getStoryAhead(camp);
+  }
+
   buildCityHeaderHTML(camp, city) {
     const evt = camp.getActiveWorldEvent();
     const { done, total } = getCityProgress(camp, city.id).secrets;
     const secrets = done === total ? 'All Secrets' : plural(total - done, 'Secret');
     const news = esc(`${evt.title}: ${evt.desc}`);
     const mainQuest = camp.world.activeQuests.map((id) => QUESTS[id]).find((q) => q?.kind === 'main');
-    const goalText = mainQuest
-      ? `${mainQuest.title}: ${mainQuest.objectiveText}`
-      : `Explore all ${WORLD_CITIES.length} islands & conquer the Mythic Trial`;
+    const tale = this.findTale(camp);
+    const goalText = tale
+      ? getObjective(tale, camp)
+      : mainQuest
+        ? `${mainQuest.title}: ${mainQuest.objectiveText}`
+        : `Explore all ${WORLD_CITIES.length} islands & conquer the Mythic Trial`;
     const run = camp.getTournamentRun();
     const rest = camp.getRestInfo(city.id);
     const restPrice = rest.cost > 0 ? `${rest.cost} G` : 'Free';
+    const sceneId = camp.getCurrentScene().id; // an area may have a name of its own for an hour
+    const hour = getHourLook(sceneId, camp.world.hour);
+    const later = esc(getHourLook(sceneId, getNextHour(camp.world.hour)).name);
     const restBtn = rest.needed
       ? `<button class="hud-pill-btn rest-pill needs-rest" id="btn-rest-city" ${rest.canAfford ? '' : 'disabled'}
-           title="Restore full HP & MP for your entire company at ${esc(rest.name)}">
+           title="Restore full HP & MP for your entire company at ${esc(rest.name)}. Then it is ${later}">
            ⛺ Rest · ${restPrice}
          </button>`
-      : `<button class="hud-pill-btn rest-pill" id="btn-rest-city" disabled
-           title="${esc(rest.name)} — Company is at full HP & MP">
-           ⛺ Rested
+      : `<button class="hud-pill-btn rest-pill" id="btn-rest-city"
+           title="Your company is at full HP & MP. Sit down at ${esc(rest.name)} until it is ${later}">
+           ⛺ Wait
          </button>`;
     return `
       <div class="city-header-left">
         <button class="city-quest-chip" id="btn-city-quest-chip" title="${esc(goalText)} — click to open Quest Log">
-          <span class="wh-kicker">${mainQuest ? 'QUEST' : 'ROAM'}</span>
+          <span class="wh-kicker">${tale ? 'STORY' : mainQuest ? 'QUEST' : 'ROAM'}</span>
           <span class="wh-goal">${esc(goalText)}</span>
         </button>
         <span class="city-sub-meta" title="Triad Regional Rules: ${esc(city.regionRules)}">🃏 ${esc(city.regionRules)} · ✦ ${secrets}</span>
+        <span class="city-hour" title="Time passes when you travel, win a battle or rest">${hour.icon} ${esc(hour.name)}</span>
       </div>
       <div class="city-header-right">
         ${
@@ -532,8 +623,86 @@ export class WorldExplorerUI {
             : `<button class="event-pill" id="btn-event-map" title="${news}">✦ ${esc(evt.title)} ▸</button>`
         }
         ${restBtn}
+        ${
+          getCityAreas(city.id).length > 0
+            ? '<button class="hud-pill-btn" id="btn-city-plan" title="See the parts of this city">🧭 Around town</button>'
+            : ''
+        }
         <button class="hud-pill-btn" id="btn-goto-map" title="Open Sky World Map (M)">🗺 Map</button>
       </div>
+    `;
+  }
+
+  // =========================================================================
+  // AREAS OF A CITY
+  // =========================================================================
+  /** Tala comes in where the path from the last painting ends. */
+  enterScene(sceneId) {
+    const camp = this.game.campaign;
+    const path = getPaths(camp.getCurrentScene().id).find(({ to }) => to === sceneId);
+    if (!camp.walkToScene(sceneId)) return;
+    if (path) this.placeTala(sceneId, path.arriveAt);
+    this.activeInteriorId = null;
+    this.modal = null;
+    this.render();
+  }
+
+  /** Where Tala stands when a painting opens the next time: on the ground closest to a spot, looking into the picture. */
+  placeTala(sceneId, { x, y }) {
+    const { places } = getMemory(this.game.campaign);
+    const doorstep = nearestDoorstep(CITY_LAYOUTS[sceneId], x, y);
+    const companions = this.walkEngine?.companions.map(({ id }) => id); // the same two come along
+    places[sceneId] = { ...places[sceneId], ...(companions && { companions }), ...doorstep, facing: doorstep.x < 50 ? 'right' : 'left' };
+  }
+
+  /** From the city plan: straight to a part of the city she has been to. */
+  strollTo(sceneId) {
+    sfx.select();
+    this.ui.cutscene.playScreenTransition(getWalkScene(sceneId).name, () => this.enterScene(sceneId));
+  }
+
+  /** The city as a handful of framed pictures, with the ways between them. */
+  buildPlanHTML() {
+    const camp = this.game.campaign;
+    const city = camp.getCurrentCity();
+    const scenes = getCityScenes(city.id);
+    const cityOnPlan = getCityOnPlan(getCityAreas(city.id));
+    const placeOf = (sceneId) => scenes.find(({ id }) => id === sceneId).plan ?? cityOnPlan;
+    const ways = scenes.flatMap(({ id }) => getPaths(id).filter(({ to }) => id < to).map(({ to, when }) => {
+      const [a, b] = [placeOf(id), placeOf(to)];
+      return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" ${!when || when(camp) ? 'class="open"' : ''} />`;
+    }));
+    return `
+      <div class="modal-kicker">🧭 Around town</div>
+      <h2 class="npc-dialog-name" id="world-modal-title">${esc(city.name)}</h2>
+      <div class="city-plan">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${ways.join('')}</svg>
+        ${scenes.map((scene) => this.buildPlanCardHTML(camp, scene, placeOf(scene.id))).join('')}
+      </div>
+    `;
+  }
+
+  buildPlanCardHTML(camp, scene, { x, y }) {
+    const { currentCityId, visitedAreas, discoveredSecrets } = camp.world;
+    const isHere = scene.id === camp.getCurrentScene().id;
+    const isKnown = scene.id === currentCityId || visitedAreas.includes(scene.id);
+    const secrets = camp.getSceneSecrets(scene.id);
+    const found = secrets.filter(({ id }) => discoveredSecrets.includes(id)).length;
+    const summary = isKnown ? (scene.summary ?? scene.subtitle) : 'You have not been there yet. Follow the path on foot.';
+    const mark = isHere ? 'You are here' : isKnown && secrets.length > 0 ? `✦ ${found} / ${secrets.length} secrets` : '';
+    const [tale] = getStoriesOnStreet(scene.id, camp);
+    const opponents = findWay(currentCityId, scene.id, camp) ? getWaitingOpponents(scene.id, camp) : [];
+    const names = opponents.length > 2 ? `${opponents.length} card opponents` : opponents.map(({ name }) => name).join(' · ');
+    return `
+      <button class="plan-card ${isHere ? 'here' : ''} ${isKnown ? '' : 'unknown'}" style="left:${x}%; top:${y}%"
+        data-walk-to="${scene.id}" ${isHere || !isKnown ? 'disabled' : ''}>
+        <span class="plan-picture" style="background-image:url('${CITY_LAYOUTS[scene.id].image}')"></span>
+        <strong>${esc(scene.name)}</strong>
+        <small>${esc(summary)}</small>
+        ${mark ? `<em>${mark}</em>` : ''}
+        ${names ? `<em class="plan-duel" title="Triad matches you have not won yet">🃏 ${esc(names)}</em>` : ''}
+        ${tale ? `<em class="plan-story">📖 ${esc(tale.story.title)}</em>` : ''}
+      </button>
     `;
   }
 
@@ -569,29 +738,20 @@ export class WorldExplorerUI {
   }
 
   exitInterior({ withTransition = false } = {}) {
+    this.stories.breakOff();
     const interior = this.activeInteriorId ? getShopInterior(this.activeInteriorId) : null;
     if (!interior) return;
     const leave = () => {
-      const outerCity = getCity(interior.cityId);
-      const returnSpot = outerCity?.spots.find((s) => s.id === interior.returnSpotId);
-      if (returnSpot && this.walkEngine?.memory) {
-        const outerLayout = CITY_LAYOUTS[interior.cityId];
-        const doorstep = nearestDoorstep(outerLayout, returnSpot.x, returnSpot.y);
-        const existing = this.walkEngine.memory.places[interior.cityId] || {};
-        this.walkEngine.memory.places[interior.cityId] = {
-          ...existing,
-          x: doorstep.x,
-          y: doorstep.y,
-          facing: 'left',
-        };
-      }
+      const outside = this.game.campaign.getCurrentScene();
+      const returnSpot = outside.spots.find((s) => s.id === interior.returnSpotId);
+      if (returnSpot) this.placeTala(outside.id, returnSpot);
       this.activeInteriorId = null;
       this.modal = null;
       this.render();
     };
     if (withTransition && !this.ui.cutscene.isCurtainMoving) {
       sfx.select();
-      this.ui.cutscene.playScreenTransition(getCity(interior.cityId)?.name || 'Outside', leave);
+      this.ui.cutscene.playScreenTransition(this.game.campaign.getCurrentScene().name, leave);
     } else {
       leave();
     }
@@ -604,9 +764,14 @@ export class WorldExplorerUI {
     this.render();
   }
 
-  restAtCurrentCity() {
+  /** `until`: one of HOURS, for an inn or a fire; left out, a short rest of one hour. A fire costs nothing. */
+  restAtCurrentCity(until = null) {
+    this.stories.breakOff();
     const camp = this.game.campaign;
-    const res = camp.restAtCity(camp.world.currentCityId);
+    const wasTired = camp.needsRest();
+    const fire = this.modal?.kind === 'fire' ? this.modal.data.place : null;
+    const res = camp.restAtCity(camp.world.currentCityId, { until: until ?? getNextHour(camp.world.hour), free: Boolean(fire) });
+    if (fire && res.ok) res.innName = fire.name;
     if (!res.ok) {
       sfx.error();
       this.ui.showToast(res.reason);
@@ -614,10 +779,22 @@ export class WorldExplorerUI {
     }
     sfx.heal();
     const fee = res.cost > 0 ? ` (−${res.cost} G)` : ' (Free)';
-    this.ui.showToast(`⛺ Rested at ${res.innName}${fee} — full HP & MP restored!`);
+    const hour = getHourLook(camp.getCurrentScene().id, camp.world.hour);
+    const place = res.innName.replace(/^(A|The) /, (article) => article.toLowerCase());
+    this.ui.showToast(
+      wasTired
+        ? `⛺ Rested at ${place}${fee} — full HP & MP restored!`
+        : `${hour.icon} A quiet while at ${place}. Now it is ${hour.name}.`
+    );
+    if (until) this.modal = null; // back into the room, to see the light change
     const restLine = voice.pickCompanyReaction(camp.unlockedHeroes, 'rest');
     if (restLine) this.ui.showVoiceBark(restLine, { mood: 'happy' });
     this.render();
+  }
+
+  /** A fire or a bench outdoors, where everybody may rest for free. */
+  restAt(place) {
+    this.openModal('fire', { place });
   }
 
   hasNpcAction(spot, camp = this.game.campaign) {
@@ -641,8 +818,12 @@ export class WorldExplorerUI {
     }
     if (spot.kind === 'battle') {
       this.startBattle(spot.chapterId);
+    } else if (spot.kind === 'path') {
+      this.enterScene(spot.to);
     } else if (spot.kind === 'exit') {
       this.exitInterior();
+    } else if (spot.kind === 'rest') {
+      this.restAt(spot);
     } else if (spot.kind === 'shop') {
       if (spot.questId) this.game.campaign.acceptQuest(spot.questId);
       if (!options.openShopMenu && getShopInterior(spot.shopId)) {
@@ -660,6 +841,8 @@ export class WorldExplorerUI {
       this.openModal('shop', { shopId: spot.opensShopId, tab: 'buy' });
     } else if (spot.kind === 'npc' && spot.opensInnCityId) {
       this.openModal('inn', { cityId: spot.opensInnCityId, spot });
+    } else if (spot.kind === 'npc' && spot.opensVoyage) {
+      this.visitVoyage();
     } else if (spot.kind === 'tournament') {
       this.openModal('tournament', { tournamentId: spot.tournamentId });
     } else if (spot.kind === 'npc' && options.fromConverse && !this.hasNpcAction(spot)) {
@@ -712,6 +895,8 @@ export class WorldExplorerUI {
   // =========================================================================
   buildMapHTML(camp) {
     const evt = camp.getActiveWorldEvent();
+    const airship = (kind) => `
+          <span class="map-airship ${kind}"><img src="./assets/map/sky_airship.png" alt="" draggable="false" data-lit="airship" /></span>`;
     const selected = getCity(this.selectedMapCityId);
     const lanes = SKY_LANES.map(([fromId, toId]) => {
       const { x: x1, y: y1 } = getCity(fromId).mapPos;
@@ -722,7 +907,7 @@ export class WorldExplorerUI {
 
     return `
       <div class="overworld-canvas">
-        <img src="./assets/world_map_sky.jpg" alt="" class="world-map-art-bg" draggable="false" />
+        <img src="./assets/world_map_sky.jpg" alt="" class="world-map-art-bg" draggable="false" data-lit="sky" />
         <div class="map-living-sky" aria-hidden="true">
           <span class="map-sky-cloud cloud-a"></span>
           <span class="map-sky-cloud cloud-b"></span>
@@ -738,8 +923,7 @@ export class WorldExplorerUI {
               <path d="M16,10 Q19,6 22,10 Q25,6 28,10" />
             </g>
           </svg>
-          <img src="./assets/map/sky_airship.png" alt="" class="map-airship ship-main" draggable="false" />
-          <img src="./assets/map/sky_airship.png" alt="" class="map-airship ship-far" draggable="false" />
+          ${airship('ship-main')}${airship('ship-far')}
         </div>
         <svg class="map-routes-svg" width="100%" height="100%" aria-hidden="true">${lanes}</svg>
         <div class="map-compass">N ✦</div>
@@ -749,7 +933,10 @@ export class WorldExplorerUI {
           <span class="ml-key"><i class="ml-dot visited"></i>Visited</span>
           <span class="ml-key"><i class="ml-dot locked"></i>Locked</span>
         </div>
+        <div class="map-hour" title="Time passes when you travel, win a battle or rest">${buildHourLabel(camp.world.hour)}</div>
+        ${airship('ship-flight')}
         ${WORLD_CITIES.map((city) => this.buildIslandHTML(camp, city, city === selected, evt)).join('')}
+        ${buildMapFireHTML(this.ui)}
       </div>
       <aside class="map-detail-panel">
         ${camp.isCityUnlocked(selected.id) ? this.buildIslandDetailHTML(camp, selected) : this.buildLockedIslandHTML(selected)}
@@ -768,7 +955,7 @@ export class WorldExplorerUI {
       (camp.world.activeQuests || []).some((qid) => QUESTS[qid]?.cityId === city.id);
     const hasBattle =
       isOpen &&
-      (city.spots.some(
+      (getCitySpots(city.id).some(
         (s) =>
           s.kind === 'battle' &&
           (!s.isHiddenUntil || s.isHiddenUntil(camp)) &&
@@ -779,18 +966,19 @@ export class WorldExplorerUI {
     const stateClass = !isOpen ? 'locked' : isVisited ? 'unlocked visited' : 'unlocked available';
     const label = isOpen ? esc(city.name) : city.isSecretCity ? '??? (Shrouded Isle)' : esc(city.name);
     const badges = [];
-    if (!isOpen) badges.push('<span class="map-status-tag tag-locked">🔒 LOCKED</span>');
-    else if (!isVisited) badges.push('<span class="map-status-tag tag-open">✦ NEW</span>');
-    if (hasEvent) badges.push('<span class="map-status-tag tag-event">✦ EVENT</span>');
-    if (hasQuest) badges.push('<span class="map-status-tag tag-quest">! QUEST</span>');
-    if (hasBattle) badges.push('<span class="map-status-tag tag-battle">⚔ BATTLE</span>');
+    if (!isOpen) badges.push('<span class="map-status-tag tag-locked">🔒<span class="tag-word"> LOCKED</span></span>');
+    else if (!isVisited) badges.push('<span class="map-status-tag tag-open">✦<span class="tag-word"> NEW</span></span>');
+    if (hasEvent) badges.push('<span class="map-status-tag tag-event">✦<span class="tag-word"> EVENT</span></span>');
+    if (hasQuest) badges.push('<span class="map-status-tag tag-quest">!<span class="tag-word"> QUEST</span></span>');
+    if (hasBattle) badges.push('<span class="map-status-tag tag-battle">⚔<span class="tag-word"> BATTLE</span></span>');
+    if (isOpen && getStoriesIn(city.id, camp).length > 0) badges.push('<span class="map-status-tag tag-story" title="A story goes on here">📖<span class="tag-word"> STORY</span></span>');
     const landmarkSrc = `./assets/map/landmark_${city.id}.png`;
     return `
       <button class="map-island-node ${stateClass} ${isHere ? 'current' : ''} ${isSelected ? 'selected' : ''}"
         style="left:${city.mapPos.x}%; top:${city.mapPos.y}%;" data-map-city="${city.id}" aria-pressed="${isSelected}">
         ${badges.length ? `<span class="map-badge-row">${badges.join('')}</span>` : ''}
         <span class="island-landmark-wrap">
-          <img class="island-landmark-img" src="${landmarkSrc}" alt="" draggable="false" />
+          <img class="island-landmark-img" src="${landmarkSrc}" alt="" draggable="false" data-lit="${city.id}" />
           ${
             isHere
               ? `<span class="map-here-crest" title="Tala’s company is here">
@@ -844,6 +1032,9 @@ export class WorldExplorerUI {
       <div class="md-sub">${esc(city.subtitle)}</div>
       <p class="md-desc">${esc(city.description)}</p>
       ${evt.cityId === city.id ? `<p class="event-note"><b>✦ ${esc(evt.title)}</b>${esc(evt.desc)}</p>` : ''}
+      ${getStoriesIn(city.id, camp)
+        .map((tale) => `<p class="event-note"><b>📖 ${esc(tale.story.title)}</b>${esc(tale.isBegun ? getObjective(tale, camp) : tale.story.hook)}</p>`)
+        .join('')}
       <div class="md-stats">
         <div><span>Regional Rules</span><b>${esc(city.regionRules)}</b></div>
         ${rows.map(buildRow).join('')}
@@ -882,6 +1073,7 @@ export class WorldExplorerUI {
         </div>
       </div>
       ${this.buildArenaCardHTML(camp)}
+      ${buildMapCardHTML(this.ui)}
     `;
   }
 
@@ -947,7 +1139,21 @@ export class WorldExplorerUI {
     this.ui.showToast(`✦ New Game+ Cycle ${camp.world.ngPlusCount} started! Cards, Bonds & Gold preserved.`);
   }
 
+  /** Sits down by Lola Sabel's fire. Her tales are loaded with the first visit. */
+  async visitVoyage(where) {
+    const { mode } = this;
+    try {
+      await this.game.loadVoyage();
+    } catch (err) {
+      console.warn('The Endless Sky could not be loaded:', err);
+      this.ui.showToast('The wind carried the tale away. Check your connection and sit down again.');
+      return;
+    }
+    if (this.game.screen === 'camp' && this.mode === mode) this.ui.voyage.visit(where); // unless the player went elsewhere meanwhile
+  }
+
   openMap(cityId = this.game.campaign.world.currentCityId) {
+    this.stories.breakOff();
     sfx.select();
     this.mode = 'map';
     this.activeInteriorId = null;
@@ -983,12 +1189,33 @@ export class WorldExplorerUI {
     this.render();
   }
 
-  travelTo(cityId) {
+  /** The light of an hour on the map, at once or within some seconds. */
+  async lightMap(hour, seconds = 0) {
+    const map = this.frame.querySelector('.overworld-canvas');
+    if (!map) return;
+    try {
+      await this.skyMap.show(map, hour, seconds);
+    } catch (err) {
+      console.warn('The sky map stays as it was painted:', err);
+      map.dataset.hour = 'day';
+    }
+  }
+
+  /** The next journey will need the light of the next hour. */
+  prepareNextHour() {
+    const map = this.frame.querySelector('.overworld-canvas');
+    if (map?.dataset.hour && !this.flight && !prefersReducedMotion()) this.skyMap.prepare(map, getNextHour(map.dataset.hour));
+  }
+
+  async travelTo(cityId) {
     const camp = this.game.campaign;
-    if (!camp.travelToCity(cityId)) return;
+    const { currentCityId, hour } = camp.world;
+    if (this.flight || !camp.travelToCity(cityId)) return;
     sfx.hawk();
     const { name } = camp.getCurrentCity();
     music.play(`city:${cityId}`);
+    await this.flyAcross(currentCityId, cityId, hour);
+    if (this.game.screen !== 'camp' || this.mode !== 'map') return; // somebody was quicker than the airship
     this.ui.cutscene.playScreenTransition(`Sailing to ${name}`, () => {
       this.ui.showToast(`⛵ Arrived at ${name}!`);
       const arriveLine = voice.pickCityArrival(cityId, camp.unlockedHeroes);
@@ -997,6 +1224,34 @@ export class WorldExplorerUI {
       this.activeInteriorId = null;
       this.render();
     });
+  }
+
+  /** A journey takes an hour: the airship crosses the map while the light changes. A click or a key lands it at once. */
+  async flyAcross(fromId, toId, hourBefore) {
+    const map = this.frame.querySelector('.overworld-canvas');
+    if (!map || fromId === toId || prefersReducedMotion()) return;
+    const { hour } = this.game.campaign.world;
+    const hours = getHoursBetween(hourBefore, hour);
+    const seconds = FLIGHT + FLIGHT_HOUR * Math.max(0, hours.length - 1);
+    const flight = {};
+    const landed = new Promise((land) => (flight.land = land));
+    this.flight = flight;
+    music.setHour(hour);
+    flyShip(map, getCity(fromId).mapPos, getCity(toId).mapPos, seconds).then(flight.land);
+    this.turnLight(map, hours, seconds / hours.length, flight);
+    await landed;
+    this.flight = null;
+  }
+
+  /** Lets the hours of a flight pass over the map, one after the other. */
+  async turnLight(map, hours, seconds, flight) {
+    for (const hour of hours) {
+      if (this.flight !== flight) return;
+      await this.lightMap(hour, seconds);
+      await wait(seconds / 2);
+      map.querySelector('.map-hour').innerHTML = buildHourLabel(hour); // when the sky looks like it
+      await wait(seconds / 2);
+    }
   }
 
   async watchScene(sceneId) {
@@ -1022,6 +1277,7 @@ export class WorldExplorerUI {
   // MODALS: one at a time; a modal opened from another one returns to it
   // =========================================================================
   openModal(kind, data = {}, sound = 'open') {
+    this.stories.breakOff();
     sfx[sound]();
     if (!this.modal) this.focusBeforeModal = getControlSelector(document.activeElement);
     // Topbar journal modals replace each other instead of infinitely stacking on repeated clicks.
@@ -1077,8 +1333,14 @@ export class WorldExplorerUI {
     if (!box.contains(document.activeElement)) box.focus({ preventScroll: true });
   }
 
+  /** The log opens at the story the chip speaks of: there may be a dozen other quests above it. */
+  showTaleInLog() {
+    const tale = this.findTale(this.game.campaign);
+    if (tale) this.frame.querySelector(`[data-story="${tale.story.id}"]`)?.scrollIntoView({ block: 'center' });
+  }
+
   returnFocus() {
-    const opener = this.focusBeforeModal && this.frame.querySelector(this.focusBeforeModal);
+    const opener = this.focusBeforeModal && this.ui.elCamp.querySelector(this.focusBeforeModal);
     (opener || this.frame.querySelector('#city-walk-canvas'))?.focus({ preventScroll: true });
   }
 
@@ -1087,7 +1349,10 @@ export class WorldExplorerUI {
       npc: () => this.buildNpcHTML(data.spot, data),
       shop: () => this.buildShopHTML(WORLD_SHOPS[data.shopId], data.tab),
       inn: () => this.buildInnHTML(data.cityId, data.spot),
+      fire: () => this.buildFireHTML(data.place),
+      plan: () => this.buildPlanHTML(),
       secret: () => this.buildSecretHTML(data.sec),
+      story: () => this.buildStoryEndHTML(data),
       pack: () => this.buildPackHTML(data),
       board: () => this.buildBoardHTML(),
       deploy: () => this.buildDeployHTML(this.game.campaign.getChapter(data.chapterId), data),
@@ -1112,6 +1377,10 @@ export class WorldExplorerUI {
   // INPUT
   // =========================================================================
   handleClick(e) {
+    if (this.flight) {
+      this.flight.land();
+      return;
+    }
     const button = e.target.closest('button');
     if (!button) {
       if (e.target.id === 'world-modal-backdrop') this.closeModal();
@@ -1123,7 +1392,7 @@ export class WorldExplorerUI {
 
   /** Keys of the map, open-world tabs, and modals. The walking city listens for itself. */
   handleKey(e) {
-    const isCamp = this.game.screen === 'camp' && !this.game.dialogueActive && this.mode !== 'triad_match';
+    const isCamp = this.game.screen === 'camp' && !this.game.dialogueActive && !['triad_match', 'voyage'].includes(this.mode);
     if (
       !isCamp ||
       e.defaultPrevented ||
@@ -1134,6 +1403,10 @@ export class WorldExplorerUI {
       this.ui.openDialogCount > 0 ||
       this.ui.cutscene?.isCurtainMoving
     ) {
+      return;
+    }
+    if (this.flight) {
+      this.flight.land();
       return;
     }
     const tag = e.target?.tagName;
@@ -1187,6 +1460,11 @@ export class WorldExplorerUI {
     if (e.key === 'Escape') {
       e.preventDefault();
       this.closeModal();
+    } else if (Object.hasOwn(SCROLL_KEYS, e.key)) {
+      const list = box.querySelector('.modal-scroll');
+      if (!list || list.contains(e.target)) return; // the browser scrolls what has the focus in it
+      e.preventDefault();
+      list.scrollBy({ top: SCROLL_KEYS[e.key] * list.clientHeight });
     } else if (e.key === 'Tab') {
       const controls = [...box.querySelectorAll('button:not(:disabled), summary')];
       const last = controls.at(-1);
@@ -1362,7 +1640,7 @@ export class WorldExplorerUI {
     return `
       <div class="npc-duel-box">
         <div class="ndb-top">
-          <strong>🃏 Aerie Triad Challenge · ${buildStars(challenger.difficulty, 4)}</strong>
+          <strong>🃏 Aerie Triad Challenge · ${buildStars(challenger.rating, 4)}</strong>
           <span class="ndb-rules">${esc(challenger.rulesLabel)}</span>
         </div>
         <div class="ndb-rewards">${capPill}${buildRewardChips(pay)}<span class="loot-pill">🃏 Pick 1 card</span></div>
@@ -1430,16 +1708,42 @@ export class WorldExplorerUI {
         <div class="shop-rows">${rows.join('')}</div>
       </div>
       <div class="npc-dialog-actions">
-        ${
-          rest.needed
-            ? `<button class="btn-primary" id="btn-inn-rest" data-default="1" ${rest.canAfford ? '' : 'disabled'}>
-                 🛏 Rest Until Morning (${feeLabel})
-               </button>`
-            : `<button class="btn-ghost" disabled>✓ Full HP &amp; MP — Company Already Rested</button>`
-        }
+        ${this.buildHourButtons(cityId, rest)}
         <button class="btn-secondary" data-close-modal="1">Stay by the Hearth</button>
       </div>
     `;
+  }
+
+  buildFireHTML(place) {
+    const camp = this.game.campaign;
+    const isTired = camp.needsRest();
+    const aside = place.getAside?.(camp);
+    return `
+      <div class="modal-kicker">${esc(place.role)}</div>
+      <h2 id="world-modal-title">${place.icon} ${esc(place.name)}</h2>
+      <p>${isTired ? 'Everybody sits down. Nobody asks for money here.' : 'Nobody is tired, but nobody minds sitting down either.'}</p>
+      ${aside ? `<p>${esc(aside)}</p>` : ''}
+      <div class="npc-dialog-actions">
+        ${this.buildHourButtons(camp.getCurrentScene().id, { needed: isTired, cost: 0, canAfford: true })}
+        <button class="btn-secondary" data-close-modal="1">Move On</button>
+      </div>
+    `;
+  }
+
+  /** One button for each of the hours ahead. A company that is not tired may wait for the light it likes. */
+  buildHourButtons(sceneId, rest) {
+    const { hour } = this.game.campaign.world;
+    const fee = !rest.needed || rest.cost === 0 ? 'Free' : `${rest.cost} G`;
+    const isClosed = rest.needed && !rest.canAfford;
+    return HOURS.filter((name) => name !== hour).map((name) => {
+      const look = getHourLook(sceneId, name);
+      const isMorning = name === 'morning' || (hour === 'morning' && name === 'day');
+      return `
+        <button class="${isMorning ? 'btn-primary' : 'btn-secondary'}" data-rest-until="${name}"
+          ${isMorning ? 'data-default="1"' : ''} ${isClosed ? 'disabled' : ''}>
+          ${look.icon} ${rest.needed ? 'Rest' : 'Stay'} Until ${esc(look.name)} (${fee})
+        </button>`;
+    }).join('');
   }
 
   // =========================================================================
@@ -1930,6 +2234,19 @@ export class WorldExplorerUI {
     `;
   }
 
+  /** The last page of a side story. */
+  buildStoryEndHTML({ story, rewards }) {
+    return `
+      <div class="story-end">
+        <div class="modal-kicker">📖 The end of a story</div>
+        <h2 class="res-title" id="world-modal-title">${esc(story.title)}</h2>
+        ${story.keepsake ? `<p class="story-hook">${esc(story.keepsake)}</p>` : ''}
+        <div class="tr-claimed-summary">${buildRewardChips(rewards)}</div>
+        <div class="res-actions"><button class="btn-primary" id="btn-secret-ok" data-default>Close the book</button></div>
+      </div>
+    `;
+  }
+
   // =========================================================================
   // BOUNTY BOARD: the city's bounty as the headline, its contracts pinned below
   // =========================================================================
@@ -2000,9 +2317,10 @@ export class WorldExplorerUI {
   buildNoticeHTML(camp, contract) {
     const isOpen = camp.isContractUnlocked(contract.id);
     const { clears, veteranClears } = camp.getContractRecord(contract.id);
-    const stamp = veteranClears > 0 ? 'Veteran' : clears > 0 ? 'Cleared' : '';
+    const isForStory = getStoriesBehind(contract.id, camp).length > 0;
+    const stamp = isForStory ? 'Story' : veteranClears > 0 ? 'Veteran' : clears > 0 ? 'Cleared' : '';
     return `
-      <button class="board-notice ${isOpen ? '' : 'locked'} ${stamp ? 'done' : ''}"
+      <button class="board-notice ${isOpen ? '' : 'locked'} ${stamp && !isForStory ? 'done' : ''}"
         data-open-contract="${contract.id}" ${isOpen ? '' : 'disabled'}>
         <span class="pin" aria-hidden="true"></span>
         <span class="bn-top">
@@ -2017,7 +2335,7 @@ export class WorldExplorerUI {
             ? `<span class="chip-row">${buildRewardChips(camp.getContractRewards(contract.id))}</span>`
             : `<span class="notice-lock">🔒 ${esc(contract.lockText)}</span>`
         }
-        ${stamp ? `<span class="stamp">${stamp}</span>` : ''}
+        ${stamp ? `<span class="stamp ${isForStory ? 'story' : ''}">${stamp}</span>` : ''}
       </button>
     `;
   }
@@ -2333,12 +2651,13 @@ export class WorldExplorerUI {
     const camp = this.game.campaign;
     let targetTable = null;
     if (kind === 'npc') {
-      const spot = camp.getCurrentCity()?.spots.find((s) => s.id === id);
+      const spot = getCitySpots(camp.world.currentCityId).find((s) => s.id === id);
       const ch = spot && getChallenger(spot.challengerId);
       if (spot && ch) {
         targetTable = {
           label: ch.name,
           maxStars: ch.maxStars || null,
+          cityId: camp.world.currentCityId,
           returnModal: { kind: 'npc', data: { spot } },
         };
       }
@@ -2348,6 +2667,7 @@ export class WorldExplorerUI {
         targetTable = {
           label: t.name,
           maxStars: t.maxStars || null,
+          cityId: camp.world.currentCityId,
           returnModal: { kind: 'tournament', data: { tournamentId: t.id } },
         };
       }
@@ -2430,14 +2750,14 @@ export class WorldExplorerUI {
     const run = camp.getTournamentRun();
     const isRunning = run?.tournament.id === t.id;
     const rounds = t.rounds.map((_, index) => {
-      const { challenger, rulesLabel, difficulty } = getTournamentRound(t, index);
+      const { challenger, rulesLabel, rating } = getTournamentRound(t, index);
       const { name, spriteKey } = getChallenger(challenger);
       const state = !isRunning || index > run.round ? '' : index < run.round ? 'done' : 'current';
       return `
         <div class="tourney-round ${state}">
           <span class="tr-num">Round ${index + 1}</span>
           <img src="${this.getPortrait(spriteKey)}" alt="" />
-          <div><strong>${esc(name)}</strong><span>${buildStars(difficulty, 4)} · ${esc(rulesLabel)}</span></div>
+          <div><strong>${esc(name)}</strong><span>${buildStars(rating, 4)} · ${esc(rulesLabel)}</span></div>
           <span class="tr-status">${{ done: '✓ Won', current: 'NEXT' }[state] || ''}</span>
         </div>
       `;
@@ -2509,7 +2829,7 @@ export class WorldExplorerUI {
       <h2 class="npc-dialog-name" id="world-modal-title">Sky-Archipelago Log</h2>
       <div class="shop-modal-tabs">
         <button class="filter-pill ${tab === 'quests' ? 'active' : ''}" data-log-tab="quests">
-          📜 Quests (${activeQuests.length} active)
+          📜 Quests (${activeQuests.length + getOpenStories(camp).length} active)
         </button>
         <button class="filter-pill ${tab === 'feats' ? 'active' : ''}" data-log-tab="feats">
           🏆 Feats (${achievements.length}/${ACHIEVEMENTS.length})
@@ -2576,8 +2896,40 @@ export class WorldExplorerUI {
     `;
   }
 
+  /** An open story as a row of the log: what it is about until it has begun, and then what to do, where and when. */
+  buildStoryRowHTML(camp, progress) {
+    const { story, step, isBegun } = progress;
+    const cityId = getCityOf(getStepScene(story, step) ?? story.cityId);
+    const wait = getWait(progress, camp);
+    const hours = (step.hours ?? []).map((hour) => getHourLook(cityId, hour)).map(({ icon, name }) => `${icon} ${esc(name)}`);
+    const facts = [
+      `📍 ${esc(getCity(cityId).name)}`,
+      hours.length > 0 && hours.join(' or '),
+      wait?.journeys > 0 && `⛵ After ${wait.journeys === 1 ? 'another journey' : `${wait.journeys} more journeys`}`,
+      step.needs?.contract && `📜 “${esc(getContract(step.needs.contract).title)}” on the bounty board`,
+      step.carries && `🎒 ${esc(step.carries)}`,
+    ].filter(Boolean);
+    return `
+      <div class="quest-row active story" data-story="${story.id}">
+        <div class="qr-top"><span class="badge badge-story">📖 STORY</span><strong>${esc(story.title)}</strong></div>
+        ${isBegun ? `<div class="qr-obj">▸ <b>${esc(getObjective(progress, camp))}</b></div>` : `<p class="story-hook">${esc(story.hook)}</p>`}
+        <div class="story-facts">${facts.map((fact) => `<span>${fact}</span>`).join('')}</div>
+      </div>
+    `;
+  }
+
   buildQuestListHTML(camp) {
     const { activeQuests, completedQuests } = camp.world;
+    const tales = getOpenStories(camp)
+      .sort((a, b) => b.isBegun - a.isBegun)
+      .map((progress) => this.buildStoryRowHTML(camp, progress));
+    const told = getFinishedStories(camp).map(
+      ({ title, keepsake }) => `
+        <div class="quest-row done story-done">
+          <span>✓ ${esc(title)}</span>${keepsake ? `<p>${esc(keepsake)}</p>` : ''}
+        </div>
+      `
+    );
     const active = activeQuests
       .map((id) => QUESTS[id])
       .filter(Boolean)
@@ -2607,7 +2959,8 @@ export class WorldExplorerUI {
       );
     return `
       <div class="modal-scroll">
-        ${active.join('') || '<div class="empty-note">Explore cities and talk to people to discover new quests!</div>'}
+        ${[...active, ...tales].join('') || '<div class="empty-note">Explore cities and talk to people to discover new quests!</div>'}
+        ${told.length > 0 ? `<div class="shop-section-title">Stories (${told.length})</div>${told.join('')}` : ''}
         ${done.length > 0 ? `<div class="shop-section-title">Completed (${done.length})</div>${done.join('')}` : ''}
       </div>
     `;

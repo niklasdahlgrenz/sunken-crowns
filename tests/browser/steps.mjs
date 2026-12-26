@@ -43,9 +43,9 @@ export async function clickTile(page, { gx, gz }, lift = 0) {
   await page.clickAt(point.x, point.y);
 }
 
-/** Lets both sides play with the game's own planner, through the same calls a click makes, until the result screen. */
-export async function playBattle(page) {
-  await page.eval(async () => {
+/** Lets both sides play with the game's own planner, through the same calls a click makes. `stopAutoplay` ends it. */
+export const startAutoplay = (page) =>
+  page.eval(async () => {
     const { planEnemyTurn } = await import('/src/battle/ai.js');
     const game = window.__tactics;
     game.timeline.speed = 8;
@@ -66,6 +66,12 @@ export async function playBattle(page) {
       return game.endActiveUnitTurn();
     }, 30);
   });
+
+export const stopAutoplay = (page) => page.eval(() => clearInterval(window.__autoplay));
+
+/** Plays the whole battle, until the result screen. */
+export async function playBattle(page) {
+  await startAutoplay(page);
   await page.waitFor(
     `window.__tactics.battleEnded && document.querySelector('#result-modal').classList.contains('show')`,
     { timeout: 150000 }
@@ -102,3 +108,22 @@ export const callbacksPerFrame = (page) =>
         real.call(window, count);
       })
   );
+
+/** Gives the player the strongest card and the opponent the weakest, then plays the match to its end. */
+export const winMatch = (page) =>
+  page.eval(async () => {
+    const { triad } = window.__tactics.ui;
+    const { match } = triad;
+    match.playerHand = match.playerHand.map(() => 'sky_queen_card');
+    match.opponentHand = match.opponentHand.map(() => 'village_sparrow');
+    match.rules = { same: false, plus: false, elemental: false };
+    for (let i = 0; i < 800 && !match.finished; i++) {
+      if (match.turn === 'player' && !match.busy) {
+        // An opponent who begins could still reach a draw now and then, so every card on the table goes over to the player.
+        match.board = match.board.map((cell) => cell && { ...cell, owner: 'player' });
+        triad.playCardAt('player', 0, match.board.findIndex((cell) => !cell));
+      }
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    return match.outcome;
+  });

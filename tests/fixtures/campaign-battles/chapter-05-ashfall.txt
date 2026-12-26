@@ -1,0 +1,269 @@
+Ashen Ridge Hunt, seed 105, lucian 169/169, kaelen 141/141, corvus 119/119, astrid 220/220, enemy_0_storm_halberdier 122/122, enemy_1_storm_halberdier 122/122, enemy_2_imperial_mage 104/104, enemy_3_imperial_mage 104/104, enemy_4_synod_acolyte 122/122, enemy_5_synod_archmage 191/191
+1 corvus at 2,10 hp 119 mp 96 valor 0
+  ? 930b40c3
+  uses frost_bind on 2,6
+  damage enemy_0_storm_halberdier amount=139 crit hp=0 killed source=skill tags=DELAY TURN
+  bond lucian a=corvus amount=1 b=lucian
+  mp corvus amount=2 source=basic
+  ground 2,6 frozen 3
+  exp 11
+  = 9ee570cc
+2 kaelen at 5,10 hp 141 mp 53 valor 20
+  ? 88126f1b
+  walks 5,10 5,9 5,8 5,7 5,6
+  uses broadside_barrage on 6,5
+  damage enemy_1_storm_halberdier amount=104 crit hp=18 source=skill
+  passive kaelen tag=✦ CORSAIR GAMBIT text=+8 MP · +20 CT
+  exp 5
+  = ea9c8597
+3 lucian at 3,10 hp 169 mp 55 valor 34
+  ? 85f45201
+  walks 3,10 3,9
+  uses basic_lance on 3,7
+  keg gx=3 gz=7 id=keg_0
+  ground 2,6 burning 3, 2,7 burning 3, 3,7 burning 3, 2,8 burning 3, 3,8 burning 3, 4,8 burning 3
+  exp 0
+  = 3f0b72dc
+4 enemy_4_synod_acolyte at 3,1 hp 122 mp 52 valor 34
+  ? 49f60fa4
+  walks 3,1 4,1 5,1 6,1
+  waits +12 CT +0 MP
+  = 771b203f
+5 astrid at 5,9 hp 220 mp 53 valor 34
+  ? 12a6d570
+  walks 5,9 6,9 6,8 6,7
+  uses sovereign_bastion on 6,5
+  buff astrid status=aegis
+  damage enemy_1_storm_halberdier amount=61 hp=0 killed source=skill tags=▼ LOW GROUND -15%
+  exp 11
+  = c9c1a2ce
+6 enemy_5_synod_archmage at 5,1 hp 191 mp 65 valor 48
+  ? 91fffe33
+  walks 5,1 5,2
+  uses crimson_flare on 5,5
+  damage kaelen amount=52 hp=89 source=skill tags=🌋 ASHFALL +15%|INFLICTS BURN
+  status kaelen status=burn turns=2
+  passive kaelen tag=🔥 VENGEANCE text=+24 CT · +15% NEXT
+  keg gx=4 gz=5 id=keg_1
+  damage kaelen amount=37 hp=52 source=keg tags=💥 AETHER BLAST
+  status kaelen status=burn turns=2
+  ground 4,4 burning 3, 5,4 burning 3, 3,5 burning 3, 4,5 burning 3, 5,5 burning 3, 5,6 burning 3, 5,5 burning 3, 6,5 burning 3, 4,5 burning 3, 5,6 burning 3, 5,4 burning 3
+  = c572bfd1
+7 enemy_2_imperial_mage at 1,3 hp 104 mp 46 valor 48
+  ? 50d78f3a
+  walks 1,3 2,3 2,4 2,5
+  uses imperial_flare on 5,5
+  damage kaelen amount=27 hp=25 source=skill tags=🌋 ASHFALL +15%
+  passive kaelen tag=🔥 VENGEANCE text=+24 CT · +15% NEXT
+  ground 5,5 burning 3, 6,5 burning 3, 4,5 burning 3, 5,6 burning 3, 5,4 burning 3
+  = 86d06149
+8 enemy_3_imperial_mage at 6,2 hp 104 mp 46 valor 48
+  ? 5c4d901c
+  walks 6,2 6,3
+  uses imperial_flare on 6,6
+  damage kaelen amount=27 hp=0 killed source=skill tags=🌋 ASHFALL +15%
+  damage astrid amount=19 hp=201 source=skill tags=🌋 ASHFALL +15%|AEGIS -25%
+  ground 6,6 burning 3, 5,6 burning 3, 6,7 burning 3, 6,5 burning 3
+  = 089a2c38
+9 corvus at 2,10 hp 119 mp 86 valor 48
+  ? a08abcaa
+  walks 2,10 3,10 3,9 3,8
+  damage corvus amount=8 hp=111 source=surface tags=🔥 SCORCHED
+  uses frost_bind on 2,5
+  damage enemy_2_imperial_mage amount=96 hp=8 source=skill tags=DELAY TURN
+  bond lucian a=corvus amount=1 b=lucian
+  mp corvus amount=2 source=basic
+  ground 2,5 frozen 3
+  exp 5
+  = 4d9e0e02
+10 enemy_4_synod_acolyte at 6,1 hp 122 mp 52 valor 56
+  ? 57c815ad
+  walks 6,1 5,1 4,1
+  waits +12 CT +0 MP
+  = ff05c0e2
+11 lucian at 3,9 hp 169 mp 55 valor 56
+  ? f9ce96eb
+  walks 3,9 3,8 2,8 2,7
+  damage lucian amount=8 hp=161 source=surface tags=🔥 SCORCHED
+  uses basic_lance on 2,5
+  damage enemy_2_imperial_mage amount=74 hp=0 killed source=skill tags=✦ MOMENTUM +20%|✦ FLANK +15%|DRAINS LIFE
+  heal lucian amount=2 hp=163 source=drain
+  exp 11
+  = 165757e8
+12 astrid at 6,7 hp 201 mp 35 valor 70
+  heal astrid amount=3 hp=204 source=regen
+  damage astrid amount=8 hp=196 source=surface tags=🔥 SCORCHED
+  order second_wind
+  passive astrid tag=⚡ SECOND WIND text=EXTRA TURN · +12 MP
+  pouch phoenix_feather
+  revive kaelen hp=78 mp=43
+  = c0745a55
+13 astrid at 6,7 hp 196 mp 49 valor 30
+  heal astrid amount=3 hp=199 source=regen
+  damage astrid amount=8 hp=191 source=surface tags=🔥 SCORCHED
+  ? e00d1c6c
+  walks 6,7 6,6 6,5
+  damage astrid amount=8 hp=183 source=surface tags=🔥 SCORCHED
+  uses sovereign_bastion on 6,3
+  heal astrid amount=22 hp=205 source=splash
+  heal kaelen amount=22 hp=100 source=splash
+  buff astrid status=aegis
+  damage enemy_3_imperial_mage amount=74 hp=30 source=skill
+  exp 5
+  = 121d8cbb
+14 enemy_5_synod_archmage at 5,2 hp 191 mp 45 valor 38
+  ? bad5142d
+  walks 5,2 6,2 6,1
+  uses crimson_flare on 6,4
+  damage astrid amount=37 hp=168 source=skill tags=🌋 ASHFALL +15%|AEGIS -25%|INFLICTS BURN
+  status astrid status=burn turns=2
+  ground 6,4 burning 3, 7,4 burning 3, 5,4 burning 3, 6,5 burning 3, 6,3 burning 3
+  = d0cd7b5a
+15 enemy_3_imperial_mage at 6,3 hp 30 mp 32 valor 38
+  damage enemy_3_imperial_mage amount=8 hp=22 source=surface tags=🔥 SCORCHED
+  ? 3404b8db
+  walks 6,3 6,2
+  uses imperial_flare on 6,5
+  damage astrid amount=25 hp=143 source=skill tags=🌋 ASHFALL +15%|AEGIS -25%
+  ground 6,5 burning 3, 7,5 burning 3, 5,5 burning 3, 6,6 burning 3, 6,4 burning 3
+  = 88395b66
+16 enemy_4_synod_acolyte at 4,1 hp 122 mp 52 valor 38
+  ? a76f403b
+  walks 4,1 5,1 5,0
+  uses vesper_mend on 6,2
+  heal enemy_3_imperial_mage amount=37 hp=59 mp=6 source=skill
+  = a6082fe9
+17 corvus at 3,8 hp 111 mp 78 valor 38
+  damage corvus amount=8 hp=103 source=surface tags=🔥 SCORCHED
+  ? 7c08c03f
+  walks 3,8 4,8 5,8 6,8
+  waits +12 CT +4 MP
+  = 7d3e96fc
+18 lucian at 2,7 hp 163 mp 55 valor 38
+  damage lucian amount=8 hp=155 source=surface tags=🔥 SCORCHED
+  ? 8c3ba4d0
+  walks 2,7 2,6 2,5 3,5
+  damage lucian amount=8 hp=147 source=surface tags=🔥 SCORCHED
+  uses heavenfall_lance on 4,2
+  keg gx=4 gz=2 id=keg_2
+  ground 3,1 burning 3, 4,1 burning 3, 5,1 burning 3, 3,2 burning 3, 4,2 burning 3, 5,2 burning 3, 3,3 burning 3
+  exp 0
+  = 96a655a6
+19 kaelen at 5,6 hp 100 mp 43 valor 38
+  damage kaelen amount=8 hp=92 source=surface tags=🔥 SCORCHED
+  ? 5b11041e
+  walks 5,6 6,6 6,5 6,4 6,3
+  damage kaelen amount=8 hp=84 source=surface tags=🔥 SCORCHED
+  uses basic_melee on 6,2
+  damage enemy_3_imperial_mage amount=52 hp=7 source=skill tags=▼ LOW GROUND -15%|🔥 VENGEANCE +15%
+  mp kaelen amount=4 source=basic
+  exp 5
+  = a89e5f5d
+  the ground changes
+20 astrid at 6,5 hp 143 mp 33 valor 46
+  heal astrid amount=3 hp=146 source=regen
+  damage astrid amount=10 hp=136 source=burn
+  damage astrid amount=8 hp=128 source=surface tags=🔥 SCORCHED
+  ? 8a00977f
+  walks 6,5 6,4
+  damage astrid amount=8 hp=120 source=surface tags=🔥 SCORCHED
+  uses sovereign_bastion on 6,2
+  heal kaelen amount=22 hp=106 source=splash
+  heal astrid amount=22 hp=142 source=splash
+  buff astrid status=aegis
+  damage enemy_3_imperial_mage amount=63 hp=0 killed source=skill tags=▼ LOW GROUND -15%
+  bond kaelen a=astrid amount=1 b=kaelen
+  exp 11
+  = fa14ba09
+21 enemy_5_synod_archmage at 6,1 hp 191 mp 27 valor 60
+  ? 1ac75703
+  walks 6,1 6,0
+  uses crimson_flare on 6,3
+  damage kaelen amount=58 hp=48 source=skill tags=🌋 ASHFALL +15%|🛡 ROSE BULWARK -15%|INFLICTS BURN
+  status kaelen status=burn turns=2
+  passive kaelen tag=🔥 VENGEANCE text=+24 CT · +15% NEXT
+  damage astrid amount=37 hp=105 source=skill tags=🌋 ASHFALL +15%|AEGIS -25%|INFLICTS BURN
+  status astrid status=burn turns=2
+  heal kaelen amount=10 hp=58 source=splash
+  ground 6,3 burning 3, 7,3 burning 3, 6,4 burning 3, 6,2 burning 3
+  = d97e3eaa
+22 enemy_4_synod_acolyte at 5,0 hp 122 mp 42 valor 60
+  ? a65a216f
+  walks 5,0 6,0 6,1
+  uses basic_staff on 6,3
+  damage kaelen amount=18 hp=40 source=skill tags=🛡 ROSE BULWARK -15%
+  passive kaelen tag=🔥 VENGEANCE text=+24 CT · +15% NEXT
+  mp enemy_4_synod_acolyte amount=4 source=basic
+  = c0eabe7c
+23 kaelen at 6,3 hp 40 mp 49 valor 60
+  damage kaelen amount=10 hp=30 source=burn
+  damage kaelen amount=8 hp=22 source=surface tags=🔥 SCORCHED
+  pouch healing_draught
+  heal kaelen amount=48 hp=70 source=item
+  = c037c79e
+24 corvus at 6,8 hp 103 mp 84 valor 60
+  heal corvus amount=8 hp=111 mp=4 source=shrine
+  ? 93506fbc
+  walks 6,8 6,7 6,6 6,5
+  damage corvus amount=8 hp=103 source=surface tags=🔥 SCORCHED
+  uses crimson_flare on 6,2
+  damage enemy_4_synod_acolyte amount=86 hp=36 source=skill tags=🌋 ASHFALL +15%|INFLICTS BURN
+  status enemy_4_synod_acolyte status=burn turns=2
+  bond astrid a=corvus amount=1 b=astrid
+  mp corvus amount=2 source=basic
+  ground 6,2 burning 3, 7,2 burning 3, 5,2 burning 3, 6,3 burning 3, 6,1 burning 3
+  exp 5
+  = fe4afcbd
+25 lucian at 3,5 hp 147 mp 35 valor 68
+  order formation_rally
+  heal lucian amount=22 buff=aegis cleansed hp=169 source=valor
+  heal kaelen amount=32 buff=aegis cleansed hp=102 source=valor
+  heal corvus amount=16 buff=aegis cleansed hp=119 source=valor
+  heal astrid amount=32 buff=aegis cleansed hp=137 source=valor
+  ? 7e988efe
+  walks 3,5 4,5 5,5 5,4
+  damage lucian amount=8 hp=161 source=surface tags=🔥 SCORCHED
+  uses heavenfall_lance on 6,1
+  damage enemy_4_synod_acolyte amount=110 hp=0 killed source=skill tags=✦ MOMENTUM +20%|KNOCKBACK|DRAINS LIFE
+  bond astrid a=lucian amount=1 b=astrid
+  heal lucian amount=7 hp=168 source=drain
+  exp 11
+  = 332a06e5
+  the ground changes
+26 kaelen at 6,3 hp 102 mp 51 valor 22
+  damage kaelen amount=8 hp=94 source=surface tags=🔥 SCORCHED
+  ? c9ab81fa
+  walks 6,3 6,2 6,1
+  damage kaelen amount=8 hp=86 source=surface tags=🔥 SCORCHED
+  uses broadside_barrage on 6,0
+  damage enemy_5_synod_archmage amount=84 hp=107 source=skill tags=🔥 VENGEANCE +15%
+  status enemy_5_synod_archmage status=burn turns=2
+  exp 8
+  = 83d851f5
+27 astrid at 6,4 hp 137 mp 17 valor 30
+  heal astrid amount=3 hp=140 source=regen
+  damage astrid amount=8 hp=132 source=surface tags=🔥 SCORCHED
+  ? 99c935d5
+  walks 6,4 6,3 6,2
+  damage astrid amount=8 hp=124 source=surface tags=🔥 SCORCHED
+  uses sovereign_bastion on 6,0
+  heal kaelen amount=22 hp=108 source=splash
+  heal astrid amount=22 hp=146 source=splash
+  buff astrid status=aegis
+  damage enemy_5_synod_archmage amount=60 hp=47 source=skill tags=▼ LOW GROUND -15%
+  bond kaelen a=astrid amount=1 b=kaelen
+  exp 8
+  = 11a5ff42
+28 corvus at 6,5 hp 119 mp 72 valor 38
+  damage corvus amount=8 hp=111 source=surface tags=🔥 SCORCHED
+  ? f0643357
+  walks 6,5 6,4 6,3
+  damage corvus amount=8 hp=103 source=surface tags=🔥 SCORCHED
+  uses crimson_flare on 6,0
+  damage enemy_5_synod_archmage amount=224 crit hp=0 killed source=skill tags=✦ RESONANCE +25%|🌋 ASHFALL +15%|INFLICTS BURN
+  bond astrid a=corvus amount=1 b=astrid
+  mp corvus amount=2 source=basic
+  ground 6,0 burning 3, 5,0 burning 3, 6,1 burning 3
+  exp 18
+  = 25b2a337
+victory

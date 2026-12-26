@@ -452,6 +452,12 @@
   text-align: left;
 }
 
+@media (max-width: 620px) {
+  .set-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .settings-dialog h3 {
   margin: 0 0 6px;
   font-size: 11px;
@@ -768,11 +774,20 @@ label.set-row {
 #screen-camp.mode-city #camp-body {
   padding: 0;
   overflow: hidden;
+  scrollbar-gutter: auto; /* nothing scrolls here, so no strip is kept free for a scrollbar */
 }
 
 #screen-camp.mode-map #camp-body {
   padding: 10px 12px;
   overflow: hidden;
+  scrollbar-gutter: auto;
+}
+
+/* The panel stands below the map there, and the way to fly is in it. */
+@media (max-width: 980px) {
+  #screen-camp.mode-map #camp-body {
+    overflow-y: auto;
+  }
 }
 
 @media (max-width: 1120px) {
@@ -812,6 +827,13 @@ label.set-row {
   visibility: visible;
   transform: translateY(0);
   transition: opacity 0.2s ease, transform 0.22s ease;
+}
+
+/* On a phone the toast is as wide as the screen: the remark stands above its two lines. */
+@media (max-width: 700px) {
+  #voice-bark-pill {
+    bottom: 92px;
+  }
 }
 
 #battle-hud.show ~ #voice-bark-pill {
@@ -1784,6 +1806,12 @@ body:has(#cutscene-theater.show, #ending-credits-stage.show, #chapter-title-card
     transform: translateY(0);
   }
 }
+/* Below the title and the weather, which stand under the turn strip there */
+@media (max-width: 560px) {
+  #battle-hud.show ~ #now-playing-pill {
+    top: 196px;
+  }
+}
 #now-playing-pill .np-note { color: #f6c963; font-weight: 700; }
 #now-playing-pill .np-title { font-weight: 600; color: #fff6e0; }
 #now-playing-pill .np-sub { color: rgba(242, 228, 198, 0.68); font-size: 11px; }
@@ -2375,6 +2403,21 @@ body:has(#cutscene-theater.show, #ending-credits-stage.show, #chapter-title-card
   .rune-sockets-grid,
   .rune-forge-grid,
   .bestiary-grid { grid-template-columns: 1fr; }
+}
+
+/* Room for a finger */
+@media (pointer: coarse) {
+  .title-corner .icon-btn { width: 40px; height: 40px; }
+  .camp-right .icon-btn { width: 34px; height: 36px; }
+  .camp-tab-btn { min-height: 36px; }
+  .filter-pill,
+  .btn-buy,
+  .cpb-pill { min-height: 36px; }
+  .modal-close-x {
+    width: 40px;
+    height: 40px;
+    margin: -14px -14px -26px 0;
+  }
 }
 
 

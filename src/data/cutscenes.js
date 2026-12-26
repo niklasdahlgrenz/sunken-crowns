@@ -677,7 +677,7 @@ export const STORY_CUTSCENES = {
     particleTheme: 'sparks',
     grade: 'storm',
     musicTheme: 'stormwall',
-    unlockCheck: (camp) => camp.completedChapters.includes(8) || camp.isCityUnlocked('stormwall_bastion'),
+    unlockCheck: (camp) => camp.isChapterUnlocked(8),
     beats: [
       {
         narrator: true,

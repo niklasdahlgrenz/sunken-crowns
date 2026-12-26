@@ -139,7 +139,7 @@ test('mastery grows with the album up to the last card', () => {
 
 const flags = Object.keys(TRIAD_RULES).filter((id) => id !== 'capture' && id !== 'combo');
 
-function assertTable(label, { rules, rulesLabel, deck, difficulty }) {
+function assertTable(label, { rules, rulesLabel, deck, difficulty, rating }) {
   assert.ok(Object.keys(rules).every((flag) => flags.includes(flag)), `${label}: ${Object.keys(rules)}`);
   assert.ok(!rules.sameWall || rules.same, `${label}: Same Wall builds on Same`);
   if (!rulesLabel.includes('All Active')) {
@@ -150,6 +150,7 @@ function assertTable(label, { rules, rulesLabel, deck, difficulty }) {
   assert.equal(deck.length, 5, label);
   assert.ok(deck.every((id) => TRIAD_CARDS[id]), label);
   assert.ok([1, 2, 3, 4].includes(difficulty), label);
+  assert.ok([1, 2, 3, 4].includes(rating), label);
 }
 
 test('every challenger has a full hand, true rules and something to say', () => {
@@ -163,6 +164,15 @@ test('every challenger has a full hand, true rules and something to say', () => 
     assert.ok(ch.firstWinItem === null || ITEMS[ch.firstWinItem], ch.id);
     assert.ok(ch.spriteKey && ch.name && ch.title, ch.id);
   }
+});
+
+test('the stars of a table warn a newcomer, and say nothing about how well the opponent thinks', () => {
+  const easiest = TRIAD_CHALLENGERS.filter((ch) => ch.cityId === 'banaue_aerie' && !ch.isUnlocked && ch.rating === 1);
+  assert.deepEqual(easiest.map((ch) => ch.id), ['tomas_fisher'], 'the first village has one table to begin with');
+  assert.deepEqual(['kaelen_camp', 'bayani_terrace', 'elder_mateo'].map((id) => challenger(id).rating), [2, 2, 3], 'and gets harder step by step');
+  assert.equal(challenger('kaelen_camp').difficulty, 1, 'Kaelen still plays like a beginner');
+  const mist = TRIAD_TOURNAMENTS.find((cup) => cup.id === 'mist_sovereign_cup');
+  assert.deepEqual(mist.rounds.map((_, i) => getTournamentRound(mist, i).rating), [4, 4, 4]);
 });
 
 test('beaten captains only sit down after their battle', () => {
@@ -202,10 +212,11 @@ test('a cup round uses the rules of the cup and the deck of the challenger unles
     rulesLabel: 'Plus',
     deck: STARTER_TRIAD_CARDS,
     difficulty: 4,
+    rating: 1,
   };
   const cup = { ...house, rounds: ['tomas_fisher', special] };
-  const { deck, difficulty } = challenger('tomas_fisher');
-  assert.deepEqual(getTournamentRound(cup, 0), { challenger: 'tomas_fisher', ...house, deck, difficulty });
+  const { deck, difficulty, rating } = challenger('tomas_fisher');
+  assert.deepEqual(getTournamentRound(cup, 0), { challenger: 'tomas_fisher', ...house, deck, difficulty, rating });
   assert.deepEqual(getTournamentRound(cup, 1), special);
 });
 

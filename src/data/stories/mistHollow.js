@@ -1,0 +1,412 @@
+// The side stories of Mist-Hollow. The format is described in ../stories.js.
+
+import { both, cleared, contractDone, hasVisited } from '../conditions.js';
+import { choose, flare, on, say } from './cast.js';
+
+// The lantern beside Bram, as data/towns/mistHollow.js has it.
+const HIS_BROTHERS_LANTERN = { x: 88.4, y: 52, w: 1.6, base: 71, kind: 'lantern', color: [1, 0.86, 0.52], glow: 0.8 };
+const HE_LAUGHS = flare([{ ...HIS_BROTHERS_LANTERN, glow: 2.6, reach: 6 }], say('tala', 'surprised', 'Bram. The lantern!'));
+
+const HALF_A_JOKE = {
+  id: 'st_half_a_joke',
+  cityId: 'mist_hollow',
+  title: 'Half a Joke',
+  hook: '“A ferryman, a priest and a goat are in a boat, and the boat is sinking.” That is as far as his brother got.',
+  opensWhen: hasVisited('mist_hollow'),
+  steps: [
+    {
+      id: 'lantern',
+      objective: 'Every morning, a pilgrim tells a joke to a lantern. Listen to him.',
+      at: { person: 'bram' },
+      hours: ['morning'],
+      waiting: { who: 'bram_m', text: 'Come at dawn. He was always at his best before breakfast.' },
+      people: { bram: { x: 81.4, y: 73.4, facing: 'right' } },
+      scene: [
+        say('bram_m', 'neutral', '“So, a ferryman, a priest and a goat are in a boat, and the boat is sinking.”'),
+        say('bram_m', 'happy', 'Oh! Good morning. Don’t mind me. I’m talking to my brother.'),
+        say('bram_m', 'neutral', 'The small lantern there is his. It burns brighter when I tell it a joke. You’ll think that I’m imagining it.'),
+        say('tala', 'happy', 'I talk to an eagle. What happens in the boat?'),
+        say('bram_m', 'thoughtful', 'Yes. That’s the thing.'),
+        say('bram_m', 'thoughtful', 'He told it to me on the pier, the morning he sailed. “A ferryman, a priest and a goat.” Then they blew the whistle, and he had to run.'),
+        say('bram_m', 'thoughtful', 'He shouted it over his shoulder. “I’ll tell you the end when I’m back!”'),
+        say('bram_m', 'neutral', 'So I know every joke that he ever told, Miss. And half of one.'),
+        say('bram_m', 'thoughtful', 'I’ve told him all the others. Twice. This morning I did the one with the pickle, and it hardly flickered.'),
+        say('tala', 'thoughtful', 'Somebody must know how it ends.'),
+        say('bram_m', 'surprised', '…Do you think so? I never dared to ask.'),
+      ],
+    },
+    {
+      id: 'pilot',
+      objective: 'Pilots know every joke between the islands. Ask Wren.',
+      at: { person: 'tf_wren' },
+      people: { tf_wren: { x: 4.5, y: 79, facing: 'right' } },
+      scene: [
+        say('wren', 'happy', 'The ferryman, the priest and the goat! Everybody knows that one!'),
+        say('tala', 'neutral', 'How does it end?'),
+        say('wren', 'neutral', 'So the ferryman says, “One of us has to get out.” And he looks at the priest, and the priest looks at the goat.'),
+        say('wren', 'happy', 'And the goat says, “I’m the only one who paid.”'),
+        say('wren', 'thoughtful', 'I had it from a man in Port Solis. He hadn’t paid, either.'),
+      ],
+    },
+    {
+      id: 'sage',
+      objective: 'Sage Tamsin collects old stories. Ask her about the goat.',
+      at: { person: 'tamsin' },
+      scene: [
+        say('tamsin', 'thoughtful', 'A ferryman, a priest and a goat. That is a very old one. My teacher had it from her teacher.'),
+        say('tamsin', 'neutral', '“One of us must leave this boat,” says the ferryman. And they both look at the goat. And the goat says nothing.'),
+        say('pell_m', 'surprised', 'Why not?'),
+        say('tamsin', 'neutral', 'It is a goat.'),
+        say('pell_m', 'thoughtful', 'But if they’re both looking at the goat, who’s steering?'),
+        say('tamsin', 'neutral', 'Pell.'),
+        say('pell_m', 'happy', 'No, but that’s what the goat could say! “Who is steering?”'),
+        say('tamsin', 'thoughtful', '…I have told this story for fifty years, and in all that time the boat has had nobody at the oars.'),
+      ],
+    },
+    {
+      id: 'keeper',
+      objective: 'You have three endings, and only one can be his. Ask Suri about the lantern, in the evening.',
+      at: { person: 'tf_suri' },
+      hours: ['evening'],
+      waiting: { who: 'suri', text: 'When it’s dark. By day they all look alike.' },
+      people: { tf_suri: { x: 54, y: 72.4, facing: 'left' } }, // a few steps away: Bram is not meant to hear it
+      scene: [
+        say('suri', 'neutral', 'You’re collecting endings. He told me. He is so excited that he forgot to tell a joke today.'),
+        say('tala', 'thoughtful', 'He says that the lantern is getting dimmer.'),
+        say('suri', 'thoughtful', 'Shall I tell you what I see here every morning? Bram tells his joke. He tells it badly. He begins with the end, or he leaves out the pickle.'),
+        say('suri', 'happy', 'And then he notices, and has to laugh at himself, so hard that he needs to hold on to the tree. And that is when it flares up.'),
+        say('tala', 'surprised', 'So it isn’t the joke.'),
+        say('suri', 'thoughtful', 'Who did you laugh with the most, when you were small? Can you remember even one of the jokes?'),
+        say('tala', 'thoughtful', '…No. I remember his hands on his knees.'),
+        say('suri', 'neutral', 'He has stopped laughing since he began to look for the end. That is all that’s wrong with the wick.'),
+      ],
+    },
+    {
+      id: 'the_end',
+      objective: 'Meet Bram at his brother’s lantern in the morning. He has practiced.',
+      at: { person: 'bram' },
+      hours: ['morning'],
+      waiting: { who: 'bram_m', text: 'Tomorrow at dawn. I want to do it properly.' },
+      people: { bram: { x: 81.4, y: 73.4, facing: 'right' }, tf_suri: { x: 75.2, y: 73.8, facing: 'right' } },
+      scene: [
+        say('bram_m', 'surprised', 'Three endings? I’d never thought of three.'),
+        say('bram_m', 'thoughtful', 'And one of them is his.'),
+        say('tala', 'thoughtful', 'Maybe. We won’t find out, Bram.'),
+        say('bram_m', 'thoughtful', '…No.'),
+        say('bram_m', 'neutral', 'Well. He hated it when people dawdled. Which one do I tell him?'),
+        choose({
+          paid: '“I’m the only one who paid.”',
+          steering: '“Who is steering?”',
+          nothing: '“Nothing. It’s a goat.”',
+          later: 'Leave the end open',
+        }),
+        ...on('paid', [
+          say('bram_m', 'neutral', '“So, a ferryman, a priest and a goat are in a boat. And the boat is paid for.” No. Wait.'),
+          say('bram_m', 'surprised', '“And the goat is sinking…” No! The boat! The boat is sinking, the goat has paid…'),
+          say('bram_m', 'happy', 'I’ve ruined it! Did you hear that? The only new joke in three years, and I’ve completely…'),
+          HE_LAUGHS,
+          say('bram_m', 'happy', 'He would have fallen in the water! Oh, look at him! Look at him!'),
+        ]),
+        ...on('steering', [
+          say('bram_m', 'neutral', '“…and they both look at the goat. And the goat says, ‘Who is steering?’”'),
+          say('bram_m', 'thoughtful', '…'),
+          say('bram_m', 'thoughtful', 'That’s him. That is just what he’d have said. On the day itself. With the water up to his belt.'),
+          say('bram_m', 'happy', '“Gentlemen, who is steering?” Oh, you idiot. You idiot!'),
+          HE_LAUGHS,
+          say('bram_m', 'happy', 'Yes! Yes, I see you! Very funny!'),
+        ]),
+        ...on('nothing', [
+          say('bram_m', 'neutral', '“…and they both look at the goat. And the goat says nothing. It’s a goat.”'),
+          say('bram_m', 'thoughtful', '…'),
+          say('bram_m', 'surprised', 'But that isn’t even a joke.'),
+          say('bram_m', 'happy', 'That’s only true! He’d have hated it! He’d have thrown his hat at me!'),
+          HE_LAUGHS,
+          say('bram_m', 'happy', 'There goes the hat! Oh, there it goes!'),
+        ]),
+        ...on('later', [
+          say('bram_m', 'surprised', 'Leave it?'),
+          say('bram_m', 'thoughtful', '“I’ll tell you the end when I’m back.”'),
+          say('bram_m', 'thoughtful', 'He isn’t back. That’s all it is. It isn’t lost, it just isn’t finished.'),
+          say('bram_m', 'happy', 'Do you hear me, you rascal? You still owe me a goat!'),
+          HE_LAUGHS,
+          say('bram_m', 'happy', 'Oh, now he’s laughing. Of course. He never paid his debts in his life!'),
+        ]),
+        say('suri', 'happy', 'That one I could have seen from the gate.'),
+      ],
+    },
+  ],
+  rewards: { gold: 120, rep: 50, shards: 1, consumables: { starlight_elixir: 1 } },
+  keepsake: 'Bram’s pickle joke. He wrote it down for you. The pickle is missing.',
+  changes: [
+    // His brother’s lantern burns twice as bright.
+    { windows: [HIS_BROTHERS_LANTERN], off: true },
+    { windows: [{ ...HIS_BROTHERS_LANTERN, glow: 1.6, reach: 4.6 }] },
+    { when: 'paid', shouts: ['I paid! You didn’t!'] },
+    { when: 'steering', shouts: ['Who’s steering?!'] },
+    { when: 'nothing', shouts: ['Baa!'] },
+    { when: 'later', shouts: ['I’ll tell you when I’m back!'] },
+    // Every morning Pell offers him a new ending.
+    {
+      when: 'later',
+      hours: ['morning'],
+      people: {
+        pell: {
+          x: 76.6, y: 74.2, facing: 'right', job: 'chat', with: 'bram', leads: true,
+          lines: ['And the goat says, “Is that my hat?”'],
+        },
+        bram: { job: 'chat', with: 'pell', lines: ['Better. Not yet.'] },
+        tamsin: { job: 'rest', with: null },
+      },
+    },
+  ],
+  echoes: [
+    { who: 'spot_sky_queen', text: '“In my day, it was a sheep. It was not funnier.”' },
+    { who: 'tf_suri', text: 'I have to turn that one down at night, or the others can’t sleep.' },
+    { banter: 'astrid', when: 'steering', text: 'I told the guards the one about the goat. They checked who was steering. All of them. At once.' },
+    { banter: 'kaelen', when: 'paid', text: 'So the goat paid, and it still has to get out? That is the saddest thing that I’ve ever heard, boss.' },
+    // From now on everybody tells it with his ending.
+    { who: 'tf_wren', when: 'paid', text: 'And the priest looks at the goat. And the goat says, “I’m the only one who paid.”' },
+    { who: 'tf_wren', when: 'steering', text: 'And they both look at the goat. And the goat says, “Who is steering?”' },
+    { who: 'tf_wren', when: 'nothing', text: 'And they both look at the goat. And the goat says nothing. It’s a goat.' },
+    { who: 'tf_wren', when: 'later', text: 'A ferryman, a priest and a goat are in a boat. I’ll tell you the end when I’m back!' },
+    { who: 'pell', when: 'paid', text: 'And the goat says, “I’m the only one who paid.”' },
+    { who: 'pell', when: 'steering', text: 'And the goat says, “Who is steering?”' },
+    { who: 'pell', when: 'nothing', text: 'And the goat says nothing. It’s a goat!' },
+    { who: 'pell', when: 'later', text: 'It isn’t lost, it just isn’t finished.' },
+  ],
+};
+
+const YSOLDE_AT_THE_GATE = { spot_ysolde: { x: 64.2, y: 78, facing: 'left' } }; // she guards it today
+const AT_THE_STAIR = { x: 54.4, y: 82.2, facing: 'right' };
+const ON_THE_CUSHION = {
+  tf_oswin: { x: 24, y: 94, facing: 'right' },
+  spot_aldric: { x: 28.6, y: 92.8, facing: 'left' },
+};
+
+const TILDA = {
+  cast: 'tilda', x: 20.6, y: 95, facing: 'right',
+  lines: ['I’ve seen the island now. It’s very nice. Where does one get flour here?', 'He sighs louder when somebody is looking.'],
+};
+const OSWIN_BESIDE_HER = { x: 24, y: 94, facing: 'left', route: null };
+
+const FREE_DAY = {
+  id: 'st_free_day',
+  cityId: 'mist_hollow',
+  title: 'A Free Day',
+  hook: 'Queen Ysolde has given Sir Aldric the day off. It is his first in three hundred years, and he would like to know the procedure.',
+  opensWhen: both(cleared(7), contractDone('ctr_lion_oath')),
+  steps: [
+    {
+      id: 'protocol',
+      objective: 'Sir Aldric has a question about protocol.',
+      at: { person: 'spot_aldric' },
+      people: { spot_ysolde: { x: 68, y: 78.6, facing: 'left' } },
+      scene: [
+        say('aldric', 'thoughtful', 'My lady Falconer. A question of protocol. My queen has given me a free day.'),
+        say('tala', 'happy', 'That’s wonderful!'),
+        say('aldric', 'neutral', 'So I am told. What is the procedure?'),
+        say('tala', 'neutral', 'There isn’t one. You do whatever you like.'),
+        say('aldric', 'thoughtful', '…I like guarding the gate.'),
+        say('ysolde', 'happy', 'Not today, Sir Aldric. Today I’m guarding it. Look, I’m even leaning on it.'),
+        say('aldric', 'surprised', 'One does not lean, Majesty!'),
+        say('ysolde', 'thoughtful', 'In all those years, it never crossed my mind that he might be tired. Take him somewhere silly, Tala. I’m told that the pilot is silly.'),
+      ],
+    },
+    {
+      id: 'lunch',
+      objective: 'Bring Sir Aldric’s free day to Wren, at the skiff.',
+      at: { person: 'tf_wren' },
+      people: {
+        ...YSOLDE_AT_THE_GATE,
+        tf_wren: { x: 4.5, y: 79, facing: 'right' },
+        spot_aldric: { x: 7.6, y: 80.4, facing: 'left' },
+      },
+      scene: [
+        say('wren', 'happy', 'A free day? Nothing easier. You lie down on the deck, you look at the sky, you eat a sandwich.'),
+        say('aldric', 'neutral', 'In that order?'),
+        say('wren', 'neutral', 'You can mix it up. Here, hold the sandwich.'),
+        say('aldric', 'neutral', 'I have it.'),
+        say('wren', 'thoughtful', '…You can take a bite.'),
+        say('aldric', 'neutral', 'You said, “Hold it.”'),
+        say('wren', 'surprised', 'How long would you have held it?!'),
+        say('aldric', 'thoughtful', 'Is that a serious question?'),
+        say('wren', 'thoughtful', 'He needs something that doesn’t matter, Falconer. Something really pointless. Play cards with him!'),
+      ],
+    },
+    {
+      id: 'cards',
+      objective: 'Play a round of Aerie Triad with Sir Aldric. It doesn’t matter who wins.',
+      at: { person: 'spot_aldric' },
+      people: { spot_ysolde: { x: 68, y: 78.6, facing: 'left' } },
+      needs: { duel: 'aldric_table', anyResult: true },
+      scene: [
+        ...on('won', [
+          say('aldric', 'neutral', 'I have lost. What are the consequences?'),
+          say('tala', 'happy', 'None.'),
+          say('aldric', 'surprised', 'None at all? …Then why did my heart beat like that?'),
+        ]),
+        ...on('notWon', [
+          say('aldric', 'neutral', 'I have not lost. What is secured by this?'),
+          say('tala', 'happy', 'Nothing.'),
+          say('aldric', 'surprised', 'Nothing at all? …Then why am I so pleased?'),
+        ]),
+        say('tala', 'happy', 'That’s it. That’s the procedure.'),
+        say('aldric', 'thoughtful', 'Remarkable. There was an old pilgrim on a cushion who seemed to be an expert. I should like to consult him.'),
+      ],
+    },
+    {
+      id: 'oswin',
+      objective: 'Consult Oswin. He hasn’t done anything for eleven weeks.',
+      at: { person: 'tf_oswin' },
+      people: { ...YSOLDE_AT_THE_GATE, ...ON_THE_CUSHION },
+      scene: [
+        say('oswin', 'happy', 'Sit, sit! I’ve kept the good side for you. First of all: sigh.'),
+        say('aldric', 'neutral', 'To what end?'),
+        say('oswin', 'happy', 'None whatever! You’re a natural.'),
+        say('oswin', 'neutral', 'Sixty years I looked for this island. Now I sit on it. I can recommend it to everybody.'),
+        say('aldric', 'neutral', 'A letter has fallen out of your coat, sir.'),
+        say('oswin', 'surprised', 'That? That’s nothing. That’s only the mail.'),
+        say('aldric', 'thoughtful', 'The seal isn’t broken. “To Oswin. Still.”'),
+        say('oswin', 'thoughtful', 'From my Tilda. Wren brought it. I’d said a week, you see. I packed for a week.'),
+        say('oswin', 'neutral', 'I’m going to read it tomorrow. I have been going to read it tomorrow since the second week.'),
+        say('aldric', 'thoughtful', '…I should like to stand up now. If the lesson permits it.'),
+      ],
+    },
+    {
+      id: 'waiting',
+      objective: 'Sir Aldric has gone to the drowned stair. Go to him in the evening.',
+      at: { person: 'spot_aldric' },
+      hours: ['evening'],
+      waiting: {
+        who: 'ysolde',
+        text: 'He’s by the stair. Give him until the evening. He isn’t used to walking away from people.',
+        people: { ...YSOLDE_AT_THE_GATE, spot_aldric: AT_THE_STAIR },
+      },
+      // The children would run right through the two of them.
+      people: { spot_ysolde: { x: 67.4, y: 77.4, facing: 'left' }, spot_aldric: AT_THE_STAIR, child_0: null, child_1: null },
+      scene: [
+        say('aldric', 'thoughtful', 'This is where I waited, my lady. The gate was only where I stood.'),
+        say('aldric', 'thoughtful', 'They make a song of it. “Three hundred years!” Nobody asks me about a Tuesday in the second week.'),
+        say('tala', 'thoughtful', 'What was it like?'),
+        say('aldric', 'thoughtful', 'One listens for a step. Every stone that settles is a step. After some time one is angry with the stones.'),
+        say('aldric', 'thoughtful', 'I never minded the years. I minded not knowing if I was a guard or a fool.'),
+        say('aldric', 'neutral', 'There is a lady in that man’s kitchen who does not know it, either.'),
+        say('tala', 'neutral', 'Will you tell him that?'),
+        say('aldric', 'thoughtful', 'I have never in my life advised a man to leave his post.'),
+        say('aldric', 'fierce', 'But that is not a post. It is a cushion.'),
+      ],
+    },
+    {
+      id: 'letter',
+      objective: 'Go to Oswin with Sir Aldric. There is a letter to be opened.',
+      at: { person: 'tf_oswin' },
+      people: { ...YSOLDE_AT_THE_GATE, ...ON_THE_CUSHION },
+      scene: [
+        say('aldric', 'neutral', 'Open it, sir. I will stand beside you. I am good at that.'),
+        say('oswin', 'thoughtful', '“Dear Oswin. Did you find it? If you did, tell me what it looks like.”'),
+        say('oswin', 'thoughtful', '“If you didn’t, come home, and I’ll tell you what the kitchen looks like. The pears were good. Tilda.”'),
+        say('oswin', 'thoughtful', 'That’s all. She isn’t even angry. That’s much worse.'),
+        say('tala', 'thoughtful', 'Why didn’t you write to her?'),
+        say('oswin', 'thoughtful', 'For sixty years I told her, “When I’ve found it, you’ll see.” And I found it, and it’s lovely, and… I’m still only me. How do you write that to somebody?'),
+        choose({ home: 'Go home and tell her', invite: 'Ask her to come here' }),
+        ...on('home', [
+          say('oswin', 'surprised', 'Home. …Do you know, I looked for the way here for so long that I never looked at the way back.'),
+          say('aldric', 'neutral', 'The pilot knows it. I will carry your bag to the skiff.'),
+          say('oswin', 'happy', 'You? It’s your day off!'),
+          say('aldric', 'thoughtful', 'I know. I would like to carry a bag.'),
+          say('aldric', 'surprised', '…Ah. So that is how it works.'),
+        ]),
+        ...on('invite', [
+          say('oswin', 'surprised', 'Here? Tilda? She hates boats. She once called a hill “unnecessary.”'),
+          say('aldric', 'neutral', 'Write to her that there is a cushion.'),
+          say('oswin', 'thoughtful', 'There’s only the one, though.'),
+          say('aldric', 'thoughtful', 'I would like to give up my half.'),
+          say('aldric', 'surprised', '…Ah. So that is how it works.'),
+        ]),
+      ],
+    },
+    {
+      id: 'mostly_pears',
+      when: 'home',
+      objective: 'Travel twice, and come back to see how Sir Aldric’s free day ended.',
+      onReturn: 'See how Sir Aldric’s free day ended.',
+      at: { person: 'spot_aldric' },
+      hours: ['morning', 'day', 'evening'],
+      afterJourneys: 2,
+      waiting: {
+        who: 'aldric',
+        text: 'I am sighing, my lady. Please come back later. I should not like to rush it.',
+        people: { tf_oswin: null, spot_aldric: { x: 24, y: 94, facing: 'right' } },
+      },
+      people: {
+        tf_oswin: null,
+        spot_aldric: { x: 24, y: 94, facing: 'right' },
+        tf_wren: { x: 20.4, y: 95.4, facing: 'right' },
+        spot_ysolde: { x: 28, y: 93, facing: 'left' },
+      },
+      scene: [
+        say('aldric', 'happy', 'My lady. Listen. I’ve been practicing. …Haaah.'),
+        say('wren', 'happy', 'Mail! It’s for everybody. It’s mostly pears.'),
+        say('aldric', 'neutral', '“Dear all. I told Tilda that the island was behind a cloud. She said, ‘Naturally.’”'),
+        say('aldric', 'thoughtful', '“I told her the rest, too. She said that she had only ever wanted the one that left.”'),
+        say('aldric', 'neutral', '“We’re coming in the spring, for a week. Tilda is packing for eleven. Keep the cushion warm. Oswin.”'),
+        say('ysolde', 'happy', 'And your free day, Sir Aldric? Is it over?'),
+        say('aldric', 'thoughtful', 'I fear that I have overstayed it, Majesty.'),
+        say('ysolde', 'happy', 'By how much?'),
+        say('aldric', 'surprised', '…I did not count.'),
+      ],
+    },
+    {
+      id: 'smaller',
+      when: 'invite',
+      objective: 'Travel twice, and come back to see who has arrived.',
+      onReturn: 'See who has arrived.',
+      at: { person: 'tf_oswin' },
+      hours: ['morning', 'day', 'evening'],
+      afterJourneys: 2,
+      waiting: { who: 'oswin', text: 'She’ll never come. …Do I look all right? She’ll never come.' },
+      people: {
+        tf_oswin: { x: 24, y: 94, facing: 'left' },
+        tf_tilda: { cast: 'tilda', x: 20.6, y: 95, facing: 'right' },
+        spot_aldric: { x: 28, y: 92.8, facing: 'left' },
+        spot_ysolde: { x: 31, y: 91.4, facing: 'left' },
+      },
+      scene: [
+        say('oswin', 'happy', 'Tala! This is Tilda! Tilda, this is… well. All of it.'),
+        say('tilda', 'neutral', 'It’s smaller than you said.'),
+        say('oswin', 'thoughtful', 'I only ever said that I was looking for it.'),
+        say('tilda', 'neutral', 'For sixty years. I had imagined something with a roof.'),
+        say('tilda', 'thoughtful', '…It’s very beautiful, Oswin. You might have mentioned that.'),
+        say('oswin', 'thoughtful', 'I didn’t know how to write it.'),
+        say('tilda', 'happy', 'You write, “Come and look.” It’s three words, you old donkey.'),
+        say('aldric', 'neutral', 'Madam. The cushion.'),
+        say('tilda', 'happy', 'Thank you, young man.'),
+        say('aldric', 'surprised', 'Young…?'),
+        say('ysolde', 'happy', 'I shall never, ever let him forget that.'),
+      ],
+    },
+  ],
+  rewards: { gold: 240, rep: 90, shards: 2, consumables: { starlight_elixir: 1 } },
+  keepsake: 'Half a sandwich, from Wren. “He bit it. I have a witness.”',
+  changes: [
+    { when: 'home', people: { tf_oswin: null } },
+    { when: 'home', hours: ['evening'], people: { spot_aldric: { x: 24, y: 94, facing: 'right' } } },
+    // “For a week.” Sir Aldric has given up the good side.
+    {
+      when: 'home',
+      afterJourneys: 3,
+      hours: ['morning', 'day', 'evening'],
+      people: { tf_oswin: OSWIN_BESIDE_HER, tf_tilda: TILDA },
+    },
+    { when: 'home', afterJourneys: 3, hours: ['evening'], people: { spot_aldric: { x: 28, y: 92.8, facing: 'left' } } },
+    { when: 'invite', hours: ['morning', 'day', 'evening'], people: { tf_oswin: OSWIN_BESIDE_HER, tf_tilda: TILDA } },
+  ],
+  echoes: [
+    { who: 'tf_wren', text: 'He finished the sandwich! It took him until sunset, but he finished it. I was so proud.' },
+    { who: 'tf_suri', text: 'Sir Aldric was late this morning. He told everybody. He told the lanterns.' },
+    { who: 'spot_ysolde', when: 'invite', text: '“I called him ‘young man’ at breakfast. He asked for permission to blush.”' },
+    { banter: 'astrid', sceneId: 'stormwall_bastion', text: 'I had a letter from Sir Aldric. “Day nine. Did nothing again. I believe that I am improving.”' },
+  ],
+};
+
+export const MIST_STORIES = [HALF_A_JOKE, FREE_DAY];

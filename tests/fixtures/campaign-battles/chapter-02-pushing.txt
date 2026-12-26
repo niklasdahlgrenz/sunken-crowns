@@ -1,0 +1,262 @@
+The Weeping Watchtower, seed 112, kaelen 96/96, tala 94/94, vaan 100/100, lucian 115/115, dorian 92/92, enemy_0_crimson_lancer 145/145, enemy_1_storm_halberdier 155/155, enemy_2_imperial_archer 135/135, enemy_3_imperial_mage 137/137, enemy_4_synod_acolyte 155/155, enemy_5_watchtower_warden 220/220
+1 dorian at 1,6 hp 92 mp 46 valor 0
+  ? edfaf9f9
+  walks 1,6 2,6 3,6 4,6
+  uses valerius_judgment on 7,6
+  damage enemy_1_storm_halberdier amount=11 hp=144 source=skill tags=▼ LOW GROUND -15%|⚡ STORM +20%|⚡ CHAIN ARC|KNOCKBACK|DRAINS LIFE
+  steal enemy_1_storm_halberdier amount=6
+  knockback enemy_1_storm_halberdier from=8,6 to=9,6
+  exp 23
+  = d32a4f00
+2 vaan at 2,2 hp 100 mp 36 valor 14
+  ? 9baff26f
+  walks 2,2 3,2 4,2 5,2 6,2
+  uses shield_bash on 7,2
+  buff vaan status=aegis
+  damage enemy_0_crimson_lancer amount=43 hp=102 source=skill tags=✦ SKY-PIRATE +12% CRIT|✦ FLANK +15%|⚡ CHAIN ARC|KNOCKBACK|DELAY TURN
+  steal enemy_0_crimson_lancer amount=14
+  knockback enemy_0_crimson_lancer from=7,2 to=8,2
+  exp 23
+  = 2f811bd5
+3 enemy_4_synod_acolyte at 10,1 hp 155 mp 61 valor 22
+  ? c824f1e1
+  walks 10,1 9,1 9,0
+  uses vesper_mend on 8,2
+  heal enemy_0_crimson_lancer amount=42 hp=144 source=skill
+  = 40c98d53
+4 kaelen at 2,6 hp 96 mp 32 valor 22
+  ? d90f9900
+  walks 2,6 3,6 4,6 4,7 5,7
+  uses concussion_shot on 9,6
+  damage enemy_1_storm_halberdier amount=41 hp=103 source=skill tags=▼ LOW GROUND -15%|✦ FLANK +15%|KNOCKBACK
+  steal enemy_1_storm_halberdier amount=6
+  knockback enemy_1_storm_halberdier from=9,6 to=10,5
+  exp 23
+  = 90c2eb4e
+5 tala at 2,4 hp 94 mp 34 valor 30
+  ? 648bfa37
+  walks 2,4 2,3 3,3
+  uses concussion_shot on 6,3
+  keg gx=6 gz=3 id=keg_0
+  damage vaan amount=26 hp=74 source=keg tags=💥 AETHER BLAST
+  status vaan status=burn turns=2
+  ground 5,2 burning 3, 6,2 burning 3, 7,2 burning 3, 6,3 burning 3, 7,3 burning 3, 6,4 burning 3, 7,4 burning 3
+  exp 0
+  = eda12d65
+6 lucian at 3,2 hp 115 mp 34 valor 30
+  ? aaac7a53
+  walks 3,2 4,2 5,2 6,2 7,2
+  damage lucian amount=8 hp=107 source=surface tags=🔥 SCORCHED
+  uses valerius_judgment on 9,2
+  damage enemy_5_watchtower_warden amount=48 hp=172 source=skill tags=▼ LOW GROUND -15%|✦ MOMENTUM +20%|⚡ STORM +20%|★ BOSS SLAYER +10%|⚡ CHAIN ARC|KNOCKBACK|DRAINS LIFE
+  steal enemy_5_watchtower_warden amount=6
+  damage enemy_0_crimson_lancer amount=48 hp=96 source=skill tags=▼ LOW GROUND -15%|✦ MOMENTUM +20%|⚡ STORM +20%|⚡ CHAIN ARC|KNOCKBACK|DRAINS LIFE
+  steal enemy_0_crimson_lancer amount=6
+  damage enemy_3_imperial_mage amount=49 hp=88 source=skill tags=▼ LOW GROUND -15%|✦ MOMENTUM +20%|⚡ STORM +20%|⚡ CHAIN ARC|KNOCKBACK|DRAINS LIFE
+  steal enemy_3_imperial_mage amount=6
+  bond vaan a=lucian amount=1 b=vaan
+  keg gx=11 gz=2 id=keg_2
+  damage enemy_5_watchtower_warden amount=57 hp=115 source=keg tags=💥 AETHER BLAST
+  status enemy_5_watchtower_warden status=burn turns=2
+  knockback enemy_3_imperial_mage from=9,3 to=10,4
+  knockback enemy_0_crimson_lancer from=8,2 to=9,2
+  heal lucian amount=8 hp=115 source=drain
+  ground 10,1 burning 3, 11,1 burning 3, 12,1 burning 3, 10,2 burning 3, 11,2 burning 3, 12,2 burning 3, 11,3 burning 3, 12,3 burning 3
+  exp 50
+  = 070f779e
+7 enemy_2_imperial_archer at 11,0 hp 135 mp 37 valor 54
+  ? 8e9139d5
+  walks 11,0 10,0 9,0 8,0
+  uses basic_bow on 7,2
+  damage lucian amount=39 hp=76 source=skill tags=▲ HIGH GROUND +20%
+  = 07094b8f
+8 enemy_5_watchtower_warden at 10,2 hp 115 mp 54 valor 54
+  damage enemy_5_watchtower_warden amount=10 hp=109 source=burn stopped
+  phase enemy_5_watchtower_warden phase=Anchor Surge
+  damage enemy_5_watchtower_warden amount=8 hp=101 source=surface tags=🔥 SCORCHED
+  ? ce865c2c
+  walks 10,2 9,2 8,2 8,1
+  uses radiant_sunder on 7,2
+  damage lucian amount=82 hp=0 killed source=skill tags=▲ HIGH GROUND +20%|KNOCKBACK
+  = 962ed529
+9 enemy_1_storm_halberdier at 10,5 hp 103 mp 45 valor 54
+  ? 72f6a594
+  walks 10,5 9,5 9,6 9,7
+  waits +12 CT +0 MP
+  = 35c3de5c
+10 enemy_3_imperial_mage at 10,4 hp 88 mp 55 valor 54
+  ? c6500fab
+  walks 10,4 9,4 9,3
+  uses imperial_flare on 7,2
+  damage vaan amount=22 hp=52 source=skill tags=🌧 RAIN -15%|AEGIS -25%
+  ground 7,2 burning 1, 8,2 burning 1, 6,2 burning 1, 7,3 burning 1, 7,1 burning 1
+  = d3496c98
+  the ground changes
+11 dorian at 4,6 hp 92 mp 30 valor 54
+  ? a1ff97df
+  walks 4,6 4,7 5,7 6,7
+  uses valerius_judgment on 9,7
+  damage enemy_1_storm_halberdier amount=25 crit hp=78 source=skill tags=⚡ STORM +20%|⚡ CHAIN ARC|KNOCKBACK|DRAINS LIFE
+  steal enemy_1_storm_halberdier amount=6
+  bond kaelen a=dorian amount=1 b=kaelen
+  knockback enemy_1_storm_halberdier from=9,7 to=10,7
+  exp 23
+  = 8bc18b2f
+12 vaan at 6,2 hp 52 mp 26 valor 74
+  damage vaan amount=10 hp=42 source=burn
+  order second_wind
+  passive vaan tag=⚡ SECOND WIND text=EXTRA TURN · +0 MP
+  pouch healing_draught
+  heal vaan amount=48 hp=90 source=item
+  = fc6319e5
+13 vaan at 6,2 hp 90 mp 36 valor 34
+  damage vaan amount=10 hp=80 source=burn
+  pouch phoenix_feather
+  revive lucian hp=63 mp=18
+  = 92e6332b
+14 enemy_0_crimson_lancer at 9,2 hp 96 mp 37 valor 34
+  ? a287e374
+  walks 9,2 8,2 8,3 7,3
+  uses basic_melee on 7,2
+  damage lucian amount=35 hp=28 source=skill tags=▲ HIGH GROUND +20%|✦ FLANK +15%|AEGIS -25%
+  reaction enemy_0_crimson_lancer actor=lucian amount=22 hp=74 reactionId=counter_strike source=reaction tags=⚔ COUNTER
+  = 42f3371d
+15 enemy_4_synod_acolyte at 9,0 hp 155 mp 51 valor 34
+  ? 33d7f38d
+  walks 9,0 10,0
+  uses vesper_mend on 8,1
+  heal enemy_5_watchtower_warden amount=42 hp=143 mp=6 source=skill
+  = c43f48cd
+16 kaelen at 5,7 hp 96 mp 20 valor 34
+  ? 1b15839e
+  walks 5,7 6,7 7,7 8,7 8,6
+  uses valerius_judgment on 8,3
+  damage enemy_3_imperial_mage amount=38 hp=50 source=skill tags=▼ LOW GROUND -15%|⚡ STORM +20%|⚡ CHAIN ARC|KNOCKBACK
+  steal enemy_3_imperial_mage amount=6
+  status enemy_3_imperial_mage status=burn turns=2
+  damage enemy_0_crimson_lancer amount=36 hp=38 source=skill tags=▼ LOW GROUND -15%|⚡ STORM +20%|⚡ CHAIN ARC|KNOCKBACK
+  steal enemy_0_crimson_lancer amount=6
+  knockback enemy_3_imperial_mage from=9,3 to=10,2
+  damage enemy_3_imperial_mage amount=8 hp=42 source=surface tags=🔥 SCORCHED
+  damage enemy_0_crimson_lancer amount=20 hp=18 source=crush tags=💥 COLLISION
+  damage vaan amount=14 hp=66 source=crush tags=💥 COLLISION
+  exp 46
+  = 9da2a214
+17 tala at 3,3 hp 94 mp 18 valor 50
+  order second_wind
+  passive tala tag=⚡ SECOND WIND text=EXTRA TURN · +5 MP
+  ? b559e7cc
+  uses heavenfall_lance on 7,3
+  damage enemy_0_crimson_lancer amount=77 crit hp=0 killed source=skill tags=✦ FLANK +15%|KNOCKBACK
+  steal enemy_0_crimson_lancer amount=6
+  exp 48
+  = 8e242bca
+  the ground changes
+18 tala at 3,3 hp 94 mp 14 valor 30
+  ? 0471591d
+  walks 3,3 3,2 4,2 5,2
+  uses heavenfall_lance on 8,1
+  damage enemy_5_watchtower_warden amount=44 hp=99 source=skill tags=KNOCKBACK
+  steal enemy_5_watchtower_warden amount=6
+  bond vaan a=tala amount=1 b=vaan
+  knockback enemy_5_watchtower_warden from=8,1 to=9,0
+  exp 23
+  = b830331f
+19 enemy_5_watchtower_warden at 9,0 hp 99 mp 46 valor 38
+  damage enemy_5_watchtower_warden amount=10 hp=89 source=burn
+  ? 58c1c06f
+  walks 9,0 8,0 8,1 8,2
+  uses radiant_sunder on 6,2
+  damage vaan amount=94 hp=0 killed source=skill tags=▲ HIGH GROUND +20%|KNOCKBACK
+  = b22a1214
+20 enemy_2_imperial_archer at 8,0 hp 135 mp 37 valor 38
+  ? b9fc0f29
+  walks 8,0 9,0
+  uses basic_bow on 7,2
+  damage lucian amount=29 hp=0 killed source=skill tags=▲ HIGH GROUND +20%|AEGIS -25%
+  = 8e9fcbf3
+21 enemy_1_storm_halberdier at 10,7 hp 78 mp 45 valor 38
+  ? db1817e7
+  walks 10,7 9,7 8,7
+  uses thunder_thrust on 8,6
+  damage kaelen amount=99 crit hp=0 killed source=skill tags=⚡ STORM +20%|✦ BACKSTAB +30%
+  keg gx=8 gz=5 id=keg_1
+  ground 7,4 burning 3, 8,4 burning 3, 9,4 burning 3, 7,5 burning 3, 8,5 burning 3, 9,5 burning 3, 7,6 burning 3, 8,6 burning 3, 9,6 burning 3
+  = 786ea5fa
+22 enemy_3_imperial_mage at 10,2 hp 42 mp 41 valor 38
+  damage enemy_3_imperial_mage amount=10 hp=32 source=burn
+  ? 82348b50
+  walks 10,2 9,2
+  uses imperial_flare on 6,2
+  damage tala amount=30 hp=64 source=skill tags=🌧 RAIN -15%
+  ground 6,2 burning 1, 7,2 burning 1, 5,2 burning 1, 6,3 burning 1
+  = f3ef3394
+23 dorian at 6,7 hp 92 mp 25 valor 38
+  ? 75c0f338
+  walks 6,7 7,7 7,6 8,6 9,6
+  uses heavenfall_lance on 9,2
+  damage enemy_3_imperial_mage amount=28 hp=4 source=skill tags=✦ FLANK +15%|KNOCKBACK|DRAINS LIFE
+  steal enemy_3_imperial_mage amount=6
+  knockback enemy_3_imperial_mage from=9,2 to=9,1
+  exp 23
+  = 90945e61
+24 enemy_4_synod_acolyte at 10,0 hp 155 mp 43 valor 52
+  ? 3a67ac2f
+  walks 10,0 11,0
+  uses vesper_mend on 9,1
+  heal enemy_3_imperial_mage amount=42 hp=46 mp=6 source=skill
+  = 7c5415c2
+  the ground changes
+25 tala at 5,2 hp 64 mp 5 valor 52
+  ? 788e530c
+  walks 5,2 6,2 7,2 7,1
+  uses valerius_judgment on 9,0
+  damage enemy_2_imperial_archer amount=46 hp=89 source=skill tags=▼ LOW GROUND -15%|✦ HIGHLAND GALE +15%|⚡ STORM +20%|⚡ CHAIN ARC|KNOCKBACK
+  steal enemy_2_imperial_archer amount=6
+  damage enemy_3_imperial_mage amount=35 hp=11 source=skill tags=▼ LOW GROUND -15%|✦ HIGHLAND GALE +15%|⚡ STORM +20%|⚡ CHAIN ARC|KNOCKBACK
+  steal enemy_3_imperial_mage amount=6
+  damage enemy_2_imperial_archer amount=19 hp=70 source=crush tags=💥 WALL CRUSH
+  knockback enemy_3_imperial_mage from=9,1 to=10,1
+  exp 46
+  = e0c40cfe
+26 enemy_5_watchtower_warden at 8,2 hp 89 mp 34 valor 68
+  ? dbb5b46f
+  walks 8,2 8,1 8,0 7,0
+  uses basic_lance on 7,1
+  damage tala amount=90 crit hp=0 killed source=skill tags=✦ FLANK +15%
+  mp enemy_5_watchtower_warden amount=4 source=basic
+  = 8ee21dff
+27 enemy_2_imperial_archer at 9,0 hp 70 mp 37 valor 68
+  ? d1a892c7
+  walks 9,0 9,1 9,2
+  uses basic_bow on 9,6
+  damage dorian amount=35 hp=57 source=skill tags=▲ HIGH GROUND +20%|🍃 WIND-STEP -10%
+  passive dorian tag=🍃 WIND-STEP text=+15 CT
+  = a70f3787
+28 dorian at 9,6 hp 57 mp 16 valor 68
+  ? 287223ba
+  walks 9,6 10,6 11,6
+  uses heavenfall_lance on 8,7
+  damage enemy_1_storm_halberdier amount=32 hp=46 source=skill tags=▲ HIGH GROUND +20%|✦ FLANK +15%|KNOCKBACK|DRAINS LIFE
+  steal enemy_1_storm_halberdier amount=6
+  damage enemy_1_storm_halberdier amount=22 hp=24 source=crush tags=💥 WALL CRUSH
+  heal dorian amount=3 hp=60 source=drain
+  exp 23
+  = 85edc88a
+29 enemy_1_storm_halberdier at 8,7 hp 24 mp 35 valor 82
+  ? da97f607
+  walks 8,7 9,7 10,7 10,6
+  uses thunder_thrust on 11,6
+  damage dorian amount=49 hp=11 source=skill tags=⚡ STORM +20%|🍃 WIND-STEP -10%
+  passive dorian tag=🍃 WIND-STEP text=+15 CT
+  = dc23cc4c
+30 enemy_3_imperial_mage at 10,1 hp 11 mp 35 valor 82
+  heal enemy_3_imperial_mage amount=8 hp=19 mp=4 source=shrine
+  damage enemy_3_imperial_mage amount=10 hp=9 source=burn
+  ? 11c44827
+  walks 10,1 11,1 11,2
+  uses imperial_flare on 11,5
+  damage dorian amount=22 hp=0 killed source=skill tags=🌧 RAIN -15%|🍃 WIND-STEP -10%
+  ground 11,5 burning 1, 12,5 burning 1, 10,5 burning 1, 11,6 burning 1, 11,4 burning 1
+  = f186dcc7
+defeat

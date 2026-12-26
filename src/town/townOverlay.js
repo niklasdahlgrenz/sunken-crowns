@@ -106,7 +106,7 @@ class Slip {
 }
 
 export class TownOverlay {
-  constructor(stage, { onPickPin = null } = {}) {
+  constructor(stage, { onPickPin = null, onUse = null } = {}) {
     this.stage = stage;
     this.onPickPin = onPickPin;
     this.root = createElement('town-overlay', stage);
@@ -126,6 +126,8 @@ export class TownOverlay {
     this.prompt = new Slip('town-prompt', this.words, true);
     this.promptKey = createElement('town-key', this.prompt.root, 'kbd');
     this.promptText = createElement('town-prompt-text', this.prompt.root, 'span');
+    // Without a keyboard this is the only way to something that others stand in front of.
+    this.prompt.root.addEventListener('pointerdown', () => onUse?.());
     this.bubbles = Array.from({ length: BUBBLES }, () => {
       const slip = new Slip('town-bubble', this.words);
       slip.name = createElement('town-bubble-name', slip.root);
@@ -148,9 +150,9 @@ export class TownOverlay {
 
   /**
    * `label` is { key, name, role, tag, x, y } or null; `prompt` is { button, text, x, y } or null; `voices` is a list
-   * of { name, speech, x, y }. Each x, y is the point a slip belongs to, in stage pixels.
+   * of { name, speech, x, y }. Each x, y is the point a slip belongs to, in stage pixels. No slip covers the boxes in `faces`.
    */
-  update(label, prompt, voices, dt, pins = []) {
+  update(label, prompt, voices, dt, pins = [], faces = []) {
     // Batch all Slip text/layout reads BEFORE mutating pin or slip transforms to prevent forced reflows.
     this.bubbles.forEach((bubble, i) => {
       const voice = voices[i];
@@ -170,7 +172,7 @@ export class TownOverlay {
 
     this.updatePins(pins);
     const share = 1 - Math.exp(-14 * dt);
-    const taken = [...this.fixed];
+    const taken = [...this.fixed, ...faces];
     this.bubbles.forEach((bubble, i) => {
       const voice = voices[i];
       if (!voice || voice.speech.age > voice.speech.seconds - 0.25) return bubble.hide();
@@ -195,6 +197,13 @@ export class TownOverlay {
     this.stage.classList.toggle('town-silent', isSilent);
   }
 
+  /** Where a badge that belongs at x ends up, so that all of its name is on the stage, and how far it reaches from there. */
+  fitPin(id, x) {
+    const reach = this.pins.get(id)?._reach ?? 14;
+    const edge = Math.max(34, reach + 6);
+    return { x: clamp(x, edge, Math.max(edge, this.size.width - edge)), reach };
+  }
+
   updatePins(pins) {
     const active = new Set();
     for (const pin of pins) {
@@ -216,8 +225,9 @@ export class TownOverlay {
         el.innerHTML = `${pin.icon ? `<span class="tp-icon">${pin.icon}</span>` : ''}${
           pin.label ? `<span class="tp-label">${pin.label}</span>` : ''
         }`;
+        el._reach = el.offsetWidth / 2;
       }
-      const x = clamp(pin.x, 34, Math.max(34, this.size.width - 34));
+      const { x } = this.fitPin(pin.id, pin.x);
       const y = clamp(pin.y, 78, Math.max(78, this.size.height - 28));
       const rx = Math.round(x * 2) / 2;
       const ry = Math.round(y * 2) / 2;
@@ -248,10 +258,12 @@ export class TownOverlay {
   // ARRIVAL
   // =========================================================================
   /** Covers the stage with the painting itself, exactly where `frame` shows it (see frameOf in townCamera.js). */
-  showPainting(url, { x, y, wide, high }) {
+  /** `picture` is the address of a painting, a canvas, or null for a plain dark cover. */
+  showPainting(picture, { x, y, wide, high }) {
     this.cover ??= createElement('town-cover', this.root);
+    if (picture instanceof HTMLCanvasElement) this.cover.replaceChildren(picture);
     Object.assign(this.cover.style, {
-      backgroundImage: `url("${url}")`,
+      backgroundImage: typeof picture === 'string' ? `url("${picture}")` : '',
       width: `${100 / wide}%`,
       height: `${100 / high}%`,
       left: `${(50 - x / wide)}%`,

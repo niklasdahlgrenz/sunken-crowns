@@ -86,6 +86,8 @@ button:active:not(:disabled) {
   position: fixed;
   inset: 0;
   cursor: pointer;
+  touch-action: none; /* fingers move the island, see src/battle/fingers.js */
+  -webkit-tap-highlight-color: transparent; /* or every tap tints the whole picture */
 }
 
 #tilt-shift {
@@ -1079,24 +1081,29 @@ kbd {
   background: linear-gradient(180deg, rgba(22, 32, 54, 0.98) 0%, rgba(13, 19, 34, 0.99) 100%);
   border: 2px solid var(--gold);
   box-shadow: var(--shadow-lg);
-  overflow: hidden;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold-dim) transparent;
 }
 
+/* It stands in the corner, without taking any room, and stays there when the whole box scrolls. */
 .modal-close-x {
-  position: absolute;
-  top: 12px;
-  right: 14px;
+  position: sticky;
+  top: -10px; /* counted from inside the padding */
+  flex-shrink: 0;
+  align-self: flex-end;
   width: 30px;
   height: 30px;
+  margin: -10px -10px -20px 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
+  background: #293449;
   color: var(--text-light);
   font-size: 14px;
   font-weight: 800;
 }
 
 .modal-close-x:hover {
-  background: rgba(227, 91, 82, 0.35);
+  background: #66414c;
 }
 
 .npc-dialog-head {

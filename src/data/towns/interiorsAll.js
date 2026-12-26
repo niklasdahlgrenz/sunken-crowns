@@ -65,6 +65,7 @@ export const EXTRA_INTERIOR_SCENES = {
         ],
       },
     ],
+    outline: [[5.5, 36], [25, 15], [65, 10], [94, 27.5], [89, 71], [33, 95], [11, 86]],
     windows: [
       { x: 38.0, y: 31.5, w: 9.0, h: 14.5, base: 47.0, color: [1, 0.96, 0.82], glow: 0.44, reach: 4.0, pool: 10 },
       { x: 26.0, y: 36.5, w: 1.8, h: 4.5, base: 68.0, kind: 'lantern', reach: 4.5, pool: 5 },
@@ -127,6 +128,7 @@ export const EXTRA_INTERIOR_SCENES = {
         shape: [[42.4, 59.5], [48.8, 59.5], [48.2, 76.5], [42.4, 76.5]],
       },
     ],
+    outline: [[1.5, 36], [27, 5], [78, 5], [98, 36], [90, 95], [8, 95]],
     windows: [
       { x: 35.8, y: 22.0, w: 9.0, h: 21.0, base: 44.0, color: [1, 0.94, 0.78], glow: 0.48, reach: 4.5, pool: 11 },
       { x: 21.6, y: 37.5, w: 1.8, h: 4.5, base: 70.0, kind: 'lantern', reach: 4.5, pool: 5 },
@@ -184,6 +186,7 @@ export const EXTRA_INTERIOR_SCENES = {
         shape: [[43.0, 75.8], [49.0, 75.8], [49.0, 87.6], [43.0, 87.6]],
       },
     ],
+    outline: [[2.5, 35], [21, 8.5], [79.5, 8.5], [97, 35], [90, 88], [11, 88]],
     windows: [
       { x: 39.5, y: 33.5, w: 7.5, h: 17.5, base: 50.0, color: [1, 0.94, 0.78], glow: 0.44, reach: 4.0, pool: 10 },
       { x: 60.2, y: 33.5, w: 7.5, h: 17.5, base: 50.0, color: [1, 0.94, 0.78], glow: 0.44, reach: 4.0, pool: 10 },
@@ -255,6 +258,7 @@ export const EXTRA_INTERIOR_SCENES = {
         ],
       },
     ],
+    outline: [[3.5, 27], [24, 8], [72, 5], [96.5, 22], [91, 81], [25, 96.5], [9, 89]],
     windows: [
       { x: 44.8, y: 31.8, w: 9.2, h: 16.5, base: 53.5, color: [1, 0.96, 0.84], glow: 0.46, reach: 4.5, pool: 11 },
       { x: 83.4, y: 65.5, w: 4.2, h: 5.0, base: 72.0, kind: 'hearth', reach: 4.2, pool: 8 },
@@ -393,6 +397,7 @@ export const EXTRA_INTERIOR_SCENES = {
         ],
       },
     ],
+    outline: [[3, 44], [23, 8.5], [77.5, 8.5], [97, 44], [92, 92], [9, 92]],
     windows: [
       { x: 36.0, y: 28.5, w: 6.5, h: 15.5, base: 45.5, color: [1, 0.88, 0.66], glow: 0.48, reach: 4.2, pool: 10 },
       { x: 64.0, y: 28.5, w: 6.5, h: 15.5, base: 45.5, color: [1, 0.88, 0.66], glow: 0.48, reach: 4.2, pool: 10 },
@@ -456,6 +461,7 @@ export const EXTRA_INTERIOR_SCENES = {
         shape: [[41.2, 70.0], [42.4, 68.4], [45.2, 68.6], [45.8, 71.2], [45.4, 79.2], [41.4, 79.2]],
       },
     ],
+    outline: [[2, 32], [21, 6.5], [79, 6.5], [98, 32], [93, 95], [7.5, 95]],
     windows: [
       { x: 32.0, y: 27.5, w: 6.5, h: 21.0, base: 49.5, color: [0.82, 0.86, 1], glow: 0.42, reach: 4.2, pool: 9 },
       { x: 50.0, y: 27.0, w: 9.5, h: 22.0, base: 49.5, color: [0.88, 0.86, 1], glow: 0.45, reach: 4.5, pool: 10 },
@@ -539,6 +545,7 @@ export const EXTRA_INTERIOR_SCENES = {
         shape: [[34.5, 65.5], [37.5, 58.8], [43.8, 62.5], [43.2, 76.5], [40.2, 80.2], [35.4, 76.5]],
       },
     ],
+    outline: [[3, 33], [26, 7], [75, 7], [97, 33], [90, 88], [58, 95], [14, 90]],
     windows: [
       { x: 36.0, y: 29.5, w: 7.0, h: 21.0, base: 49.2, color: [0.92, 0.98, 0.96], glow: 0.45, reach: 4.5, pool: 10 },
       { x: 63.5, y: 29.5, w: 7.0, h: 21.0, base: 49.2, color: [0.92, 0.98, 0.96], glow: 0.45, reach: 4.5, pool: 10 },
@@ -617,6 +624,7 @@ export const EXTRA_INTERIOR_SCENES = {
         ],
       },
     ],
+    outline: [[3.5, 25], [18, 22], [18, 11], [63.5, 4.5], [96.5, 23], [93.5, 70], [34, 96.5], [29, 82], [10, 90], [6.5, 76]],
     windows: [
       { x: 29.5, y: 29.5, w: 5.0, h: 17.0, base: 51.0, color: [1, 0.88, 0.66], glow: 0.42, reach: 3.8, pool: 8 },
       { x: 56.5, y: 24.0, w: 5.0, h: 16.0, base: 45.2, color: [1, 0.88, 0.66], glow: 0.42, reach: 3.8, pool: 8 },
@@ -683,6 +691,7 @@ export const EXTRA_INTERIOR_SCENES = {
         ],
       },
     ],
+    outline: [[3.5, 45], [25, 9], [76, 9], [97, 45], [88, 92], [12, 92]],
     windows: [
       { x: 36.0, y: 26.0, w: 6.2, h: 19.5, base: 46.8, color: [1, 0.90, 0.68], glow: 0.44, reach: 4.2, pool: 9 },
       { x: 50.0, y: 26.0, w: 6.2, h: 19.5, base: 46.8, color: [1, 0.90, 0.68], glow: 0.44, reach: 4.2, pool: 9 },
@@ -713,6 +722,8 @@ export const EXTRA_INTERIOR_SCENES = {
     things: [
       {
         name: 'back-wall', base: 43.8, edge: 0, haze: 0, shadow: false,
+        // Its left end is the back half of the left wall and stands where that one ends, or a black gap opens between them.
+        foot: [[20.2, 60.0], [25.5, 43.8], [76.2, 43.8]],
         shape: [[20.0, 0], [76.2, 0], [76.0, 44.0], [45.0, 44.0], [44.0, 46.5], [32.0, 47.0], [29.5, 60.0], [20.0, 60.0]],
       },
       {
@@ -746,9 +757,10 @@ export const EXTRA_INTERIOR_SCENES = {
         ],
       },
     ],
+    outline: [[2.5, 37], [25, 8.5], [75, 8.5], [97.5, 37], [92, 92], [8, 92]],
     windows: [
-      { x: 49.5, y: 26.2, w: 12.0, h: 15.0, base: 44.0, color: [1, 0.94, 0.74], glow: 0.48, reach: 4.5, pool: 11 },
-      { x: 64.5, y: 26.2, w: 9.0, h: 15.0, base: 44.0, color: [1, 0.94, 0.74], glow: 0.46, reach: 4.2, pool: 10 },
+      { x: 50.1, y: 26.2, w: 11.2, h: 13.2, base: 44.3, color: [1, 0.94, 0.74], glow: 0.48, reach: 4.5, pool: 11 },
+      { x: 64.5, y: 26.2, w: 7.2, h: 13.2, base: 44.3, color: [1, 0.94, 0.74], glow: 0.46, reach: 4.2, pool: 10 },
       { x: 19.5, y: 37.5, w: 1.8, h: 4.2, base: 72.0, kind: 'lantern', reach: 4.5, pool: 5 },
       { x: 42.0, y: 25.0, w: 1.5, h: 3.8, base: 44.0, kind: 'lantern', reach: 4.2, pool: 5 },
       { x: 58.5, y: 25.0, w: 1.5, h: 3.8, base: 44.0, kind: 'lantern', reach: 4.2, pool: 5 },
@@ -820,6 +832,7 @@ export const EXTRA_INTERIOR_SCENES = {
         ],
       },
     ],
+    outline: [[3.5, 48], [12, 20], [25, 7], [75.5, 7], [89, 21], [96.5, 48], [92, 83], [82, 93], [18, 93], [8, 83]],
     windows: [
       { x: 49.8, y: 31.2, w: 6.0, h: 11.5, base: 45.5, color: [1, 0.86, 0.56], glow: 0.45, reach: 3.8, pool: 8 },
       { x: 63.6, y: 31.2, w: 6.0, h: 11.5, base: 45.5, color: [1, 0.86, 0.56], glow: 0.45, reach: 3.8, pool: 8 },

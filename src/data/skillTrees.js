@@ -64,7 +64,7 @@ export const REACTION_SKILLS = Object.freeze({
     icon: '🃏',
     cost: 35,
     heroes: ['dorian', 'kaelen', 'vaan'],
-    desc: 'When struck from within 2 tiles, flips a counter-bolt for 55% power and inflicts MARKED.',
+    desc: 'When struck from within 2 tiles, flips a counter-bolt for 72% of ATK or MAG, whichever is higher, and inflicts MARKED.',
   },
 });
 

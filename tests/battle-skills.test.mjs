@@ -26,7 +26,8 @@ describe('attacks', () => {
     const { events, exp } = use('sky_jump', attacker, [attacker, target], [4, 4]);
     assert.deepEqual(events, [
       {
-        type: 'damage', unit: target, amount, hp: 100 - amount, crit: false, tags, killed: false, source: 'skill',
+        type: 'damage', unit: target, amount, hp: 100 - amount, crit: false, tags, killed: false, stopped: false,
+        source: 'skill',
       },
     ]);
     assert.deepEqual([attacker.mp, attacker.acted, exp], [20 - SKILLS.sky_jump.mpCost, true, 15]);

@@ -5,10 +5,14 @@ import { readdirSync } from 'node:fs';
 import { CAST, FIGURES, PAINTED_PORTRAITS, SHEETS } from '../src/data/spriteCast.js';
 import { FIGURE_RIGS } from '../src/data/figureRigs.js';
 import { TOWNSPEOPLE_PORTRAITS, TOWNSPEOPLE_SHEETS } from '../src/data/townspeopleArt.js';
-import { TOWN_SCENES } from '../src/data/townScenes.js';
+import { loadAllTownScenes } from '../src/data/townScenes.js';
 import { TOWNSFOLK } from '../src/data/townsfolk.js';
-import { TRIAD_CHALLENGERS } from '../src/data/triad.js';
+import { CONTRACTS } from '../src/data/contracts.js';
+import { ENEMY_ARCHETYPES } from '../src/data/roster.js';
+import { TRIAD_CARDS, TRIAD_CHALLENGERS } from '../src/data/triad.js';
 import { WORLD_CITIES, WORLD_SHOPS } from '../src/data/worldData.js';
+
+const TOWN_SCENES = await loadAllTownScenes();
 
 const DATA_DIR = new URL('../src/data/', import.meta.url);
 const assets = new Set(readdirSync(new URL('../assets/', import.meta.url)));
@@ -55,7 +59,7 @@ test('dyes recolour the garment and leave the face alone', () => {
   const cloth = {
     sorceress: [84, 66, 120], arcanist: [84, 66, 110], ranger: [86, 120, 58], huntress: [86, 120, 66],
     halberdier: [130, 40, 48], hooded_sage: [70, 62, 110], pikeman: [150, 30, 45], knight: [52, 86, 140],
-    dorian: [58, 88, 140],
+    dorian: [58, 88, 140], tilda: [90, 74, 110], tamsin: [70, 112, 96],
   };
   const face = { sorceress: [520, 250], arcanist: [530, 285], knight: [210, 245] };
   const wear = (dyes, rgb, [x, y]) => {
@@ -102,6 +106,19 @@ test('Step 1 bespoke townspeople (Mina, Lola Sabel, Amihan) use their own sprite
     assert.equal(PAINTED_PORTRAITS[key]?.art, portraitFile);
     assert.ok(assets.has(portraitFile), portraitFile);
   }
+});
+
+test('captains with a painted portrait show it in battle and on their card', () => {
+  const portraits = { captain_reyna: 'captain_reyna', warlord_hadrik: 'hadrik', sir_aldric: 'sir_aldric' };
+  for (const [archetype, portrait] of Object.entries(portraits)) {
+    const key = ENEMY_ARCHETYPES[archetype].spriteKey;
+    assert.equal(PAINTED_PORTRAITS[key]?.art, `portrait_${portrait}.jpg`);
+    const card = Object.values(TRIAD_CARDS).find(({ name }) => name.startsWith(ENEMY_ARCHETYPES[archetype].name));
+    assert.equal(card.spriteKey, key, card.name);
+  }
+  const elder = CONTRACTS.flatMap((c) => [...c.introDialogue, ...c.victoryDialogue]).filter((b) => b.speaker === 'Elder Mateo');
+  assert.ok(elder.length > 0);
+  for (const { spriteKey } of elder) assert.equal(spriteKey, 'elder_mateo');
 });
 
 test('Step 2 bespoke townspeople have valid sheets, portraits, and two-leg walking rigs', () => {

@@ -110,9 +110,10 @@ export const INTERIOR_MINA_CURIOS = {
       ],
     },
   ],
+  outline: [[1, 31], [13, 5], [87, 5], [98, 32], [95, 36], [91, 95], [9, 95], [5, 36]],
   windows: [
     // Golden highland daylight streaming through the left & back windows.
-    { x: 27.6, y: 34.0, w: 3.6, h: 11.5, base: 52.0, color: [1, 0.95, 0.78], glow: 0.42, reach: 3.8, pool: 9 },
+    { x: 27.6, y: 34.0, w: 3.6, h: 11.5, base: 52.0, wall: 72, slope: -4, color: [1, 0.95, 0.78], glow: 0.42, reach: 3.8, pool: 9 },
     { x: 40.5, y: 27.5, w: 5.6, h: 11.2, base: 46.5, color: [1, 0.95, 0.80], glow: 0.40, reach: 3.4, pool: 8 },
     // Warm brass hanging lanterns, counter lantern, wall sconce, and mantel oil lamp.
     { x: 67.8, y: 18.2, w: 1.4, h: 2.6, base: 47.2, kind: 'lantern', reach: 4.5, pool: 5 },

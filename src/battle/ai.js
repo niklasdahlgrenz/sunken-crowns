@@ -30,6 +30,7 @@ import {
   isOnHold,
   tileKey,
 } from './rules.js';
+import { adjustElevation, getBlastDamage } from './tale.js';
 import { SKILLS } from '../data/roster.js';
 
 const MP_PRICE = 0.3; // HP one MP is worth, so a free attack finishes off the dying
@@ -172,7 +173,7 @@ function surveyScene(grid, units, unit, foes) {
         getMoveRange(ally, grid) +
         Math.max(0, ...getNextTurnSkills(ally, grid).map((s) => getWeatherAdjustedMaxRange(grid, s)));
       if (dist <= maxReach) {
-        const readiness = 0.55 + Math.min(1, ally.ct / TURN_CT) * 0.45;
+        const readiness = 0.55 + Math.max(0, Math.min(1, ally.ct / TURN_CT)) * 0.45;
         pressure += (ally.stats.atk + ally.stats.mag) * 0.3 * readiness;
       }
     }
@@ -230,7 +231,8 @@ function rateTile(scene, ghost) {
   const hpRatio = ghost.hp / Math.max(1, ghost.stats.maxHp);
   const baseCaution = isRanged ? RANGED_CAUTION : MELEE_CAUTION;
   const woundMult = hpRatio < 0.5 ? 1 + (0.5 - hpRatio) * 1.4 : 1;
-  let value = h * 0.5 - tileDanger * baseCaution * woundMult;
+  const height = scene.grid.tale ? adjustElevation(scene.grid, h) : h; // there are days when low ground is the better one
+  let value = height * 0.5 - tileDanger * baseCaution * woundMult;
 
   // Avoid stepping into guaranteed lethal focus fire when alternatives exist.
   if (tileDanger >= ghost.hp && ghost.hp > 0) {
@@ -371,7 +373,14 @@ function scoreKegBlast(scene, ghost, cast, startKegs) {
     for (const u of cast) {
       if (!u.alive) continue;
       if (Math.max(Math.abs(u.gx - keg.gx), Math.abs(u.gz - keg.gz)) > 1) continue;
-      const dmg = Math.max(18, Math.round(u.stats.maxHp * 0.26));
+      let dmg = Math.max(18, Math.round(u.stats.maxHp * 0.26));
+      if (scene.grid.tale) dmg = getBlastDamage(scene.grid, u, dmg);
+      if (dmg < 0) {
+        // The blast only warms this one.
+        const healed = Math.min(-dmg, u.stats.maxHp - u.hp);
+        score += u.team === ghost.team ? healed : -healed;
+        continue;
+      }
       const hpLeft = getHpAfter(u, dmg);
       const dealt = u.hp - hpLeft;
       const killed = hpLeft === 0 ? 1 : 0;
@@ -510,7 +519,7 @@ function rateHit(scene, ghost, cast, skill, target, { amount, critChance }) {
   if (skill.inflict === 'chill') {
     lasting += (STATUS_TURNS - statuses.chill) * Math.min(CHILL_SLOW, stats.mov - 1) * 1.5;
   }
-  if (skill.delayCt) lasting += (Math.min(ct, skill.delayCt) / TURN_CT) * nextTurn;
+  if (skill.delayCt) lasting += (Math.max(0, Math.min(ct, skill.delayCt)) / TURN_CT) * nextTurn;
   if (skill.knockback) lasting += rateKnockback(scene, ghost, cast, target);
 
   // Gently prioritize high-leverage healers when damage is otherwise comparable.

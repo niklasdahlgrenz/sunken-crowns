@@ -5,9 +5,12 @@ import assert from 'node:assert/strict';
 import { before, describe, test } from 'node:test';
 
 import { CHAPTERS } from '../src/data/chapters.js';
+import { AREAS } from '../src/data/areas.js';
+import { getCityScenes, getCitySpots, getWalkScene } from '../src/data/cityScenes.js';
 import { CONTRACTS } from '../src/data/contracts.js';
 import { HERO_ORDER } from '../src/data/roster.js';
 import { COMPANION_BANTER, TOWNSFOLK, getAllTownsfolk, getTownsfolkLines } from '../src/data/townsfolk.js';
+import { HOURS } from '../src/data/townHours.js';
 import { TRIAD_CHALLENGERS, TRIAD_TOURNAMENTS } from '../src/data/triad.js';
 import { WORLD_CITIES, WORLD_EVENTS } from '../src/data/worldData.js';
 import { installStorage } from './helpers/browserless.mjs';
@@ -15,6 +18,7 @@ import { installStorage } from './helpers/browserless.mjs';
 installStorage();
 const { CampaignState } = await import('../src/state.js');
 
+const SCENES = WORLD_CITIES.flatMap((city) => getCityScenes(city.id)); // the cities and their areas
 const PEOPLE = getAllTownsfolk();
 const MAX_LINE = 110; // four rows of a speech bubble
 const isSpoken = (text) => text.length > 0 && text.length <= MAX_LINE && !/['"]/.test(text);
@@ -34,6 +38,7 @@ function forEveryStage(visit) {
     ...CHAPTERS.slice(3).map(({ id }) => () => camp.completeChapter(id)),
     () => camp.world.keyItems.push('mist_hollow_chart'),
     ...TRIAD_TOURNAMENTS.map(({ id }) => () => camp.world.tournamentsWon.push(id)),
+    ...HOURS.map((hour) => () => camp.passTime(hour)),
     ...WORLD_EVENTS.map(({ id }) => () => Object.assign(camp.world, { activeEventId: id })),
   ];
   for (const step of steps) {
@@ -51,10 +56,11 @@ function assertConditionsTurn(lines) {
 
 describe('townsfolk', () => {
   test('three to five people live in every city, each with a name of their own', () => {
-    assert.deepEqual(Object.keys(TOWNSFOLK), WORLD_CITIES.map((city) => city.id));
-    for (const people of Object.values(TOWNSFOLK)) assert.ok(people.length >= 3 && people.length <= 5);
+    const cities = WORLD_CITIES.map((city) => city.id);
+    assert.deepEqual(Object.keys(TOWNSFOLK).filter((id) => !AREAS[id]), cities);
+    for (const id of cities) assert.ok(TOWNSFOLK[id].length >= 3 && TOWNSFOLK[id].length <= 5);
     for (const key of ['id', 'name']) assert.equal(new Set(PEOPLE.map((p) => p[key])).size, PEOPLE.length, key);
-    const taken = WORLD_CITIES.flatMap((city) => city.spots.map((spot) => spot.name));
+    const taken = WORLD_CITIES.flatMap((city) => getCitySpots(city.id).map((spot) => spot.name));
     for (const { name, role } of PEOPLE) {
       assert.ok(role);
       assert.ok(!taken.includes(name), name);
@@ -62,9 +68,9 @@ describe('townsfolk', () => {
   });
 
   test('they stroll inside the painting and stop next to nobody else’s place', () => {
-    for (const city of WORLD_CITIES) {
-      const places = [...city.spots, city.secretSpot, ...city.extraSecrets];
-      for (const { id, speed, route } of TOWNSFOLK[city.id]) {
+    for (const { id: sceneId } of SCENES) {
+      const places = [...getWalkScene(sceneId).spots, ...new CampaignState().getSceneSecrets(sceneId)];
+      for (const { id, speed, route } of TOWNSFOLK[sceneId] ?? []) {
         assert.ok(speed >= 3.5 && speed <= 8, id);
         assert.ok(route.length >= 2, id);
         for (const { x, y, wait = 0 } of route) {
@@ -78,9 +84,9 @@ describe('townsfolk', () => {
   });
 
   test('nobody looks like an NPC of the same city', () => {
-    for (const city of WORLD_CITIES) {
-      const taken = city.spots.filter((spot) => spot.kind === 'npc').map((spot) => spot.spriteKey);
-      const figures = TOWNSFOLK[city.id].map((person) => person.spriteKey);
+    for (const city of SCENES) {
+      const taken = getWalkScene(city.id).spots.filter((spot) => spot.kind === 'npc').map((spot) => spot.spriteKey);
+      const figures = (TOWNSFOLK[city.id] ?? []).map((person) => person.spriteKey);
       assert.deepEqual(figures.filter((key) => taken.includes(key)), [], city.id);
       assert.equal(new Set(figures).size, figures.length, city.id);
     }
@@ -108,7 +114,7 @@ describe('townsfolk', () => {
 
 describe('NPCs', () => {
   test('always have something to say', () => {
-    const npcs = WORLD_CITIES.flatMap((city) => city.spots).filter((spot) => spot.kind === 'npc');
+    const npcs = WORLD_CITIES.flatMap((city) => getCitySpots(city.id)).filter((spot) => spot.kind === 'npc');
     forEveryStage((camp) => {
       for (const npc of npcs) assert.match(npc.getDialogue(camp), /^“[^'"]+”$/, npc.id);
     });
@@ -131,7 +137,7 @@ describe('company banter', () => {
   test('a hero who waits in a city never walks there, so has no line for it', () => {
     for (const { id, speakerId, cityId } of COMPANION_BANTER) {
       assert.ok(HERO_ORDER.includes(speakerId), id);
-      if (cityId) assert.ok(!isHome(WORLD_CITIES.find((city) => city.id === cityId), speakerId), id);
+      if (cityId) assert.ok(!isHome(getWalkScene(cityId), speakerId), id);
     }
   });
 

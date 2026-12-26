@@ -250,10 +250,10 @@ describe('End-to-end story pacing, starter gear progression, and Items Screen UI
       assert.ok(bossScore > prevBossScore, `${ch.code} boss power ${bossScore} <= ${prevBossScore}`);
       prevBossScore = bossScore;
     }
-    // Verify smoothed Act I -> Act II bridge: Ch. III (5) -> Ch. IV (7) -> Ch. V (9) -> Ch. VI (10) -> Ch. VII (11)
+    // No step is larger than two levels, and the last chapters do not run away from a company that only follows the story.
     assert.deepEqual(
       storyOrder.map((c) => c.recommendedLevel),
-      [1, 3, 5, 7, 9, 10, 11]
+      [1, 3, 5, 7, 8, 8, 9]
     );
   });
 

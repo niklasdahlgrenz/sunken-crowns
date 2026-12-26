@@ -11,7 +11,9 @@ import { TRIAD_CARDS } from '../src/data/triad.js';
 import { WORLD_CITIES, WORLD_SHOPS } from '../src/data/worldData.js';
 import { ALL_INTERIORS } from '../src/data/interiors.js';
 import { CITY_LAYOUTS } from '../src/data/cityLayouts.js';
-import { TOWN_SCENES } from '../src/data/townScenes.js';
+import { loadAllTownScenes } from '../src/data/townScenes.js';
+
+const TOWN_SCENES = await loadAllTownScenes();
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 

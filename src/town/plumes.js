@@ -1,5 +1,5 @@
 import { CELL } from './particles.js';
-import { groundPoint, uprightPoint } from './perspective.js';
+import { uprightPoint } from './perspective.js';
 import { windAt } from './wind.js';
 
 // What rises from fixed places in a town: chimney smoke, steam, the embers and smoke of fires, the spray of waterfalls.

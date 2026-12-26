@@ -210,24 +210,26 @@ const VERTEX = /* glsl */ `
 
 const FRAGMENT = /* glsl */ `
   uniform sampler2D uSheet;
+  uniform vec3 uAir; // the light of the hour; what shines by itself does without it
   varying vec2 vSheet;
   varying vec4 vTint;
   varying float vAlpha;
   varying float vDetail;
   void main() {
     vec4 paint = textureLod(uSheet, vSheet, vDetail) * vAlpha;
-    gl_FragColor = vec4(paint.rgb * vTint.rgb, paint.a * (1.0 - vTint.a));
+    gl_FragColor = vec4(paint.rgb * vTint.rgb * mix(uAir, vec3(1.0), vTint.a), paint.a * (1.0 - vTint.a));
   }
 `;
 
 export class ParticleKit {
-  constructor() {
+  /** `light` holds the uniforms the whole town shares. */
+  constructor(light) {
     this.sheet = paintSheet();
     this.pixels = { value: 1 };
     this.card = new THREE.PlaneGeometry(1, 1);
     this.material = new THREE.ShaderMaterial({
       ...PAINTED,
-      uniforms: { uSheet: { value: this.sheet }, uPixels: this.pixels },
+      uniforms: { uSheet: { value: this.sheet }, uPixels: this.pixels, uAir: light.uAir },
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
     });
@@ -264,6 +266,13 @@ class ParticleGroup {
     }
     this.points = new THREE.Mesh(geometry, material);
     this.points.frustumCulled = false;
+    this.level = 1;
+  }
+
+  /** How visible the whole group is, 0..1: birds sleep at night, stars wait for it. */
+  setLevel(level) {
+    this.level = level;
+    this.points.visible = level > 0.01;
   }
 
   /** What particle `i` looks like. `light` 1 adds its colour like a flame, 0 paints it. */
@@ -275,7 +284,7 @@ class ParticleGroup {
 
   /** Where it is right now. `stretch`: its height compared to its width. */
   move(i, x, y, z, alpha, size, spin = 0, stretch = 1) {
-    this.place.setXYZW(i, x, y, z, alpha);
+    this.place.setXYZW(i, x, y, z, alpha * this.level);
     this.shape.setXYZ(i, size, spin, stretch);
   }
 

@@ -4,9 +4,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { access, readFile } from 'node:fs/promises';
 
-import { TOWN_SCENES } from '../src/data/townScenes.js';
+import { loadAllTownScenes } from '../src/data/townScenes.js';
 import { asList, continued, toPercent, toSheet } from '../src/town/sheet.js';
 import { stampOf } from '../tools/stamp.js';
+
+const TOWN_SCENES = await loadAllTownScenes();
 
 const folder = new URL('../assets/towns/', import.meta.url);
 

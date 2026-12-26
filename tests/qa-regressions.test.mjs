@@ -98,6 +98,7 @@ test('startNewGamePlus resets beatenChallengers while preserving Triad cards and
   const ok = camp.startNewGamePlus();
   assert.equal(ok, true);
   assert.equal(camp.triad.beatenChallengers.length, 0, 'NG+ should reset beaten challengers for fresh clears');
+  assert.equal(camp.triad.playedChallengers.length, 0, 'NG+ should invite to every table again');
   assert.equal(camp.triad.ownedCards[uniqueCardId], 1, 'NG+ should preserve owned cards');
   assert.equal(camp.triad.deck.length, 5, 'NG+ should preserve player deck');
 });

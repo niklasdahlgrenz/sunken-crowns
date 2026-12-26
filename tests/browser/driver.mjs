@@ -2,10 +2,10 @@
 // Needs Node 22+ (global WebSocket) and an installed Chrome, Edge or Chromium. Set BROWSER_BIN to use another binary.
 // It always starts a separate headless browser with a throwaway profile, so it never touches your own browser.
 
-import { spawn } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, rmSync } from 'node:fs';
+import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir, totalmem } from 'node:os';
 import path from 'node:path';
 
 const CANDIDATES = [
@@ -28,10 +28,63 @@ export function findBrowser() {
   return CANDIDATES.find((bin) => bin && existsSync(bin)) || null;
 }
 
+const PROFILE = 'sunken-crowns-'; // the folders in which browsers keep their things while a test runs
+const OLD = 2 * 60 * 60 * 1000; // milliseconds after which nobody can still be using one
+
+// Every browser takes about a gigabyte. Runs that start at the same time, in this folder or in another copy of the project, wait
+// for each other, so that the computer never has to page: a slot is a folder that only one of them can make.
+const SLOTS = Math.max(1, Math.min(4, Math.floor(totalmem() / (7 * 2 ** 30))));
+
+const isRunning = (pid) => {
+  try {
+    return process.kill(pid, 0);
+  } catch {
+    return false;
+  }
+};
+
+/** Waits for a free slot and returns the function that gives it back. */
+async function takeSlot() {
+  for (;;) {
+    for (let i = 0; i < SLOTS; i++) {
+      const slot = path.join(tmpdir(), `${PROFILE}slot-${i}-${process.pid}`);
+      const others = (await readdir(tmpdir())).filter((name) => name.startsWith(`${PROFILE}slot-${i}-`));
+      const taken = others.filter((name) => isRunning(Number(name.split('-').at(-1))));
+      if (taken.length > 0) continue;
+      await mkdir(slot, { recursive: true });
+      await sleep(60); // somebody else may have had the same idea: the lower number stays
+      const rivals = (await readdir(tmpdir())).filter((name) => name.startsWith(`${PROFILE}slot-${i}-`)).map((name) => Number(name.split('-').at(-1)));
+      const free = () => rmSync(slot, { recursive: true, force: true });
+      if (rivals.filter(isRunning).every((pid) => pid >= process.pid)) return free;
+      free();
+    }
+    await sleep(700 + Math.random() * 600);
+  }
+}
+
+/** Removes a few of the profiles that earlier runs had to leave behind. Nobody waits for it. */
+async function sweepProfiles() {
+  try {
+    const names = (await readdir(tmpdir())).filter((name) => name.startsWith(PROFILE));
+    let left = 4;
+    for (const name of names) {
+      const folder = path.join(tmpdir(), name);
+      if (Date.now() - (await stat(folder)).mtimeMs < OLD) continue;
+      await rm(folder, { recursive: true, force: true });
+      if (--left === 0) return;
+    }
+  } catch {
+    // somebody else was quicker
+  }
+}
+
 export async function launchBrowser({ width = 1366, height = 820, args = [] } = {}) {
   const bin = findBrowser();
   if (!bin) throw new Error('No Chrome, Edge or Chromium found. Set BROWSER_BIN to its path.');
-  const profile = await mkdtemp(path.join(tmpdir(), 'sunken-crowns-'));
+  const freeSlot = await takeSlot();
+  process.once('exit', freeSlot);
+  sweepProfiles();
+  const profile = await mkdtemp(path.join(tmpdir(), PROFILE));
   const extraEnvArgs = process.env.BROWSER_ARGS ? process.env.BROWSER_ARGS.split(/\s+/).filter(Boolean) : [];
   const linuxGlArgs =
     process.platform === 'linux' && !args.some((a) => a.startsWith('--use-gl')) && !extraEnvArgs.some((a) => a.startsWith('--use-gl'))
@@ -64,7 +117,11 @@ export async function launchBrowser({ width = 1366, height = 820, args = [] } = 
     ],
     { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'] }
   );
-  const killChild = () => child.kill();
+  // On Windows the helpers of a browser outlive it, and keep its memory, unless they are ended with it.
+  const killChild = () => {
+    if (process.platform !== 'win32' || child.exitCode !== null) child.kill();
+    else spawnSync('taskkill', ['/PID', child.pid, '/T', '/F'], { stdio: 'ignore', windowsHide: true });
+  };
   process.once('exit', killChild);
 
   const endpoint = await new Promise((resolve, reject) => {
@@ -113,9 +170,17 @@ export async function launchBrowser({ width = 1366, height = 820, args = [] } = 
     async close() {
       const exited = new Promise((resolve) => child.once('exit', resolve));
       send('Browser.close').catch(() => {}); // it may be gone before it answers
-      await Promise.race([exited, sleep(4000).then(killChild)]);
+      await Promise.race([exited, sleep(1200).then(killChild)]);
+      freeSlot();
       process.removeListener('exit', killChild);
-      await rm(profile, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 }).catch(() => {});
+      // On a busy computer Windows may go on listing a browser that has ended, and never says so. Without this the script would
+      // wait for that forever.
+      socket.close();
+      child.unref();
+      for (const pipe of child.stdio) pipe?.destroy();
+      // Windows holds on to a few files for a while after the browser is gone. Nobody should wait for that: what is left
+      // over goes when another browser starts.
+      await Promise.race([rm(profile, { recursive: true, force: true }).catch(() => {}), sleep(1500)]);
     },
   };
 }
@@ -183,6 +248,12 @@ async function openPage({ send, listeners, width, height }) {
       }
       throw new Error(`Timed out waiting for: ${expression}`);
     },
+    /** Another window: `touch` makes it a phone or a tablet that is used with fingers. */
+    async resize({ width, height, touch = false }) {
+      await call('Emulation.setTouchEmulationEnabled', { enabled: touch, maxTouchPoints: touch ? 5 : 1 });
+      await call('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: touch });
+      await sleep(200);
+    },
     async screenshot(file) {
       const png = file.endsWith('.png');
       const { data } = await call('Page.captureScreenshot', png ? { format: 'png' } : { format: 'jpeg', quality: 86 });
@@ -209,8 +280,28 @@ async function openPage({ send, listeners, width, height }) {
       if (!point) throw new Error(`Nothing to click for selector: ${selector}`);
       await page.clickAt(point.x, point.y);
     },
+    /** Fingers that go down at the first of their points, along the others, and up again: [[{ x, y }, …], …]. */
+    async slideFingers(...ways) {
+      const at = (i) => ways.map((way) => way[i]);
+      await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) });
+      for (let i = 1; i < ways[0].length; i++) {
+        await call('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i) });
+        await sleep(16);
+      }
+      await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    },
+    tap: (x, y) => page.slideFingers([{ x, y }]),
     async keyDown(key) {
       await call('Input.dispatchKeyEvent', { type: 'keyDown', key, code: keyCode(key) });
+    },
+    /** A key held down for a while on the focused element. Unlike `press` it also does what the browser does with the key. */
+    async hold(key, repeats) {
+      const held = { key, code: keyCode(key), windowsVirtualKeyCode: 13, text: '\r' };
+      for (let i = 0; i <= repeats; i++) {
+        await call('Input.dispatchKeyEvent', { type: 'keyDown', ...held, autoRepeat: i > 0 });
+        await sleep(30);
+      }
+      await call('Input.dispatchKeyEvent', { type: 'keyUp', ...held });
     },
     async keyUp(key) {
       await call('Input.dispatchKeyEvent', { type: 'keyUp', key, code: keyCode(key) });

@@ -182,6 +182,28 @@ button.triad-card.selected:hover {
   color: #ffd95c;
 }
 
+/* Embroidery: the raised numbers are sewn in gold thread, and a seam runs around them. */
+.triad-card.sewn .tc-ranks {
+  border: 0.14em dashed #ffc94d;
+  background: rgba(38, 22, 8, 0.9);
+}
+
+.rk.raised {
+  color: #ffc94d;
+  text-shadow: 0 0 0.35em rgba(255, 170, 40, 0.75), 0 1px 2px #000;
+}
+
+.tc-nail {
+  position: absolute;
+  top: 0.05em;
+  left: 50%;
+  z-index: 3;
+  font-size: 2em;
+  line-height: 1;
+  filter: drop-shadow(0 0.1em 0.12em rgba(0, 0, 0, 0.7));
+  transform: translateX(-50%);
+}
+
 .tc-elem {
   position: absolute;
   top: 0.4em;
@@ -321,6 +343,12 @@ button.triad-card.selected:hover {
   cursor: help;
 }
 
+.rule-chip.tale-chip {
+  color: #ffe8a3;
+  background: rgba(84, 52, 12, 0.82);
+  border-color: rgba(255, 201, 77, 0.6);
+}
+
 .rule-tip {
   position: absolute;
   top: calc(100% + 8px);
@@ -401,7 +429,7 @@ button.triad-card.selected:hover {
 
 .triad-rules-dialog ul {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(370px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(370px, 100%), 1fr));
   gap: 8px;
   min-height: 0;
   margin: 14px 0 16px;
@@ -448,6 +476,8 @@ button.triad-card.selected:hover {
 .rp-yours rect { fill: #2c65ae; stroke: #6bc4ff; stroke-width: 2; }
 .rp-theirs rect { fill: #9d2e3a; stroke: #ff7e75; stroke-width: 2; }
 .rp-won rect { stroke: #ffe066; stroke-width: 3; }
+.rp-sewn rect { stroke: #ffc94d; stroke-dasharray: 4 2.5; }
+.rp-sewn { fill: #ffc94d; }
 .rp-mark { font-size: 10px; fill: #22160a; }
 .rp-mark rect { fill: #ffe294; }
 .rp-rim { fill: none; stroke: var(--gold); stroke-width: 5; stroke-linecap: round; }
@@ -557,6 +587,39 @@ button.triad-card.selected:hover {
   align-items: center;
   gap: 18px;
   padding: 10px 18px 12px;
+}
+
+/* --- A guest match: over the whole page, or inside another screen --- */
+/* Above the battle and its windows, below voices, messages and the story theater. */
+.voyage-table {
+  position: fixed;
+  inset: 0;
+  z-index: 43;
+  overflow: auto;
+  color: var(--text-light);
+  background: #0a101e;
+  animation: tt-veil 0.3s ease-out;
+}
+
+/* There is no camp frame around it, so the cards may be larger. */
+.voyage-table .tt-arena {
+  --cell-h: clamp(96px, min((100vh - 226px) / 3, 14vw), 188px);
+}
+
+.tt-nail {
+  position: absolute;
+  inset: auto 0 6%;
+  display: grid;
+  justify-items: center;
+  font-size: 18px;
+  line-height: 1.2;
+  opacity: 0.85;
+}
+
+.tt-nail small {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gold-bright);
 }
 
 /* --- Both seats --- */
@@ -994,6 +1057,10 @@ button.triad-card.selected:hover {
     --cell-h: clamp(96px, min((100vh - 350px) / 3, 14vw), 188px);
   }
 
+  .voyage-table .tt-arena {
+    --cell-h: clamp(96px, min((100vh - 256px) / 3, 14vw), 200px);
+  }
+
   /* Both hands start at one height, however many lines the opponent has to say. */
   .tt-side {
     align-self: start;
@@ -1141,6 +1208,11 @@ button.triad-card.selected:hover {
   margin: 6px 0 4px;
   font: 700 28px/1.2 var(--font-serif);
   color: #fff6e0;
+}
+
+.guest .tt-result-box h2 {
+  margin-bottom: 12px;
+  text-wrap: balance;
 }
 
 .tt-actions {
@@ -1968,47 +2040,147 @@ button.triad-card.selected:hover {
    SMALL WINDOWS AND LESS MOTION
    ========================================================================= */
 @media (max-width: 1000px) {
+  .deck-builder,
+  .triad-chall-layout,
+  .cardmod-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .card-inspector {
+    display: none;
+  }
+}
+
+/* A match on a phone: the rival above the board, your own hand below it, everything in one view. */
+@media (max-width: 1000px) {
   .tt-arena {
-    --cell-h: clamp(92px, 19vw, 150px);
-    overflow: visible;
+    --cell-h: clamp(84px, min((100vh - 634px) / 3, 30vw), 150px);
+  }
+
+  /* There is no camp frame around a guest match, so the cards may be larger. */
+  .tt-arena.guest {
+    --cell-h: clamp(84px, min((100vh - 534px) / 3, 30vw), 150px);
   }
 
   .tt-bar {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 10px;
+    padding: 6px 12px 8px;
   }
 
-  .tt-table,
-  .deck-builder,
-  .triad-chall-layout {
+  .tt-rules {
+    grid-area: 2 / 1 / auto / span 2;
+    gap: 5px;
+  }
+
+  .tt-arena .rule-chip {
+    padding: 2px 8px;
+    font-size: 11px;
+  }
+
+  .tt-controls .btn-ghost {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+
+  .tt-table {
     grid-template-columns: minmax(0, 1fr);
+    align-content: space-evenly;
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  .tt-center {
+    justify-self: center;
+    gap: 6px;
+  }
+
+  .tt-side {
+    gap: 7px;
   }
 
   .tt-side.opponent {
     order: -1;
   }
 
-  .tt-hand {
-    grid-template-columns: repeat(5, minmax(0, var(--cell-w)));
+  .tt-side.player {
+    order: 1;
+    flex-direction: column-reverse;
   }
 
-  .tt-slot {
-    width: auto;
+  .tt-seat {
+    gap: 8px;
+    padding: 3px 12px 3px 3px;
+  }
+
+  .tt-side.opponent .tt-seat {
+    padding: 3px 3px 3px 12px;
+  }
+
+  .tt-seat img {
+    width: 34px;
+    height: 34px;
+  }
+
+  .tt-who strong {
+    font-size: 14px;
+  }
+
+  .tt-turn {
+    top: 9px;
+  }
+
+  .tt-side.opponent .tt-turn {
+    left: 12px;
+  }
+
+  .tt-hand {
+    grid-template-columns: repeat(5, auto);
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .tt-slot,
+  .tt-slot .triad-card {
+    --w: min(var(--cell-w), calc((100vw - 52px) / 5));
+    width: var(--w);
+    height: calc(var(--w) * 1.2);
   }
 
   .tt-slot:last-child {
     grid-column: auto;
   }
 
-  .tt-slot .triad-card {
-    --w: min(var(--cell-w), 17vw);
+  .tt-board {
+    gap: 6px;
+    padding: 8px;
   }
 
-  .card-inspector {
-    display: none;
+  .tt-foot {
+    display: grid;
+    place-items: center;
+    width: calc(100vw - 24px);
+    max-width: 560px;
+    min-height: 56px;
   }
 
-  .cardmod-list {
-    grid-template-columns: minmax(0, 1fr);
+  .tt-foot p {
+    padding: 4px 12px;
+    font-size: 12px;
+  }
+
+  .tt-callout {
+    padding: 8px 20px 10px;
+    font-size: 27px;
+  }
+
+  .tt-result-box {
+    padding: 20px 18px;
+  }
+
+  .tt-arena .tt-result-box h2 {
+    font-size: 24px;
   }
 }
 

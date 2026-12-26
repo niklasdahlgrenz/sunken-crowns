@@ -118,10 +118,10 @@ function readPart(part, bars) {
 /**
  * Arranges a track. Returns its `parts` (instrument, level, pan, echo), the `notes` sorted by time (`time` and
  * `length` in seconds, `part` as an index), its `length`, `loopStart` (null if it plays only once), the `beat` in
- * seconds, the `ambience` and the keys of all `samples` it needs.
+ * seconds, the `ambience`, the parts that take `rests` at an hour (as indexes) and the keys of all `samples` it needs.
  */
 export function arrange(track) {
-  const { song, form, loopFrom = 0, once = false, stretch = 1, bpm = song.bpm, ambience = {} } = track;
+  const { song, form, loopFrom = 0, once = false, stretch = 1, bpm = song.bpm, ambience = {}, rests = {} } = track;
   const { swing = 0 } = song;
   const stepSeconds = (60 / bpm / 4) * stretch;
   const random = createRandom(7);
@@ -164,6 +164,7 @@ export function arrange(track) {
     loopStart: once ? null : rowStarts[loopFrom] * stepSeconds,
     beat: 4 * stepSeconds,
     ambience,
+    rests: Object.fromEntries(Object.entries(rests).map(([hour, resting]) => [hour, resting.split(' ').map((name) => names.indexOf(name))])),
     samples: [...new Set([...used, ...around])],
   };
 }

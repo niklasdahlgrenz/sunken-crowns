@@ -27,7 +27,7 @@ function scale(samples, factor) {
   return samples;
 }
 
-function scaleToPeak(samples, peak) {
+export function scaleToPeak(samples, peak) {
   let max = 1e-9;
   for (const v of samples) max = Math.max(max, Math.abs(v));
   return scale(samples, peak / max);

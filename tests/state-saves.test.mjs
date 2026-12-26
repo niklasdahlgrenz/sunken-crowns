@@ -119,6 +119,45 @@ describe('save slots', () => {
     assert.equal(next.activeSlot, 2);
   });
 
+  test('nothing of what stands behind the title is saved before an adventure is open', () => {
+    const played = new CampaignState();
+    played.startNewGame(1);
+    played.completeChapter(1);
+    const saved = localStorage.getItem(slotKey(1));
+
+    const camp = new CampaignState();
+    camp.awaitAdventure();
+    camp.setDifficulty('veteran');
+    camp.commit();
+    assert.equal(localStorage.getItem(slotKey(1)), saved);
+    assert.equal(camp.load(), true);
+    assert.equal(camp.world.difficulty, 'tactical', 'an adventure keeps the difficulty it has');
+    camp.setDifficulty('story');
+    assert.equal(readSlot(1).world.difficulty, 'story', 'from now on every change is saved');
+  });
+
+  test('a new adventure begins with the difficulty chosen on the title', () => {
+    const camp = new CampaignState();
+    camp.awaitAdventure();
+    camp.setDifficulty('veteran');
+    assert.deepEqual([1, 2, 3].map((slot) => localStorage.getItem(slotKey(slot))), [null, null, null]);
+    camp.startNewGame(2);
+    assert.equal(readSlot(2).world.difficulty, 'veteran');
+    camp.startNewGame(3);
+    assert.equal(readSlot(3).world.difficulty, 'tactical', 'that of an adventure stays with it');
+  });
+
+  test('an adventure notices that another window has saved it', () => {
+    const camp = new CampaignState();
+    camp.startNewGame(2);
+    const change = { key: slotKey(2), newValue: '{}' };
+    assert.equal(camp.isWrittenElsewhere(change), true);
+    assert.equal(camp.isWrittenElsewhere({ ...change, key: slotKey(1) }), false, 'another slot');
+    assert.equal(camp.isWrittenElsewhere({ ...change, newValue: null }), false, 'deleted there');
+    camp.awaitAdventure();
+    assert.equal(camp.isWrittenElsewhere(change), false, 'nothing is open here');
+  });
+
   test('saving into a named slot moves play there; an autosave stays where it is', () => {
     const camp = new CampaignState();
     camp.startNewGame(1);

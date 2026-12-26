@@ -187,6 +187,19 @@ for (const [name, save] of VERSIONS) {
   });
 }
 
+test('a way to the Watchtower that was open stays open', () => {
+  const ways = [
+    { completedChapters: [1], beatenChallengers: ['dorian_rival_1'] },
+    { completedChapters: [1], beatenChallengers: ['astrid_table'] },
+    { completedChapters: [1, 2], beatenChallengers: [] },
+  ];
+  for (const { completedChapters, beatenChallengers } of ways) {
+    const save = { ...FIRST_VERSION, completedChapters, triad: { ...FIRST_VERSION.triad, beatenChallengers } };
+    localStorage.setItem('sunken_crowns_save_slot_1', JSON.stringify(save));
+    assert.equal(load(1).isCityUnlocked('watchtower_outpost'), true, String(completedChapters) + beatenChallengers);
+  }
+});
+
 test('EXP beyond the level cap reads as a full bar', () => {
   localStorage.setItem('sunken_crowns_save_slot_1', JSON.stringify(BOUNTY_VERSION));
   assert.deepEqual([load(1).heroes.tala.level, load(1).heroes.tala.exp], [12, 100]);

@@ -8,7 +8,7 @@ const SPRITES = [
   'drowned_queen', 'sky_queen', 'drowned_guard', 'mist_arcanist', 'poacher', 'reaver', 'storm_halberdier',
   'smuggler', 'first_falconer', 'captain_varo', 'warden_malrik',
   'archon_valerius', 'inquisitor_vespera', 'sovereign_echo', 'tempest_harpy', 'anchor_golem', 'chrono_monk',
-  'sky_alchemist', 'imperial_sapper', 'aether_valkyrie', 'storm_forge_captain',
+  'sky_alchemist', 'imperial_sapper', 'aether_valkyrie', 'storm_forge_captain', 'captain_reyna', 'warlord_hadrik', 'sir_aldric',
 ];
 const EFFECTS = [
   'slash', 'arrow', 'bolt', 'hawk', 'wind_slash', 'gunblade', 'holy_slash', 'sanctuary', 'dragoon_jump', 'flare',

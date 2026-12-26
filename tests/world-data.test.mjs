@@ -4,7 +4,9 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, test } from 'node:test';
 
+import { findWay, getCityAreas } from '../src/data/areas.js';
 import { CHAPTERS } from '../src/data/chapters.js';
+import { getCityScenes, getCitySpots } from '../src/data/cityScenes.js';
 import { CONTRACTS, getCityContracts } from '../src/data/contracts.js';
 import { ITEMS } from '../src/data/items.js';
 import { HERO_DEFS, HERO_ORDER } from '../src/data/roster.js';
@@ -29,14 +31,18 @@ import { installStorage } from './helpers/browserless.mjs';
 
 installStorage();
 const { CampaignState } = await import('../src/state.js');
+const { hearEveryTale } = await import('./helpers/voyage.mjs');
 
-const SPOTS = WORLD_CITIES.flatMap((city) => city.spots.map((spot) => ({ ...spot, cityId: city.id })));
+const SPOTS = WORLD_CITIES.flatMap((city) => getCitySpots(city.id).map((spot) => ({ ...spot, cityId: city.id })));
 const SECRETS = WORLD_CITIES.flatMap((city) => [city.secretSpot, ...city.extraSecrets]);
 const spotsOf = (kind) => SPOTS.filter((spot) => spot.kind === kind);
 const isKnown = (table, id) => Object.hasOwn(table, id);
 const isVisible = (spot, camp) => !spot.isHiddenUntil || spot.isHiddenUntil(camp);
 const isOpen = (spot, camp) => isVisible(spot, camp) && (!spot.isUnlocked || spot.isUnlocked(camp));
 const missing = (all, done) => all.filter((id) => !done.includes(id));
+/** Everybody who can be met in a city, and in its areas as far as the ways there are open. */
+const getPeople = (camp, city) =>
+  [city, ...getCityAreas(city.id).filter((area) => findWay(city.id, area.id, camp))].flatMap(({ id }) => TOWNSFOLK[id] ?? []);
 const createRng = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 let camp;
@@ -73,7 +79,7 @@ describe('references', () => {
   });
 
   test('every shop, duel, cup and battle has exactly one place, in its own city', () => {
-    const placed = (kind, key) => spotsOf(kind).map((spot) => [spot[key], spot.cityId]).sort();
+    const placed = (kind, key) => spotsOf(kind).filter((spot) => spot[key]).map((spot) => [spot[key], spot.cityId]).sort();
     const expected = (list) => list.map(({ id, cityId }) => [id, cityId]).sort();
     assert.deepEqual(placed('shop', 'shopId'), expected(Object.values(WORLD_SHOPS)));
     assert.deepEqual(placed('npc', 'challengerId'), expected(TRIAD_CHALLENGERS));
@@ -169,6 +175,15 @@ describe('places', () => {
     assert.ok(isOpen(stair, camp));
   });
 
+  test('a level on the map is the one the battle recommends', () => {
+    const labeled = SPOTS.filter((spot) => spot.chapterId && /Lv\./.test(spot.role));
+    assert.ok(labeled.length > 5);
+    for (const { chapterId, role } of labeled) {
+      const { recommendedLevel } = CHAPTERS.find((chapter) => chapter.id === chapterId);
+      assert.ok(role.endsWith(` · Lv.${recommendedLevel}`), `${role}, recommended ${recommendedLevel}`);
+    }
+  });
+
   test('whatever can be locked says what opens it', () => {
     for (const spot of SPOTS) {
       if (spot.isUnlocked) assert.ok(spot.lockText, spot.id);
@@ -222,9 +237,10 @@ describe('a player who does everything', () => {
   /** Uses everything that is open in a city once. */
   function visit(city) {
     camp.travelToCity(city.id);
-    for (const { id } of TOWNSFOLK[city.id]) camp.meetTownsfolk(id);
+    for (const { id } of getPeople(camp, city)) camp.meetTownsfolk(id);
     for (const { id } of camp.getCitySecrets(city.id)) camp.discoverSecret(city.id, id);
-    for (const spot of city.spots.filter((s) => isOpen(s, camp))) {
+    const open = getCityScenes(city.id).filter((scene) => findWay(city.id, scene.id, camp));
+    for (const spot of open.flatMap((scene) => scene.spots).filter((s) => isOpen(s, camp))) {
       if (spot.recruitHeroId) camp.recruitHero(spot.recruitHeroId);
       if (spot.questId) camp.acceptQuest(spot.questId);
       if (spot.shopId) shop(WORLD_SHOPS[spot.shopId]);
@@ -257,6 +273,7 @@ describe('a player who does everything', () => {
     t.mock.method(Math, 'random', createRng(7));
     const goals = Object.keys(QUESTS).length + ACHIEVEMENTS.length;
     const isDone = () => camp.world.completedQuests.length + camp.world.achievements.length === goals;
+    hearEveryTale(camp);
     const notes = [];
     for (let round = 0; round < 40 && !isDone(); round++) {
       camp.gold += 4000;

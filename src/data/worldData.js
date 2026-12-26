@@ -5,6 +5,7 @@ import { CONTRACTS, getCityContracts } from './contracts.js';
 import { ITEMS } from './items.js';
 import { getAllTownsfolk } from './townsfolk.js';
 import { TRIAD_CARDS, TRIAD_CARD_ORDER, TRIAD_CHALLENGERS, TRIAD_TOURNAMENTS } from './triad.js';
+import { VOYAGE_FEATS } from './voyage/feats.js';
 
 export const REPUTATION_RANKS = [
   { rank: 1, minRep: 0, title: 'Sky-Wanderer', perk: 'Begin your journey in Banaue Aerie.' },
@@ -332,6 +333,13 @@ const BOSS_CONTRACTS = ['ctr_reyna', 'ctr_hadrik', 'ctr_endless_night', 'ctr_lio
 const CAPTAINS = ['reyna_table', 'hadrik_table', 'aldric_table', 'ysolde_table'];
 const TOWNSFOLK_TO_MEET = 12;
 
+/**
+ * Whoever plays a hand with Astrid or Dorian hears of the Watchtower over the cards. Winning is not asked for: the
+ * story must not wait for a match that a starter deck cannot win.
+ */
+const hasHeardOfWatchtower = ({ triad }) =>
+  ['astrid_table', 'dorian_rival_1'].some((id) => triad.playedChallengers.includes(id));
+
 const countVeteranContracts = (camp) => CONTRACTS.filter((c) => camp.getContractRecord(c.id).veteranClears > 0).length;
 const countSecondSecrets = (camp) =>
   WORLD_CITIES.flatMap((city) => city.extraSecrets).filter((s) => camp.world.discoveredSecrets.includes(s.id)).length;
@@ -368,13 +376,11 @@ export const QUESTS = {
     kind: 'main',
     title: 'Whispers in Port Solis',
     cityId: 'port_solis',
-    summary: 'Explore Port Solis! Defeat either Astrid or Rival Dorian at the Gilded Lantern to learn where Imperial inquisitors are draining the next Sky-Anchor.',
-    objectiveText: 'Win a Triad match against Astrid or Dorian in Port Solis',
+    summary: 'Explore Port Solis! Play a hand of Triad with Astrid or Rival Dorian. Win or lose, the talk over the cards tells you where Imperial inquisitors are draining the next Sky-Anchor.',
+    objectiveText: 'Play Triad with Astrid or Dorian in Port Solis, win or lose',
     rewards: { gold: 105, rep: 55, shards: 1 },
     startsWhen: (camp) => camp.completedChapters.includes(1),
-    checkComplete: (camp) =>
-      camp.triad.beatenChallengers.includes('astrid_table') ||
-      camp.triad.beatenChallengers.includes('dorian_rival_1'),
+    checkComplete: hasHeardOfWatchtower,
   },
   mq_watchtower_siege: {
     id: 'mq_watchtower_siege',
@@ -638,10 +644,10 @@ export const QUESTS = {
     kind: 'main',
     title: 'Beyond the Eastern Gale',
     cityId: 'stormwall_bastion',
-    summary: 'With Prince Alaric’s siphon broken, word reaches Banaue of Stormwall Bastion—and the First Sky-Vault hidden beneath its brass turbines. Sail east and face Archon Valerius in Chapter V!',
+    summary: 'Beyond the eastern gale stands Stormwall Bastion, with the First Sky-Vault hidden beneath its brass turbines. Once Queen Ysolde is home, sail east and face Archon Valerius in Chapter V!',
     objectiveText: 'Travel to Stormwall Bastion & clear Chapter V: Siege of the Stormwall',
     rewards: { gold: 320, rep: 120, shards: 3 },
-    startsWhen: (camp) => camp.completedChapters.includes(3),
+    startsWhen: (camp) => camp.isChapterUnlocked(8),
     checkComplete: (camp) => camp.completedChapters.includes(8),
   },
   mq_sky_vault: {
@@ -1034,7 +1040,7 @@ export const WORLD_CITIES = [
         challengerId: 'astrid_table',
         questId: 'mq_solis_leads',
         getDialogue: (camp) => {
-          if (!camp.triad.beatenChallengers.includes('astrid_table') && !camp.triad.beatenChallengers.includes('dorian_rival_1')) {
+          if (!hasHeardOfWatchtower(camp)) {
             return '“Scouts report Imperial sails heading toward the Weeping Watchtower! Let’s sharpen our tactics over a Same-rule Triad hand while the airship refuels.”';
           }
           if (!camp.completedChapters.includes(2)) {
@@ -1105,7 +1111,7 @@ export const WORLD_CITIES = [
         kind: 'battle',
         chapterId: 4,
         name: 'Corsair’s Cove',
-        role: 'Bounty I · Lv.3',
+        role: 'Bounty I · Lv.2',
         x: 82,
         y: 64,
       },
@@ -1132,8 +1138,8 @@ export const WORLD_CITIES = [
         name: 'Vaan',
         role: 'Secret Sky-Pirate',
         spriteKey: 'vaan',
-        x: 18,
-        y: 74,
+        x: 13,
+        y: 79.4,
         challengerId: 'vaan_sky_pirate',
         questId: 'sq_secret_sky_pirate',
         recruitHeroId: 'vaan',
@@ -1153,22 +1159,6 @@ export const WORLD_CITIES = [
           return '“These floating islands beat Rabanastre’s sewers any day! Ready to sail—or deal another round of cards?”';
         },
       },
-      {
-        id: 'spot_nando_pier',
-        kind: 'npc',
-        name: 'Nando',
-        role: 'Harbor Tide-Caller',
-        spriteKey: 'nando',
-        x: 42,
-        y: 86,
-        challengerId: 'nando_pier',
-        getDialogue: (camp) => {
-          if (!camp.triad.beatenChallengers.includes('nando_pier')) {
-            return '“Pears, limes, and Harbor Tide Triad! Keep your ★10 Commoner hand handy—when the tide drops, the smallest cards flip the table!”';
-          }
-          return '“You’ve got proper harbor sea-legs now, Falconer. Care for another Low-Tide rematch?”';
-        },
-      },
     ],
   },
 
@@ -1181,12 +1171,9 @@ export const WORLD_CITIES = [
     theme: 'dusk',
     skyGradient: 'linear-gradient(180deg, #3c4d84 0%, #ba6e58 55%, #ffd286 100%)',
     description: 'High canyon cliffs split by rushing waterfalls, where exiled Dragoons defend a cracked Sky-Anchor obelisk against Inquisitor Malrik.',
-    unlockHint: 'Win a Triad match against Astrid or Dorian in Port Solis',
+    unlockHint: 'Play Triad with Astrid or Dorian in Port Solis, win or lose',
     isUnlocked: (camp) =>
-      camp.completedChapters.includes(1) &&
-      (camp.triad.beatenChallengers.includes('astrid_table') ||
-        camp.triad.beatenChallengers.includes('dorian_rival_1') ||
-        camp.completedChapters.includes(2)),
+      camp.completedChapters.includes(1) && (hasHeardOfWatchtower(camp) || camp.completedChapters.includes(2)),
     secretSpot: {
       id: 'secret_obelisk_vault',
       name: 'Cracked Obelisk Rune',
@@ -1279,7 +1266,7 @@ export const WORLD_CITIES = [
         kind: 'battle',
         chapterId: 5,
         name: 'Ashen Ridge Hunt',
-        role: 'Bounty II · Lv.4',
+        role: 'Bounty II · Lv.5',
         x: 76,
         y: 42,
         isUnlocked: (camp) => camp.completedChapters.includes(2),
@@ -1536,7 +1523,7 @@ export const WORLD_CITIES = [
         kind: 'battle',
         chapterId: 6,
         name: 'First Falconer Altar',
-        role: 'Mythic Trial · Lv.5',
+        role: 'Mythic Trial · Lv.7',
         x: 17,
         y: 84,
         isUnlocked: (camp) => camp.completedChapters.includes(3),
@@ -1557,7 +1544,7 @@ export const WORLD_CITIES = [
         kind: 'battle',
         chapterId: 7,
         name: 'Drowned Stair',
-        role: 'Chapter IV · Lv.8',
+        role: 'Chapter IV · Lv.7',
         x: 57.7,
         y: 83.6,
         isUnlocked: (camp) => camp.isChapterUnlocked(7),
@@ -1575,7 +1562,7 @@ export const WORLD_CITIES = [
         isHiddenUntil: (camp) => camp.isContractCleared('ctr_lion_oath'),
         getDialogue: (camp) => {
           if (!camp.triad.beatenChallengers.includes('aldric_table')) {
-            return '“Forgive me if I do not rise, my lady. I have only just learned to sit. The old court played by candlelight. Will you indulge me?”';
+            return '“I have tried sitting down, my lady. It can be done. Standing is simply what I know. The old court played by candlelight. Will you indulge me?”';
           }
           if (!camp.completedChapters.includes(7)) {
             return '“You play as you fight, with an open hand. If you ever go down that stair, tell her that her knight kept the gate.”';
@@ -1680,16 +1667,18 @@ export const WORLD_CITIES = [
         kind: 'battle',
         chapterId: 8,
         name: 'Turbine Ramparts',
-        role: 'Chapter V · Lv.9',
+        role: 'Chapter V · Lv.8',
         x: 50,
         y: 66,
+        isUnlocked: (camp) => camp.isChapterUnlocked(8),
+        lockText: 'Clear Chapter IV (The Drowned Crown, beneath Mist-Hollow Shrine) before you challenge Archon Valerius!',
       },
       {
         id: 'spot_stormwall_ch6',
         kind: 'battle',
         chapterId: 9,
         name: 'First Sky-Vault',
-        role: 'Chapter VI · Lv.10',
+        role: 'Chapter VI · Lv.8',
         x: 41,
         y: 74,
         isUnlocked: (camp) => camp.completedChapters.includes(8),
@@ -1705,26 +1694,6 @@ export const WORLD_CITIES = [
         y: 74,
         isUnlocked: (camp) => camp.completedChapters.includes(9),
         lockText: 'Clear Chapter VI (Vault of the First Crown) to ascend the Summit of Dawn!',
-      },
-      {
-        id: 'spot_valerius_npc',
-        kind: 'npc',
-        name: 'Archon Valerius',
-        role: 'Storm-Marshal',
-        spriteKey: 'archon_valerius',
-        x: 34,
-        y: 88,
-        challengerId: 'valerius_table',
-        isHiddenUntil: (camp) => camp.completedChapters.includes(8),
-        getDialogue: (camp) => {
-          if (!camp.triad.beatenChallengers.includes('valerius_table')) {
-            return '“Stormwall’s turbines turn for free skies now, Tala. Care to test your tactics across a Same Wall Triple Triad board?”';
-          }
-          if (!camp.completedChapters.includes(10)) {
-            return '“Vespera waits in the First Vault—and something older stirs above it. Keep your company sharp!”';
-          }
-          return '“The First Anchor sings in harmony again. Sit down anytime, Sovereign—my deck is always ready.”';
-        },
       },
       {
         id: 'spot_vespera_npc',
@@ -2115,4 +2084,5 @@ export const ACHIEVEMENTS = [
     rewards: { gold: 210, rep: 90, shards: 2 },
     check: (camp) => (camp.unlockedHeroes || []).includes('vaan'),
   },
+  ...VOYAGE_FEATS,
 ];

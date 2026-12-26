@@ -1,6 +1,6 @@
 // The orchestra: a recipe for synth.js per instrument, drum and ambience loop, and how each one is played.
 
-import { AMBIENCE } from './ambience.js';
+import { AMBIENCE, CALLS } from './ambience.js';
 import { frequencyOf } from './notes.js';
 import { createRandom, loopPitch, renderDrum, renderStruck, renderSustained } from './synth.js';
 
@@ -232,8 +232,11 @@ export const INSTRUMENTS = { ...STRUCK, ...SUSTAINED };
 
 const SPACING = 4; // semitones between two computed notes; those in between play one of them faster or slower
 
-/** The computed note that an instrument uses for `midi`. Drums and ambience have a single sample. */
-const nearestNote = (name, midi) => (name in INSTRUMENTS ? Math.round(midi / SPACING) * SPACING : 0);
+/** The computed note that an instrument uses for `midi`. A call has takes instead; drums and loops have a single sample. */
+function nearestNote(name, midi) {
+  if (name in CALLS) return midi;
+  return name in INSTRUMENTS ? Math.round(midi / SPACING) * SPACING : 0;
+}
 
 /** Name of the sample behind a note, for example 'flute 72'. */
 export const sampleKey = (name, midi = 0) => `${name} ${nearestNote(name, midi)}`;
@@ -253,5 +256,6 @@ export function renderSample(key) {
   if (name in STRUCK) return renderStruck(pitch, STRUCK[name], random);
   if (name in SUSTAINED) return renderSustained(pitch, SUSTAINED[name], random);
   if (name in DRUMS) return renderDrum(DRUMS[name], random);
+  if (name in CALLS) return CALLS[name](random);
   return AMBIENCE[name](random);
 }

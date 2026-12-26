@@ -1,0 +1,159 @@
+/* The sky map at the four hours. src/world/skyMap.js lays lit pictures over the painted ones; the few things that are drawn
+   by CSS (haze, birds, sky-lanes) follow the hour here. `--map-turn` is how long a change of the light takes. */
+
+@property --map-haze {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(255, 250, 236, 0.42);
+}
+
+.overworld-canvas {
+  --map-haze: rgba(255, 250, 236, 0.42);
+  --map-birds: 1;
+  transition: --map-haze var(--map-turn, 0s);
+}
+
+.overworld-canvas[data-hour='morning'] { --map-haze: rgba(255, 238, 224, 0.44); }
+.overworld-canvas[data-hour='evening'] { --map-haze: rgba(255, 196, 158, 0.34); }
+
+.overworld-canvas[data-hour='night'] {
+  --map-haze: rgba(128, 152, 200, 0.26);
+  --map-birds: 0;
+}
+
+/* Until the light of another hour is painted, nobody should see a bright noon flash up. */
+.overworld-canvas[data-wanted='night'] { background: linear-gradient(180deg, #0a1730 0%, #223a5e 58%, #14233f 100%); }
+.overworld-canvas[data-wanted='evening'] { background: linear-gradient(180deg, #4a4777 0%, #d09078 58%, #6a4f73 100%); }
+.overworld-canvas:not([data-hour]) img[data-lit] { opacity: 0; }
+
+/* ----------------------------------------- pictures and the light on them */
+.map-hour-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.map-hour-layer > canvas {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+img.is-covered { opacity: 0 !important; }
+
+/* Lanterns breathe, stars twinkle. */
+.map-hour-layer > .map-shining {
+  filter: none !important;
+  animation: mapLampBreath 5.3s ease-in-out infinite alternate;
+}
+
+.map-hour-layer > .world-map-art-bg.map-shining {
+  animation: mapStarTwinkle 4.7s ease-in-out infinite alternate;
+}
+
+.map-island-node:nth-of-type(2n) .map-shining { animation-duration: 6.9s; }
+.map-island-node:nth-of-type(3n) .map-shining { animation-duration: 8.1s; }
+
+@keyframes mapLampBreath {
+  from { opacity: 0.74; }
+  to { opacity: 1; }
+}
+
+@keyframes mapStarTwinkle {
+  from { opacity: 0.25; }
+  to { opacity: 1; }
+}
+
+.map-airship img,
+.map-airship canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* ----------------------------------------- what CSS draws */
+.map-sky-cloud {
+  background: radial-gradient(ellipse at 50% 55%, var(--map-haze) 0%, color-mix(in srgb, var(--map-haze) 34%, transparent) 55%, transparent 78%);
+}
+
+.map-sky-decor {
+  opacity: var(--map-birds);
+  transition: opacity var(--map-turn, 0s);
+}
+
+.map-routes-svg line { transition: stroke var(--map-turn, 0s); }
+.overworld-canvas[data-hour='night'] .map-routes-svg line:not(.open) { stroke: rgba(150, 176, 226, 0.36); }
+
+/* ----------------------------------------- the hour in a word */
+.map-hour {
+  position: absolute;
+  top: 46px;
+  left: 14px;
+  z-index: 4;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(12, 18, 32, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffe9b8;
+  white-space: nowrap;
+}
+
+/* ----------------------------------------- a flight */
+.map-airship.ship-flight {
+  z-index: 9;
+  width: 74px;
+  height: 74px;
+  margin: -58px 0 0 -37px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.overworld-canvas.is-flying { cursor: pointer; }
+
+.map-here-crest { transition: opacity 0.4s; }
+.is-flying .map-here-crest { opacity: 0; }
+
+@media (max-width: 700px), (max-height: 500px) {
+  .map-hour,
+  .city-hour {
+    font-size: 12px;
+  }
+}
+
+/* On a phone the islands are close together: each is smaller, and only what can be seen of it can be tapped. */
+@media (max-width: 560px) {
+  .map-island-node {
+    pointer-events: none;
+  }
+
+  .island-landmark-wrap,
+  .island-caption {
+    pointer-events: auto;
+  }
+
+  .island-landmark-wrap,
+  .island-landmark-img {
+    width: 84px;
+    height: 84px;
+  }
+
+  .island-caption {
+    padding: 2px 6px;
+  }
+
+  .island-caption strong {
+    font-size: 10.5px;
+  }
+
+  .map-status-tag .tag-word {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-hour-layer > .map-shining { animation: none !important; }
+}

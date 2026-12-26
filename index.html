@@ -11,9 +11,12 @@
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./styles/shell.css" />
   <link rel="stylesheet" href="./styles/city.css" />
+  <link rel="stylesheet" href="./styles/map.css" />
   <link rel="stylesheet" href="./styles/triad.css" />
   <link rel="stylesheet" href="./styles/battle.css" />
   <link rel="stylesheet" href="./styles/cutscene.css" />
+  <link rel="stylesheet" href="./styles/stories.css" />
+  <link rel="stylesheet" href="./styles/voyage.css" />
   <script type="importmap">
     {
       "imports": {
@@ -343,6 +346,7 @@
         <div id="hud-bonus-obj" hidden></div>
         <div id="hud-captain-aura" hidden></div>
         <div id="hud-turn-count" hidden></div>
+        <div id="hud-tale" hidden></div>
       </div>
       <button id="hud-weather-pill" class="hud-weather-pill" hidden data-tip-pin></button>
     </div>
@@ -406,7 +410,7 @@
     <div id="formation-bar" hidden>
       <div class="fb-info">
         <span class="fb-kicker">⚔ FORMATION</span>
-        <span id="formation-hint">Click two heroes on glowing tiles to swap positions</span>
+        <span id="formation-hint">Choose two heroes on glowing tiles to swap positions</span>
       </div>
       <button id="btn-begin-battle" class="btn-primary">⚔ Begin Battle</button>
     </div>
@@ -430,6 +434,7 @@
         <span id="dlg-counter">1 / 4</span>
       </div>
       <p id="dlg-text"></p>
+      <div id="dlg-choices" role="group" aria-label="Your answer" tabindex="-1" hidden></div>
       <div class="dlg-actions">
         <button id="btn-dlg-skip" class="btn-ghost">Skip</button>
         <button id="btn-dlg-next" class="btn-primary">Next ▸</button>

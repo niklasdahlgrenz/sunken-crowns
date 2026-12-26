@@ -1,11 +1,15 @@
 // Plays the studio orchestral soundtrack in assets/music/*.mp3 with smooth crossfades, voice-ducking,
 // and automatic fallback to the procedural WebAudio score in src/data/score.js.
+//
+// The tunes of the towns and of the sky map know the hour: it is always the same tune, softer in the evening, and at night
+// also slower, its drums, basses and bright strings far away or silent (see HOUR_TONES). While a tune sounds, one
+// way of playing it wanders into the other, so the phrase that is being played is never cut off.
 
 import { arrange } from './audio/arranger.js';
 import { INSTRUMENTS, sampleKey, sampleSpeed } from './audio/instruments.js';
 import { mixer } from './audio/mixer.js';
 import { frequencyOf } from './audio/notes.js';
-import { SAMPLE_RATE } from './audio/synth.js';
+import { CAN_RENDER, getSample } from './audio/samples.js';
 import { TRACKS } from './data/score.js';
 import { settings } from './settings.js';
 
@@ -16,10 +20,11 @@ const CROSS_FADE = 1.4; // seconds in which the last track leaves
 const AMBIENCE_FADE = 2;
 const OST_GAIN = 0.86; // balanced stereo gain so voice acting always shines clearly
 const OST_CACHE_LIMIT = 3; // cap decoded stereo PCM buffers (~75 MB max vs ~540 MB unbounded)
-const WORKER_IDLE_MS = 10000;
+const TONE_FADE = 9; // seconds in which one hour's way of playing becomes another
+const PACE_FADE = 30; // the pitch of a recording follows its pace: slow enough that nobody hears it slide
 
 const CAN_PLAY_OST = typeof fetch === 'function' && typeof AudioBuffer === 'function';
-const CAN_PLAY_SCORE = typeof Worker === 'function' && typeof AudioBuffer === 'function';
+const CAN_PLAY_SCORE = CAN_RENDER;
 const CAN_PLAY = CAN_PLAY_OST || CAN_PLAY_SCORE;
 
 // Maps every game track ID to its studio-mastered orchestral MP3 in assets/music/.
@@ -44,6 +49,28 @@ export const OST_TRACKS = Object.freeze({
   victory: { file: 'victory', title: 'Banner Raised in Sunlight', subtitle: 'Victory Fanfare', loop: true, fadeIn: 0.08 },
   defeat: { file: 'title', title: 'Elegy of the Sunken Sky', subtitle: 'Fallen Echo', loop: true, fadeIn: 0.8 },
 });
+
+/**
+ * How a tune is played at an hour: its `level`; `deep` and `bright`, the decibels that drums and basses and the high
+ * strings gain; its `pace`, 1 as recorded. A recording at another pace changes its pitch, so the night is exactly one
+ * semitone lower and stays in tune with everything else. The score can do better: there whole parts rest at an `hour`,
+ * see `rests` in src/data/score.js.
+ */
+export const HOUR_TONES = Object.freeze({
+  morning: { hour: 'morning', level: 0.88, deep: -2, bright: 0, pace: 1 },
+  day: { hour: 'day', level: 1, deep: 0, bright: 0, pace: 1 },
+  evening: { hour: 'evening', level: 0.76, deep: -2.5, bright: -3.5, pace: 1 },
+  night: { hour: 'night', level: 0.6, deep: -7, bright: -9, pace: 2 ** (-1 / 12) },
+});
+const DEEP = 170; // hertz: drums and basses are below
+const BRIGHT = 1900; // the shine of strings, bells and cymbals is above
+
+/** Whether a track is the tune of a place, which has hours. Battles, stories and cards do not. */
+const hasHours = (trackId) => trackId === 'map' || Boolean(trackId?.startsWith('city:'));
+
+/** How a track is played at an hour. Whoever chose it in the Jukebox hears it as it was recorded. */
+export const pickTone = (trackId, hour, { fromJukebox = false } = {}) =>
+  (hasHours(trackId) && !fromJukebox && HOUR_TONES[hour]) || HOUR_TONES.day;
 
 // Unique soundtrack catalogue for the in-game Jukebox (16 original studio orchestral themes).
 export const JUKEBOX_TRACKS = Object.freeze([
@@ -70,11 +97,7 @@ export const JUKEBOX_TRACKS = Object.freeze([
 // ==========================================
 
 const ostBuffers = new Map(); // file -> Promise<AudioBuffer | null> (strict LRU, capped at OST_CACHE_LIMIT)
-const samples = new Map(); // key -> promise of an AudioBuffer
-const waiting = new Map(); // key -> function that settles the promise
 const preparedScores = new Map(); // track id -> promise of procedural fallback payload
-let worker = null;
-let workerIdleTimer = null;
 let activeOstFile = null;
 
 function pruneOstCache() {
@@ -116,56 +139,6 @@ function loadOstBuffer(file) {
   return pending;
 }
 
-function scheduleWorkerIdle() {
-  clearTimeout(workerIdleTimer);
-  if (!worker || waiting.size > 0) return;
-  workerIdleTimer = setTimeout(() => {
-    if (worker && waiting.size === 0) {
-      worker.terminate();
-      worker = null;
-    }
-  }, WORKER_IDLE_MS);
-}
-
-function startWorker() {
-  worker = new Worker(new URL('./audio/sampleWorker.js', import.meta.url), { type: 'module' });
-  worker.addEventListener('message', ({ data }) => {
-    const resolve = waiting.get(data.key);
-    waiting.delete(data.key);
-    if (resolve) {
-      if (data.error || !data.samples) {
-        samples.delete(data.key);
-        resolve(null);
-      } else {
-        const buffer = new AudioBuffer({ length: data.samples.length, sampleRate: SAMPLE_RATE, numberOfChannels: 1 });
-        buffer.copyToChannel(data.samples, 0);
-        resolve(buffer);
-      }
-    }
-    scheduleWorkerIdle();
-  });
-  worker.addEventListener('error', () => {
-    for (const [key, resolve] of waiting.entries()) {
-      samples.delete(key);
-      resolve(null);
-    }
-    waiting.clear();
-    worker?.terminate();
-    worker = null;
-  });
-}
-
-function getSample(key) {
-  if (!CAN_PLAY_SCORE) return Promise.resolve(null);
-  if (!samples.has(key)) {
-    if (!worker) startWorker();
-    clearTimeout(workerIdleTimer);
-    samples.set(key, new Promise((resolve) => waiting.set(key, resolve)));
-    worker.postMessage(key);
-  }
-  return samples.get(key);
-}
-
 /** Loads the studio orchestral MP3 when available, falling back cleanly to the procedural score. */
 async function prepare(id) {
   const ost = OST_TRACKS[id];
@@ -193,8 +166,8 @@ async function prepare(id) {
 // STUDIO ORCHESTRAL TRACK PLAYER
 // ==========================================
 
-class StudioTrackPlayer {
-  constructor({ context, music }, { file, ost, buffer }, start, fadeInOverride = null) {
+export class StudioTrackPlayer {
+  constructor({ context, music }, { file, ost, buffer }, start, { fadeIn = null, tone = HOUR_TONES.day } = {}) {
     this.context = context;
     this.file = file;
     this.ost = ost;
@@ -205,23 +178,48 @@ class StudioTrackPlayer {
     this.gain = context.createGain();
     this.gain.gain.value = 0.0001;
     this.gain.gain.setValueAtTime(0.0001, start);
-    this.gain.gain.linearRampToValueAtTime(OST_GAIN, start + (fadeInOverride ?? ost.fadeIn ?? 0.5));
+    this.gain.gain.linearRampToValueAtTime(OST_GAIN, start + (fadeIn ?? ost.fadeIn ?? 0.5));
     this.gain.connect(music.input);
+    this.level = context.createGain();
+    this.deep = this.createShelf('lowshelf', DEEP);
+    this.bright = this.createShelf('highshelf', BRIGHT);
+    this.deep.connect(this.bright).connect(this.level).connect(this.gain);
 
     this.source = context.createBufferSource();
     this.source.buffer = buffer;
     this.source.loop = ost.loop !== false;
-    this.source.connect(this.gain);
+    this.source.connect(this.deep);
+    this.setTone(tone, 0);
     this.source.onended = () => {
       try {
-        this.source.disconnect();
-        this.gain.disconnect();
+        for (const node of [this.source, this.deep, this.bright, this.level, this.gain]) node.disconnect();
       } catch {
         // Ignore already-disconnected nodes.
       }
       this.onDone?.(this);
     };
     this.source.start(start);
+  }
+
+  createShelf(type, hertz) {
+    const shelf = this.context.createBiquadFilter();
+    shelf.type = type;
+    shelf.frequency.value = hertz;
+    return shelf;
+  }
+
+  /** Wanders to another way of playing; the recording goes on where it is. With 0 seconds it is there at once. */
+  setTone(tone, seconds = TONE_FADE) {
+    this.tone = tone;
+    const { level, deep, bright, pace } = tone;
+    const wander = (param, value, time) => {
+      if (time === 0) param.value = value;
+      else param.setTargetAtTime(value, this.context.currentTime, time / 3);
+    };
+    wander(this.level.gain, level, seconds);
+    wander(this.deep.gain, deep, seconds);
+    wander(this.bright.gain, bright, seconds);
+    wander(this.source.playbackRate, pace, seconds && Math.max(seconds, PACE_FADE));
   }
 
   schedule() {}
@@ -258,9 +256,10 @@ class StudioTrackPlayer {
 // ONE TRACK WHILE IT SOUNDS
 // ==========================================
 
-class TrackPlayer {
-  constructor({ context, music }, { track, buffers }, start) {
+export class TrackPlayer {
+  constructor({ context, music }, { track, buffers }, start, tone = HOUR_TONES.day) {
     Object.assign(this, { context, track, buffers, start });
+    this.stretch = 1; // how much longer than written everything lasts
     this.next = 0; // index of the next note
     this.sources = []; // { source, end } of everything that is scheduled
     this.finished = false;
@@ -273,6 +272,29 @@ class TrackPlayer {
     this.wet.connect(music.echo);
     this.channels = track.parts.map((part) => this.openChannel(part));
     for (const [name, level] of Object.entries(track.ambience)) this.startAmbience(name, level);
+    this.setTone(tone, 0);
+  }
+
+  /** Wanders to another way of playing: some parts rest, and from its next note on the track keeps another pace. */
+  setTone(tone, seconds = TONE_FADE) {
+    this.tone = tone;
+    const wander = (param, value) => {
+      if (seconds === 0) param.value = value;
+      else param.setTargetAtTime(value, this.context.currentTime, seconds / 3);
+    };
+    wander(this.dry.gain, tone.level);
+    wander(this.wet.gain, tone.level);
+    const resting = this.track.rests[tone.hour] ?? [];
+    this.track.parts.forEach((part, i) => wander(this.channels[i].gain, resting.includes(i) ? 0 : part.level));
+    const next = this.track.notes[this.next]?.time ?? this.track.length;
+    const stretch = 1 / tone.pace;
+    this.start += next * (this.stretch - stretch);
+    this.stretch = stretch;
+  }
+
+  /** When something of the track is heard, on the clock of the context. */
+  timeOf(seconds) {
+    return this.start + seconds * this.stretch;
   }
 
   openChannel({ level, pan = 0, echo = 0 }) {
@@ -312,10 +334,10 @@ class TrackPlayer {
       if (this.next === notes.length) {
         if (loopStart === null) return;
         this.next = notes.findIndex(({ time }) => time >= loopStart);
-        this.start += length - loopStart;
+        this.start += (length - loopStart) * this.stretch;
       }
       const note = notes[this.next];
-      const time = this.start + note.time;
+      const time = this.timeOf(note.time);
       if (time > until) return;
       if (time >= now) this.play(note, time);
       this.next += 1;
@@ -342,7 +364,7 @@ class TrackPlayer {
       end = Infinity;
     }
     if (release) {
-      const over = time + Math.max(attack ?? 0, length);
+      const over = time + Math.max(attack ?? 0, length * this.stretch);
       gain.gain.setTargetAtTime(0, over, release / 3);
       end = Math.min(end, over + release * 2);
     }
@@ -363,7 +385,7 @@ class TrackPlayer {
 
   /** The first beat after `time`, so that a track of the same tempo can take over in step. */
   nextBeat(time) {
-    const { beat } = this.track;
+    const beat = this.track.beat * this.stretch;
     return this.start + Math.ceil((time - this.start) / beat) * beat;
   }
 
@@ -402,7 +424,7 @@ class TrackPlayer {
 // WHAT THE GAME CALLS
 // ==========================================
 
-class MusicEngine {
+export class MusicEngine {
   constructor(audio) {
     this.mixer = audio;
     this.current = null; // the track the game asked for
@@ -411,6 +433,7 @@ class MusicEngine {
     this.fadingPlayers = new Set(); // active fade-outs tracked so rapid switches never stack 3+ tracks
     this.changeSeq = 0;
     this.jukeboxLocked = false;
+    this.hour = 'day'; // one of HOURS, see setHour()
     this.timer = null;
     this.nextFadeSeconds = null;
     this.trackListeners = new Set();
@@ -425,6 +448,22 @@ class MusicEngine {
 
   getNowPlaying() {
     return this.current ? OST_TRACKS[this.current] || null : null;
+  }
+
+  /** Tells the hour of the campaign. The tune of a place wanders into the way it is played then. */
+  setHour(hour) {
+    this.hour = hour;
+    this.retune();
+  }
+
+  /** Lets the track that sounds wander into the way it should be played now. */
+  retune() {
+    if (this.player && this.player.tone !== this.tone) this.player.setTone(this.tone);
+  }
+
+  /** How the current track is played now. */
+  get tone() {
+    return pickTone(this.current, this.hour, { fromJukebox: this.jukeboxLocked });
   }
 
   /** Changes to a track of the score. Asking for the current one changes nothing; `'silence'` or unknown means silence. */
@@ -462,6 +501,7 @@ class MusicEngine {
     const silent = !this.mixer.graph || settings.get('muted') || settings.get('musicVolume') <= 0;
     const wanted = settings.get('music') && !silent ? this.current : null;
     if (wanted === this.wanted) {
+      this.retune();
       this.look();
       return;
     }
@@ -478,8 +518,11 @@ class MusicEngine {
     const next = await prepare(id);
     await this.mixer.ready;
     if (seq !== this.changeSeq || this.wanted !== id || !next) return;
-    if (next.kind === 'ost' && this.player?.file === next.file) return;
-    if (next.kind === 'score' && this.player?.track === next.track) return;
+    const goesOn = next.kind === 'ost' ? this.player?.file === next.file : this.player?.track === next.track;
+    if (goesOn) {
+      this.retune();
+      return;
+    }
     this.crossFade(next, fadeSeconds);
     if (next.kind === 'score') TRACKS[id].followedBy?.forEach(prepare);
   }
@@ -502,12 +545,12 @@ class MusicEngine {
       const soon = graph.context.currentTime + LEAD_IN;
       if (next.kind === 'ost') {
         activeOstFile = next.file;
-        this.player = new StudioTrackPlayer(graph, next, soon, fadeSeconds);
+        this.player = new StudioTrackPlayer(graph, next, soon, { fadeIn: fadeSeconds, tone: this.tone });
         this.trackListeners.forEach((fn) => fn({ id: next.id, ...next.ost }));
       } else {
         activeOstFile = null;
         const inStep = last?.track?.beat === next.track.beat;
-        this.player = new TrackPlayer(graph, next, inStep ? last.nextBeat(soon) : soon);
+        this.player = new TrackPlayer(graph, next, inStep ? last.nextBeat(soon) : soon, this.tone);
       }
     } else if (last) {
       activeOstFile = null;

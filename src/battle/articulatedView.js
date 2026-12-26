@@ -46,11 +46,6 @@ export function resolveBattleRig(spriteKey) {
   return getRig(spriteKey, figure);
 }
 
-/** True when `spriteKey` has an articulated rig definition in `figureRigs.js`. */
-export function hasBattleRig(spriteKey) {
-  return Boolean(resolveBattleRig(spriteKey));
-}
-
 /** Returns true when `image` is a loaded, non-placeholder canvas/image/bitmap with usable dimensions. */
 function isReadyImage(image) {
   if (!image || typeof document === 'undefined') return false;
@@ -65,7 +60,7 @@ function isReadyImage(image) {
 }
 
 // =========================================================================
-// PART SLICING (ported cleanly from town/figureModel.js into per-part textures)
+// PART SLICING (ported cleanly from town/figureCut.js into per-part textures)
 // =========================================================================
 
 /** Moves pixels under `mask` into a new ImageData while removing them from `image` (watertight under alphaTest). */

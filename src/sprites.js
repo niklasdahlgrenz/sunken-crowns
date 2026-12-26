@@ -379,6 +379,7 @@ const PORTRAIT_THEME_BY_KEY = {
   tempest_harpy: 'highland',
   sky_alchemist: 'alchemy',
   storm_halberdier: 'storm',
+  warlord_hadrik: 'storm',
   aether_valkyrie: 'storm',
   chrono_monk: 'triad',
   anchor_golem: 'sea',
@@ -481,8 +482,9 @@ function drawPortraitVignette(ctx, size) {
 /**
  * Edge-connected flood-fill removal of warm studio paper backgrounds from painted portraits.
  * Starts strictly at the outer border so white collars, eyes, and bright highlights inside ink outlines stay 100% intact.
+ * `wash`: how much more color than the paper a spot may have and still count as background.
  */
-function keyWarmPaper(image) {
+function keyWarmPaper(image, wash = 24) {
   const { data, width, height } = image;
   const n = width * height;
   const border = [];
@@ -553,7 +555,7 @@ function keyWarmPaper(image) {
       const sat = Math.max(r, g, b) - Math.min(r, g, b);
       const diffPaper = Math.abs(r - pr) + Math.abs(g - pg) + Math.abs(b - pb);
       const stepDiff = Math.abs(r - data[co]) + Math.abs(g - data[co + 1]) + Math.abs(b - data[co + 2]);
-      if (luma > 186 && diffPaper < 64 && sat <= paperSat + 24 && stepDiff < 44) {
+      if (luma > 186 && diffPaper < wash + 40 && sat <= paperSat + wash && stepDiff < 44) {
         bg[next] = 1;
         queue[tail++] = next;
       }
@@ -616,22 +618,60 @@ function drawBust(figure, dyes, key = '') {
   return canvas;
 }
 
+/** Clears whatever does not hang together with the person: scraps of the painted wash that are left beside them. */
+function keepLargestPiece({ data, width, height }) {
+  const open = new Uint8Array(width * height);
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) open[y * width + x] = data[(y * width + x) * 4 + 3] > 0 ? 1 : 0;
+  }
+  const queue = new Int32Array(open.length);
+  let largest = [];
+  for (let start = 0; start < open.length; start++) {
+    if (!open[start]) continue;
+    open[start] = 0;
+    queue[0] = start;
+    const size = floodFill(queue, 1, open, width);
+    if (size > largest.length) largest = queue.slice(0, size);
+  }
+  const kept = new Uint8Array(open.length);
+  for (const i of largest) kept[i] = 1;
+  for (let i = 0; i < kept.length; i++) if (!kept[i]) data[i * 4 + 3] = 0;
+}
+
+/** A person painted from head to foot, freed from the paper. Only the whole picture shows closed outlines: in a crop
+ * a white apron runs into the lower edge and would be taken for paper. */
+function cutWholeFigure(art, share, wash) {
+  const size = Math.round(PORTRAIT_SIZE / share); // so that the crop comes out at the size of a portrait
+  const canvas = createCanvas(size);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(art, 0, 0, size, size);
+  const image = ctx.getImageData(0, 0, size, size);
+  if (keyWarmPaper(image, wash)) {
+    keepLargestPiece(image);
+    ctx.putImageData(image, 0, 0);
+  }
+  return canvas;
+}
+
 /** The painted portrait, face-cropped and composited cleanly over its themed medallion backdrop. */
-function cropArt(art, { left, top, right, bottom }, key = '') {
+function cropArt(art, { left, top, right, bottom, wash }, key = '') {
   const fg = createCanvas(PORTRAIT_SIZE);
   const fgCtx = fg.getContext('2d', { willReadFrequently: true });
   fgCtx.imageSmoothingQuality = 'high';
-  const x = Math.round(left * art.width);
-  const y = Math.round(top * art.height);
-  const w = Math.round((right - left) * art.width);
-  const h = Math.round((bottom - top) * art.height);
+  const whole = wash !== undefined;
+  const source = whole ? cutWholeFigure(art, right - left, wash) : art;
+  const x = Math.round(left * source.width);
+  const y = Math.round(top * source.height);
+  const w = Math.round((right - left) * source.width);
+  const h = Math.round((bottom - top) * source.height);
   const scale = Math.max(PORTRAIT_SIZE / w, PORTRAIT_SIZE / h);
   const [dw, dh] = [w * scale, h * scale];
-  fgCtx.drawImage(art, x, y, w, h, (PORTRAIT_SIZE - dw) / 2, (PORTRAIT_SIZE - dh) / 2, dw, dh);
+  fgCtx.drawImage(source, x, y, w, h, (PORTRAIT_SIZE - dw) / 2, (PORTRAIT_SIZE - dh) / 2, dw, dh);
 
   const image = fgCtx.getImageData(0, 0, PORTRAIT_SIZE, PORTRAIT_SIZE);
-  const keyed = keyWarmPaper(image);
-  if (keyed) fgCtx.putImageData(image, 0, 0);
+  const keyed = whole || keyWarmPaper(image);
+  if (keyed && !whole) fgCtx.putImageData(image, 0, 0);
 
   const canvas = createCanvas(PORTRAIT_SIZE);
   const ctx = canvas.getContext('2d', { willReadFrequently: true });

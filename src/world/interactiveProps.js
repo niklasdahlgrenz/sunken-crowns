@@ -196,6 +196,8 @@ function drawSoftGlow(ctx, w, h) {
   ctx.fillRect(0, 0, w, h);
 }
 
+const SURFACE_KINDS = ['burning', 'frozen', 'wet'];
+
 /**
  * Manages 3D interactive battlefield objects (Aether Kegs, Treasure Chests)
  * and dynamic elemental tile surface overlays ('burning' | 'frozen' | 'wet').
@@ -212,6 +214,21 @@ export class InteractiveBattleProps {
     this.kegEntries = new Map(); // id -> { root, intactGroup, scorchMesh, runeRing, coreGem, beacon, phase, intact }
     this.chestEntries = new Map(); // id -> { root, lidPivot, beacon, sparkle, innerGlow, lidAngle, targetAngle, opened, phase }
     this.surfaceEntries = new Map(); // tileKey -> { kind, root, flames, sparks, mat, phase }
+    this.standIns = this._createStandIns();
+    this.group.add(this.standIns);
+  }
+
+  /**
+   * One surface of each kind that is never seen. A shader is thrown away with the last material that uses it, so
+   * without these every first sheet of ice would stop the battle until its shader is made. Stage.warmUp finds them.
+   */
+  _createStandIns() {
+    const standIns = new THREE.Group();
+    standIns.visible = false;
+    const tile = this.world.cachedCells?.flat().find(Boolean);
+    if (!tile) return standIns;
+    for (const kind of SURFACE_KINDS) standIns.add(this._createSurfaceOverlay(tile.gx, tile.gz, kind).root);
+    return standIns;
   }
 
   _tileTopPosition(gx, gz) {
@@ -639,6 +656,7 @@ export class InteractiveBattleProps {
         transparent: true,
         opacity: 0.88,
         side: THREE.DoubleSide,
+        forceSinglePass: true,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       });
@@ -747,6 +765,7 @@ export class InteractiveBattleProps {
         transparent: true,
         opacity: 0.4,
         side: THREE.DoubleSide,
+        forceSinglePass: true,
         depthWrite: false,
       });
       const sheenRing = new THREE.Mesh(geos.wetRing, sheenMat);
@@ -865,6 +884,7 @@ export class InteractiveBattleProps {
     for (const entry of this.kegEntries.values()) this._disposeObjectTree(entry.root);
     for (const entry of this.chestEntries.values()) this._disposeObjectTree(entry.root);
     for (const entry of this.surfaceEntries.values()) this._disposeObjectTree(entry.root);
+    this._disposeObjectTree(this.standIns);
     this.kegEntries.clear();
     this.chestEntries.clear();
     this.surfaceEntries.clear();

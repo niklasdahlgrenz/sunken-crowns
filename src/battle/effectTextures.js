@@ -15,7 +15,7 @@ export const PARTICLE_CELLS = [
 export const ATLAS_COLUMNS = 4;
 
 /** Order of the badges in the status atlas. */
-export const STATUS_ICONS = ['aegis', 'marked', 'burn', 'chill', 'taunt'];
+export const STATUS_ICONS = ['aegis', 'marked', 'burn', 'chill', 'taunt', 'hat'];
 
 /** Repeatable scatter in 0..1, so the pictures look the same on every visit. */
 const scatter = (n) => Math.abs(Math.sin(n * 127.1 + 311.7) * 43758.5453) % 1;
@@ -768,8 +768,22 @@ const badgePainters = {
     }
     disc(ctx, 0, -2, 3.6, '#fff8dc');
   },
+  hat(ctx) {
+    // Not a status: whoever wears it is the only one that counts in a voyage (goal 'captain')
+    ctx.fillStyle = '#ffe9a8';
+    ctx.beginPath();
+    ctx.moveTo(-12, 7);
+    ctx.quadraticCurveTo(-13, -16, 0, -13);
+    ctx.quadraticCurveTo(13, -16, 12, 7);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(0, 9, 21, 5.5, 0, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#b3402a';
+    ctx.fillRect(-12, 1, 24, 5);
+  },
 };
-const BADGE_COLORS = { aegis: '#7cc8ff', marked: '#f07be0', burn: '#ff8a3c', chill: '#8fe6ff', taunt: '#ffae42' };
+const BADGE_COLORS = { aegis: '#7cc8ff', marked: '#f07be0', burn: '#ff8a3c', chill: '#8fe6ff', taunt: '#ffae42', hat: '#ffd24a' };
 
 const createStatusAtlas = () =>
   paint(STATUS_ICONS.length * 64, 64, (ctx) => {

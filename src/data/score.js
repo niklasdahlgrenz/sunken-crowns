@@ -7,6 +7,8 @@
 // A track plays the rows of its `form` one after the other: which bars, which of its parts take them, and by how
 // many semitones they `transpose`. After the last row it goes on with row `loopFrom`, unless it plays only `once`.
 // `stretch` makes every step longer. `followedBy` names tracks that may come next, so that their sounds are ready.
+// `rests` names the parts that are silent at an hour: in the evening a town plays with fewer voices, at night with few.
+// `ambience` are loops behind a track; the towns and the sky map have theirs from src/surroundings.js.
 //
 // A part is played by the instrument (src/audio/instruments.js) of its own name, unless it names one. It plays
 //   line     one of the lines of the bars; bars without that line use `pattern`, if the part has one
@@ -341,7 +343,7 @@ export const TRACKS = {
       { bars: DUSK, parts: 'harp bass strings drum ocarina' },
     ],
     loopFrom: 1,
-    ambience: { wind: 0.071 },
+    rests: { evening: 'shaker', night: 'drum shaker bass strings' },
   },
 
   // Gongs of the terraces under a bamboo flute.
@@ -375,7 +377,7 @@ export const TRACKS = {
       { bars: HILLS, parts: 'gongs bells agung drum sticks strings flute' },
     ],
     loopFrom: 1,
-    ambience: { wind: 0.063, birds: 0.12 },
+    rests: { evening: 'sticks', night: 'drum sticks bells strings' },
   },
 
   // A string band on the quay: the melody trembles on the bandurria.
@@ -418,7 +420,7 @@ export const TRACKS = {
       { bars: HILLS, parts: 'guitar picks bass low high shaker clap bandurria second' },
     ],
     loopFrom: 1,
-    ambience: { waves: 0.057, gulls: 0.12 },
+    rests: { evening: 'clap high', night: 'low high shaker clap guitar second' },
   },
 
   // The same melody half as fast, alone above the canyon.
@@ -441,7 +443,7 @@ export const TRACKS = {
       { bars: 'hill3 hill4', parts: 'drone harp horn drum' },
       { bars: 'dusk3 dusk4', parts: 'drone harp ocarina far' },
     ],
-    ambience: { wind: 0.15 },
+    rests: { night: 'drum far' },
   },
 
   // Glass bells over the clockwork of the great orrery.
@@ -464,7 +466,7 @@ export const TRACKS = {
       { bars: DREAM, parts: 'glass air bass tick tock celesta canon' },
       { bars: STARS, parts: 'glass bass tick tock strings' },
     ],
-    ambience: { crickets: 0.15, owl: 0.086 },
+    rests: { evening: 'tock', night: 'tick tock canon' },
   },
 
   // The same song asleep: voices and breath, and every step twice as long.
@@ -485,7 +487,7 @@ export const TRACKS = {
       { bars: STARS, parts: 'air harp voices flute' },
     ],
     loopFrom: 1,
-    ambience: { drips: 0.18, crickets: 0.097, wind: 0.061 },
+    rests: { night: 'deep' },
   },
 
   // Forge-brass and marching drums high on the gale wall.
@@ -507,7 +509,7 @@ export const TRACKS = {
       { bars: HOME, parts: 'brass horn strings bass anvil drum' },
     ],
     loopFrom: 1,
-    ambience: { wind: 0.12 },
+    rests: { evening: 'anvil', night: 'drum anvil strings' },
   },
 
   // Quiet hearthside strings and guitar for hero camp conversations.

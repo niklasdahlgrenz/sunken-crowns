@@ -1,6 +1,7 @@
 import { prefersReducedMotion } from '../settings.js';
 import { Flyers, Fog, Glitter, Motes, Sparkles } from './drift.js';
 import { CELL } from './particles.js';
+import { NightSky } from './nightSky.js';
 import { groundPoint } from './perspective.js';
 import { FirePlume, Plume, Spray } from './plumes.js';
 import { FarBirds, Lightning, ShootingStar, Stars } from './skyLife.js';
@@ -24,7 +25,8 @@ import { addFlames, addWindows } from './townGlow.js';
 //   fog        { area, amount, size (in units, 20), alpha, color, up, base } wisps that glide over the ground
 //   sparkles   { x, y, w, h, base, amount, color, size } rise around a crystal
 //   stars      { area, amount, colors, size, shooting: [from, to] } twinkle; seconds between two shooting stars
-//   lightning  { places: [[x, y, radius], ...], every: [from, to], color } glows softly inside distant clouds
+//   lightning  { places: [[x, y, radius], ...], every: [from, to], color, byDay } glows softly inside distant clouds. In a bright
+//              blue sky it would look like a second sun: `byDay` is how strong it still is in the morning and by day, 1
 //   birds      { count, eagle, x, y: [from, to], color, size } gulls that circle far away around x; `eagle: true`
 // Players who asked for less motion get no lightning, shooting stars, birds, petals, embers, spray or steam.
 
@@ -47,30 +49,37 @@ function lightFires(stage, fires) {
 }
 
 export class TownAir {
-  constructor(stage) {
+  /** `sky` is the picture of the painted sky, `sceneId` the name of the scene. */
+  constructor(stage, sky, sceneId) {
     const { plan, particles, scene } = stage;
     const { dust = DUST_COLOR, ...air } = plan.air ?? {};
     const fires = toList(air.fires);
     const isCalm = prefersReducedMotion();
     this.light = stage.light;
+    this.daylight = stage.daylight;
     this.effects = [];
-    const add = (list, create) => this.effects.push(...toList(list).map(create));
-    const addLively = (list, create) => !isCalm && add(list, create);
+    // `share`: the field of the hour's light that says how much of it there is, see data/townHours.js.
+    const add = (list, create, share) => this.effects.push(...toList(list).map((spec) => ({ effect: create(spec), share: share?.(spec) })));
+    const addLively = (list, create, share) => !isCalm && add(list, create, share);
 
     lightFires(stage, fires);
     add(plan.chimneys, (spec) => new Plume(stage, 'smoke', spec));
-    add(air.motes, (spec) => new Motes(stage, spec));
+    add(air.motes, (spec) => new Motes(stage, spec), ({ kind }) => (kind === 'firefly' ? 'fireflies' : 'motes'));
     add(air.fog, (spec) => new Fog(stage, spec));
     add(air.glitter, (spec) => new Glitter(stage, spec));
     add(air.sparkles, (spec) => new Sparkles(stage, spec));
-    add(air.stars, (spec) => new Stars(stage, spec));
+    add(air.stars, (spec) => new Stars(stage, spec), () => 'stars');
     addLively(fires, (spec) => new FirePlume(stage, spec));
     addLively(air.steam, (spec) => new Plume(stage, 'steam', spec));
     addLively(air.spray, (spec) => new Spray(stage, spec));
     addLively(air.petals, (spec) => new Flyers(stage, spec));
-    addLively(toList(air.stars).filter(({ shooting }) => shooting), (spec) => new ShootingStar(stage, spec));
+    addLively(toList(air.stars).filter(({ shooting }) => shooting), (spec) => new ShootingStar(stage, spec), () => 'stars');
     addLively(air.lightning, (spec) => new Lightning(stage, spec));
-    addLively(air.birds, (spec) => new FarBirds(stage, spec));
+    addLively(air.birds, (spec) => new FarBirds(stage, spec), () => 'birds');
+    this.stage = stage;
+    this.newBirds = new Set(); // that a story has brought
+
+    this.nightSky = new NightSky(stage, sky, sceneId, isCalm);
 
     this.low = particles.createGroup(scene, DUST, 5);
     this.dust = Array.from({ length: DUST }, (_, i) => {
@@ -84,6 +93,16 @@ export class TownAir {
     });
     for (let i = 0; i < GLINTS; i++) this.high.dress(SPARKS + i, CELL.star, [1, 0.84, 0.4], 1);
     this.glints = []; // hidden things that catch the light, set by townEngine.js
+  }
+
+  /** More birds far away, since a story has ended. */
+  inviteBirds(specs) {
+    if (prefersReducedMotion()) return;
+    for (const spec of specs) {
+      if (this.newBirds.has(spec)) continue;
+      this.newBirds.add(spec);
+      this.effects.push({ effect: new FarBirds(this.stage, spec), share: 'birds' });
+    }
   }
 
   raiseDust(x, y, facing) {
@@ -108,7 +127,12 @@ export class TownAir {
   update(dt) {
     const time = this.light.uTime.value;
     const wind = this.light.uWind.value;
-    for (const effect of this.effects) effect.update(time, dt, wind);
+    const { now } = this.daylight;
+    for (const { effect, share } of this.effects) {
+      if (share) effect.group.setLevel(now[share]);
+      if (!share || now[share] > 0.01) effect.update(time, dt, wind);
+    }
+    this.nightSky.update(time, dt);
     this.updateDust(dt);
     this.updateSparks(dt);
     this.updateGlints(time);

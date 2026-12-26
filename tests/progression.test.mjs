@@ -7,13 +7,16 @@ import { installStorage } from './helpers/browserless.mjs';
 
 installStorage();
 const { CampaignState } = await import('../src/state.js');
+const { findWay, getCityAreas } = await import('../src/data/areas.js');
 const { ACHIEVEMENTS, QUESTS, WORLD_CITIES, WORLD_SHOPS } = await import('../src/data/worldData.js');
 const { CHAPTERS } = await import('../src/data/chapters.js');
+const { getCityScenes } = await import('../src/data/cityScenes.js');
 const { CONTRACTS, getCityContracts } = await import('../src/data/contracts.js');
 const { HERO_ORDER } = await import('../src/data/roster.js');
 const { ITEMS } = await import('../src/data/items.js');
 const { TOWNSFOLK } = await import('../src/data/townsfolk.js');
 const { TRIAD_CARD_ORDER, TRIAD_CHALLENGERS, TRIAD_TOURNAMENTS } = await import('../src/data/triad.js');
+const { hearEveryTale } = await import('./helpers/voyage.mjs');
 
 const MAX_ROUNDS = 80;
 
@@ -30,11 +33,18 @@ const isOpen = (spot, camp) => !spot.isUnlocked || spot.isUnlocked(camp);
 const ownsItem = (camp, id) =>
   camp.inventory.includes(id) || camp.unlockedHeroes.some((hero) => Object.values(camp.heroes[hero].equip).includes(id));
 
+/** Everybody who can be met in a city, and in its areas as far as the ways there are open. */
+const getPeople = (camp, city) =>
+  [city, ...getCityAreas(city.id).filter((area) => findWay(city.id, area.id, camp))].flatMap(({ id }) => TOWNSFOLK[id] ?? []);
+
 function gainExperience(camp) {
   for (const hero of camp.unlockedHeroes) camp.grantExp(hero, 120);
 }
 
 const VISIT = {
+  examine() {}, // something to look at, and a fire to rest at: only the areas have them, and nothing hangs on them
+  rest() {},
+
   npc(camp, spot, city) {
     if (spot.questId) camp.acceptQuest(spot.questId);
     if (spot.recruitHeroId && (!spot.recruitRequires || spot.recruitRequires(camp))) camp.recruitHero(spot.recruitHeroId);
@@ -100,8 +110,9 @@ function visitCity(camp, city, afterEachStep) {
   for (const secret of camp.getCitySecrets(city.id)) {
     if (isVisible(secret, camp)) camp.discoverSecret(city.id, secret.id);
   }
-  for (const person of TOWNSFOLK[city.id] || []) camp.meetTownsfolk(person.id);
-  for (const spot of city.spots) {
+  for (const person of getPeople(camp, city)) camp.meetTownsfolk(person.id);
+  const scenes = getCityScenes(city.id).filter((scene) => findWay(city.id, scene.id, camp));
+  for (const spot of scenes.flatMap((scene) => scene.spots)) {
     if (!isVisible(spot, camp) || !isOpen(spot, camp)) continue;
     assert.ok(VISIT[spot.kind], `${spot.id} has a known kind`);
     VISIT[spot.kind](camp, spot, city);
@@ -132,7 +143,9 @@ function stillMissing(camp) {
   };
 }
 
-const isComplete = (missing) => Object.values(missing).every((list) => list.length === 0);
+/** Nothing is left but the feats of The Endless Sky, for which somebody has to sit down by the fire. */
+const isAlmostComplete = ({ achievements, ...others }) =>
+  Object.values(others).every((list) => list.length === 0) && achievements.every((id) => id.startsWith('voyage_'));
 
 test('everything in the game can be reached and finished with legitimate moves', (t) => {
   seedRandom(t, 7);
@@ -140,7 +153,7 @@ test('everything in the game can be reached and finished with legitimate moves',
   const camp = new CampaignState();
   camp.startNewGame(1);
   let missing = stillMissing(camp);
-  for (let round = 0; round < MAX_ROUNDS && !isComplete(missing); round++) {
+  for (let round = 0; round < MAX_ROUNDS && !isAlmostComplete(missing); round++) {
     for (const city of WORLD_CITIES) {
       visitCity(camp, city, (spot) => {
         assert.ok(Number.isFinite(camp.gold) && camp.gold >= 0, `gold stays sound at ${spot.id}`);
@@ -149,6 +162,8 @@ test('everything in the game can be reached and finished with legitimate moves',
     }
     missing = stillMissing(camp);
   }
+  hearEveryTale(camp); // last of all, because a tale pays and brings cards
+  missing = stillMissing(camp);
   assert.deepEqual(missing, Object.fromEntries(Object.keys(missing).map((key) => [key, []])));
 });
 

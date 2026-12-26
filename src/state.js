@@ -31,6 +31,7 @@ import {
 import { ITEMS, getUpgradedItemStats, getUpgradeCost, scoreItemForHero } from './data/items.js';
 import { CHAPTERS, getNextStoryChapter } from './data/chapters.js';
 import { CONTRACTS, VETERAN_REWARD_MULT, getContract } from './data/contracts.js';
+import { HOURS, getNextHour, getPaintedHour } from './data/townHours.js';
 import {
   TRIAD_CARDS,
   STARTER_TRIAD_CARDS,
@@ -45,7 +46,9 @@ import {
   rollBoosterPack,
 } from './data/triad.js';
 import { STORY_CUTSCENES } from './data/cutscenes.js';
+import { noteContractWon, noteDuelPlayed, repairEchoes, repairLatestStory, repairStories } from './storyProgress.js';
 import { getAllTownsfolk } from './data/townsfolk.js';
+import { AREAS, getCityAreas } from './data/areas.js';
 import {
   WORLD_CITIES,
   WORLD_SHOPS,
@@ -55,6 +58,12 @@ import {
   formatRewards,
   getReputationRank,
 } from './data/worldData.js';
+import { TAKEN_HOME } from './data/voyage/dials.js';
+import { VOYAGE_OPENS, WET_PAGE } from './data/voyage/tales.js';
+import { asCount, asList, asRecord, has, isCount, isIdIn, isRecord, knownOnly } from './repair.js';
+import { createFreshVoyage, repairVoyage } from './voyage/repairRun.js';
+import { closeTelling } from './voyage/results.js';
+import { getDateKey } from './voyage/winds.js';
 
 const SAVE_SLOTS = [1, 2, 3];
 const SLOT_PREFIX = 'sunken_crowns_save_slot_';
@@ -73,7 +82,6 @@ const CARD_MOD_REP = 110;
 const ELIXIR_DOSES = 3; // per hero and elixir; a blessing uses up doses of the same stat
 const CONTRACT_EVENT_MULT = 1.5;
 const MATCH_TALLY = { win: 'wins', draw: 'draws', lose: 'losses' };
-const COUNT_LIMIT = 999_999_999;
 
 export const CITY_INNS = {
   banaue_aerie: { name: 'Banaue Hearth', cost: 0 },
@@ -84,15 +92,19 @@ export const CITY_INNS = {
   stormwall_bastion: { name: 'Stormwall Hearth', cost: 25 },
 };
 
+/**
+ * What the player chooses in the settings. `opening` holds the foes' strength until Chapter I is won, and in New Game+,
+ * where they gain levels instead.
+ */
 export const DIFFICULTY_MODES = Object.freeze({
   story: {
     id: 'story',
     name: 'Story',
-    enemyDmgMult: 0.8,
-    enemyHpMult: 0.88,
+    enemyDmgMult: 0.55,
+    enemyHpMult: 0.6,
     expMult: 1.25,
     goldMult: 1.1,
-    blurb: 'Relaxed story pace (−20% foe damage, +25% EXP)',
+    blurb: 'For the story: foes have 40% less HP and deal 45% less damage (+25% EXP)',
   },
   tactical: {
     id: 'tactical',
@@ -106,11 +118,13 @@ export const DIFFICULTY_MODES = Object.freeze({
   veteran: {
     id: 'veteran',
     name: 'Veteran',
-    enemyDmgMult: 1.18,
-    enemyHpMult: 1.2,
+    enemyDmgMult: 1.5,
+    enemyHpMult: 2.2,
+    enemySpdBonus: 4,
+    opening: { enemyDmgMult: 1.18, enemyHpMult: 1.2, enemySpdBonus: 0 },
     expMult: 1.1,
     goldMult: 1.35,
-    blurb: 'Fierce foes (+20% HP, +18% DMG, +35% Gold)',
+    blurb: 'For a well-prepared company: from Chapter II on, foes have 120% more HP, deal 50% more damage and are faster (+35% Gold). In Chapter I, and in New Game+, where foes gain levels, the difference is small.',
   },
 });
 
@@ -165,6 +179,7 @@ function createFreshTriadState() {
     activeDeckSlot: 0,
     deckSlots: TRIAD_DECK_SLOT_NAMES.map((name) => ({ name, cards: [...DEFAULT_TRIAD_DECK] })),
     beatenChallengers: [],
+    playedChallengers: [], // everybody the player has played a match with, however it ended
     wins: 0,
     losses: 0,
     draws: 0,
@@ -176,6 +191,8 @@ function createFreshWorldState() {
   return {
     currentCityId: 'banaue_aerie',
     visitedCities: ['banaue_aerie'],
+    currentAreaId: null, // the area Tala walks in, or null in the city's first painting
+    visitedAreas: [],
     reputation: 0,
     shards: 0,
     discoveredSecrets: [],
@@ -187,10 +204,14 @@ function createFreshWorldState() {
     achievements: [],
     tournamentsWon: [],
     seenCutscenes: [],
+    stories: {}, // side stories by id, see storyProgress.js
+    latestStory: null, // the one that was touched last
+    storyEchoes: [], // which lines about finished stories were heard
     packsOpened: 0,
     cardsModded: 0,
     activeEventId: 'evt_aerie_festival',
     travelCount: 0,
+    hour: getPaintedHour('banaue_aerie'), // the time of day, see passTime()
     contracts: {}, // contractId -> { clears, veteranClears, bestTurns }
     contractParty: [], // heroes picked for the last contract
     battleParty: [], // preferred active squad for story chapters & bounties
@@ -210,6 +231,8 @@ function createFreshWorldState() {
     squadCaptain: 'tala',
     defeatedEnemies: {},
     mvpCounts: {},
+    battleFinds: null, // what the battle under way has turned up, see takeFind()
+    voyage: createFreshVoyage(), // The Endless Sky: { run, daily, wetPage, records }, see src/voyage
   };
 }
 
@@ -230,17 +253,9 @@ function createFreshCampaign() {
 // =========================================================================
 // SAVE REPAIR: a save can be old, edited by hand or damaged, so nothing in it is taken on trust
 // =========================================================================
-const isRecord = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
-const asRecord = (v) => (isRecord(v) ? v : {});
-const asList = (v) => (Array.isArray(v) ? v : []);
-const isCount = (v) => Number.isFinite(v) && v >= 0;
-const asCount = (v, fallback = 0) => (isCount(v) ? Math.min(COUNT_LIMIT, Math.floor(v)) : fallback);
-const has = (catalog, id) => typeof id === 'string' && Object.hasOwn(catalog, id);
-const isIdIn = (list) => (id) => list.some((entry) => entry.id === id);
-const knownOnly = (list, isKnown) => [...new Set(asList(list))].filter(isKnown);
-
-const listSecrets = (city) => [city.secretSpot, ...city.extraSecrets];
-const ALL_SECRETS = WORLD_CITIES.flatMap(listSecrets);
+const listAreaSecrets = (city) => getCityAreas(city.id).flatMap((area) => area.secrets ?? []);
+const listSecrets = (city) => [city.secretSpot, ...city.extraSecrets, ...listAreaSecrets(city)];
+export const ALL_SECRETS = WORLD_CITIES.flatMap(listSecrets);
 const KEY_ITEMS = Object.values(WORLD_SHOPS).flatMap((shop) => shop.specialKeyItem || []);
 const isTownsperson = isIdIn(getAllTownsfolk());
 
@@ -375,6 +390,20 @@ function repairLightDeck(deck, ownedCards) {
   return kept.map((cardId) => cardId ?? takeLightest());
 }
 
+/**
+ * A hand after one copy of a card was refined. If it held that copy, the strongest spare card that weighs no more takes
+ * the seat, so that a hand built for a Star Cap still fits it. Last copies are never refined: a light card is always left.
+ */
+function replaceRefinedCard(hand, cardId, ownedCards) {
+  const countHeld = (id) => hand.filter((other) => other === id).length;
+  if (countHeld(cardId) <= ownedCards[cardId]) return hand;
+  const [substitute] = Object.keys(ownedCards)
+    .filter((id) => ownedCards[id] > countHeld(id) && TRIAD_CARDS[id].level <= TRIAD_CARDS[cardId].level)
+    .sort((a, b) => cardStrength(b) - cardStrength(a));
+  const seat = hand.lastIndexOf(cardId);
+  return hand.map((id, i) => (i === seat ? substitute : id));
+}
+
 function getMasteryTiers(ownedCards) {
   const uniqueCount = Object.values(ownedCards).filter((count) => count > 0).length;
   return { uniqueCount, unlockedTiers: DECK_MASTERY_TIERS.filter((tier) => uniqueCount >= tier.needed) };
@@ -413,6 +442,7 @@ function repairTriad(raw) {
       cards: idx === activeDeckSlot ? [...repairedDeck] : repairLightDeck(DEFAULT_TRIAD_DECK, ownedCards),
     };
   });
+  const beatenChallengers = knownOnly(saved.beatenChallengers, isIdIn(TRIAD_CHALLENGERS));
   // Keep deck and active slot strictly synced (legacy saves without deckSlots preserve saved.deck verbatim).
   const deck = [...repairedDeck];
   deckSlots[activeDeckSlot].cards = [...deck];
@@ -421,7 +451,9 @@ function repairTriad(raw) {
     deck,
     activeDeckSlot,
     deckSlots,
-    beatenChallengers: knownOnly(saved.beatenChallengers, isIdIn(TRIAD_CHALLENGERS)),
+    beatenChallengers,
+    // Older saves only know who was beaten.
+    playedChallengers: knownOnly([...asList(saved.playedChallengers), ...beatenChallengers], isIdIn(TRIAD_CHALLENGERS)),
     wins: asCount(saved.wins),
     losses: asCount(saved.losses),
     draws: asCount(saved.draws),
@@ -460,6 +492,17 @@ function repairVitals(raw) {
   return vitals;
 }
 
+function repairFinds(raw) {
+  if (!isRecord(raw)) return null;
+  const { gold, shards, consumables, items } = raw;
+  return {
+    gold: asCount(gold),
+    shards: asCount(shards),
+    consumables: asList(consumables).filter((id) => has(CONSUMABLES, id)),
+    items: asList(items).filter((id) => has(ITEMS, id)),
+  };
+}
+
 function repairBonds(raw) {
   const bonds = {};
   for (const [key, val] of Object.entries(asRecord(raw))) {
@@ -482,9 +525,12 @@ function repairWorld(raw, unlockedHeroes, ownedNow = []) {
   const currentCityId = isIdIn(WORLD_CITIES)(saved.currentCityId) ? saved.currentCityId : fresh.currentCityId;
   const rawVisited = Array.isArray(saved.visitedCities) ? saved.visitedCities : [];
   const visitedCities = knownOnly(['banaue_aerie', ...rawVisited, currentCityId], isIdIn(WORLD_CITIES));
+  const stories = repairStories(saved.stories, asCount(saved.travelCount));
   return {
     currentCityId,
     visitedCities,
+    currentAreaId: has(AREAS, saved.currentAreaId) && AREAS[saved.currentAreaId].cityId === currentCityId ? saved.currentAreaId : null,
+    visitedAreas: knownOnly(saved.visitedAreas, (id) => has(AREAS, id)),
     reputation: asCount(saved.reputation),
     shards: asCount(saved.shards),
     discoveredSecrets: knownOnly(saved.discoveredSecrets, isIdIn(ALL_SECRETS)),
@@ -496,10 +542,14 @@ function repairWorld(raw, unlockedHeroes, ownedNow = []) {
     achievements: knownOnly(saved.achievements, isIdIn(ACHIEVEMENTS)),
     tournamentsWon: knownOnly(saved.tournamentsWon, isIdIn(TRIAD_TOURNAMENTS)),
     seenCutscenes: knownOnly(saved.seenCutscenes, isIdIn(Object.values(STORY_CUTSCENES))),
+    stories,
+    latestStory: repairLatestStory(saved.latestStory, stories),
+    storyEchoes: repairEchoes(saved.storyEchoes),
     packsOpened: asCount(saved.packsOpened),
     cardsModded: asCount(saved.cardsModded),
     activeEventId: isIdIn(WORLD_EVENTS)(saved.activeEventId) ? saved.activeEventId : fresh.activeEventId,
     travelCount: asCount(saved.travelCount),
+    hour: HOURS.includes(saved.hour) ? saved.hour : getPaintedHour(currentCityId),
     contracts: repairContracts(saved.contracts),
     contractParty: knownOnly(saved.contractParty, (id) => unlockedHeroes.includes(id)),
     battleParty: knownOnly(saved.battleParty, (id) => unlockedHeroes.includes(id)),
@@ -549,6 +599,8 @@ function repairWorld(raw, unlockedHeroes, ownedNow = []) {
         .filter(([id, n]) => has(HERO_DEFS, id) && asCount(n) > 0)
         .map(([id, n]) => [id, asCount(n)])
     ),
+    battleFinds: repairFinds(saved.battleFinds),
+    voyage: repairVoyage(saved.voyage),
   };
 }
 
@@ -781,7 +833,9 @@ export class CampaignState {
     if (!stored?.campaign) return false;
     this.reset(false, target);
     Object.assign(this, stored.campaign);
+    this.returnFinds(); // the page was closed in the middle of a battle
     this.announceNewQuests(this.startAvailableQuests());
+    this.mentionWetPage();
     rememberActiveSlot(target);
     return true;
   }
@@ -799,15 +853,28 @@ export class CampaignState {
   // Start with almost nothing — earn everything through exploration, quests & Triad!
   reset(clearStorage = true, slot = this.activeSlot) {
     this.activeSlot = slot;
-    this.persist = true; // preview routes switch autosave off so they can never overwrite a real slot
+    this.persist = true; // off for whatever is not the adventure in the slot: a preview, or what stands behind the title
     this.pendingNotifications = [];
     Object.assign(this, createFreshCampaign());
     if (clearStorage) this.deleteSlot(slot);
   }
 
-  /** Starts a fresh campaign in a slot, replacing whatever was saved there. */
+  /** Whether a `storage` event means that this adventure goes on in another window. */
+  isWrittenElsewhere({ key, newValue }) {
+    return this.persist && key === slotKey(this.activeSlot) && Boolean(newValue);
+  }
+
+  /** A fresh campaign that is not an adventure yet: nothing of it is saved until one is loaded or begun. */
+  awaitAdventure() {
+    this.reset(false);
+    this.persist = false;
+  }
+
+  /** Starts a fresh campaign in a slot, replacing whatever was saved there. A difficulty chosen on the title goes along. */
   startNewGame(slot = this.activeSlot) {
+    const { difficulty } = this.persist ? createFreshWorldState() : this.world;
     this.reset(false, slot);
+    this.world.difficulty = difficulty;
     return this.save();
   }
 
@@ -915,6 +982,21 @@ export class CampaignState {
     return WORLD_CITIES.find((c) => c.id === this.world.currentCityId) || WORLD_CITIES[0];
   }
 
+  /** Where Tala walks: an area of the current city, or the city itself. */
+  getCurrentScene() {
+    return AREAS[this.world.currentAreaId] ?? this.getCurrentCity();
+  }
+
+  /** Walks to another part of the current city: the id of an area, or the city's own. */
+  walkToScene(sceneId) {
+    const { currentCityId, visitedAreas } = this.world;
+    if (sceneId !== currentCityId && AREAS[sceneId]?.cityId !== currentCityId) return false;
+    this.world.currentAreaId = sceneId === currentCityId ? null : sceneId;
+    if (sceneId !== currentCityId && !visitedAreas.includes(sceneId)) visitedAreas.push(sceneId);
+    this.commit();
+    return true;
+  }
+
   isCityUnlocked(cityId) {
     const city = WORLD_CITIES.find((c) => c.id === cityId);
     return !!(city && city.isUnlocked(this));
@@ -940,14 +1022,27 @@ export class CampaignState {
   travelToCity(cityId) {
     if (!this.isCityUnlocked(cityId)) return false;
     this.world.visitedCities ??= ['banaue_aerie'];
-    if (!this.world.visitedCities.includes(cityId)) this.world.visitedCities.push(cityId);
+    const isFirstVisit = !this.world.visitedCities.includes(cityId);
+    if (isFirstVisit) this.world.visitedCities.push(cityId);
     if (this.world.currentCityId === cityId) return true;
+    // The first sight of a town is the one its painter chose; whoever comes back finds it later in the day.
+    this.world.hour = isFirstVisit ? getPaintedHour(cityId) : getNextHour(this.world.hour);
     this.world.currentCityId = cityId;
+    this.world.currentAreaId = null;
     this.world.travelCount += 1;
     const isEventHere = this.getEventBonus(cityId) !== null; // then it stays on for whoever flew in for it
     if (this.world.travelCount % 2 === 0 && !isEventHere) this.rotateWorldEvent();
     this.commit();
     return true;
+  }
+
+  /**
+   * Time moves with what Tala does and never on its own: a flight to another town, a battle won in the field and a short
+   * rest take one hour of the four, and at an inn the player chooses. Nothing in the game can be missed by it.
+   */
+  passTime(until = getNextHour(this.world.hour)) {
+    this.world.hour = until;
+    this.save();
   }
 
   recruitHero(heroId) {
@@ -968,10 +1063,17 @@ export class CampaignState {
     }
   }
 
-  /** Every secret hidden in a city: the original `secretSpot` first, then any `extraSecrets`. */
+  /** Every secret hidden in a city: the original `secretSpot` first, then `extraSecrets`, then those of its areas. */
   getCitySecrets(cityId) {
     const city = WORLD_CITIES.find((c) => c.id === cityId);
     return city ? listSecrets(city) : [];
+  }
+
+  /** The secrets hidden in one painting: a city without its areas, or one area. A room has none. */
+  getSceneSecrets(sceneId) {
+    if (has(AREAS, sceneId)) return AREAS[sceneId].secrets ?? [];
+    const city = WORLD_CITIES.find((c) => c.id === sceneId);
+    return city ? [city.secretSpot, ...city.extraSecrets] : [];
   }
 
   discoverSecret(cityId, secretId = null) {
@@ -1046,6 +1148,7 @@ export class CampaignState {
     for (const quest of met) {
       this.world.activeQuests = this.world.activeQuests.filter((id) => id !== quest.id);
       this.world.completedQuests.push(quest.id);
+      if (quest.kind === 'main') this.world.latestStory = null;
       this.pushNote(`✓ Quest Complete: ${quest.title}! (${formatRewards(quest.rewards)})`, 'quest');
       this.grantRewards(quest.rewards);
     }
@@ -1557,6 +1660,47 @@ export class CampaignState {
     return this.unlockedHeroes.includes(pref) ? pref : 'tala';
   }
 
+  /** Gold that a blow has knocked out of somebody's pocket. Returns what to call it. */
+  pocketGold(amount) {
+    this.takeFind({ gold: amount });
+    return `+${amount} G`;
+  }
+
+  /**
+   * Pays what a battle turns up on the way. The company can use it at once, but keeps it only with a victory: a battle that starts
+   * over has its chests back. Returns { added, overflowGold } of the thing for the pouch, see grantConsumable().
+   */
+  takeFind({ gold = 0, shards = 0, consumable = null, item = null }) {
+    const finds = (this.world.battleFinds ??= { gold: 0, shards: 0, consumables: [], items: [] });
+    const { added, overflowGold } = this.grantConsumable(consumable, 1, { save: false });
+    const { lootItems } = this.grantRewards({ gold, shards, item });
+    finds.gold += gold + overflowGold;
+    finds.shards += shards;
+    finds.items.push(...lootItems);
+    if (added > 0) finds.consumables.push(consumable);
+    this.save();
+    return { added, overflowGold };
+  }
+
+  keepFinds() {
+    this.world.battleFinds = null;
+  }
+
+  /** The battle was left, lost or begun again. What has been used up in the meantime stays used up. */
+  returnFinds() {
+    const { battleFinds: finds, consumables } = this.world;
+    if (!finds) return;
+    this.world.battleFinds = null;
+    this.gold = Math.max(0, this.gold - finds.gold);
+    this.world.shards = Math.max(0, this.world.shards - finds.shards);
+    for (const id of finds.consumables) consumables[id] = Math.max(0, (consumables[id] || 0) - 1);
+    for (const id of finds.items) {
+      const at = this.inventory.lastIndexOf(id);
+      if (at >= 0) this.inventory.splice(at, 1);
+    }
+    this.save();
+  }
+
   recordDefeatedEnemy(archetypeId) {
     if (!has(ENEMY_ARCHETYPES, archetypeId)) return;
     this.world.defeatedEnemies ??= {};
@@ -1701,12 +1845,14 @@ export class CampaignState {
     const keepGold = this.gold;
     const keepTriad = structuredClone(this.triad);
     keepTriad.beatenChallengers = []; // let challengers pay fresh first-win prizes & advance NG+ quests
+    keepTriad.playedChallengers = [];
     const keepBonds = { ...(this.world.bonds || {}) };
     const keepViewed = [...(this.world.viewedBondScenes || [])];
     const keepFeats = [...(this.world.achievements || [])];
     const keepArenaBest = this.world.arenaBestWave || 0;
     const keepArenaClears = this.world.arenaTotalClears || 0;
     const keepArenaMilestones = [...(this.world.arenaMilestonesClaimed || [])];
+    const keepVoyage = structuredClone(this.world.voyage);
     const nextCycle = (this.world.ngPlusCount || 0) + 1;
 
     this.reset(false, slot);
@@ -1718,6 +1864,7 @@ export class CampaignState {
     this.world.arenaBestWave = keepArenaBest;
     this.world.arenaTotalClears = keepArenaClears;
     this.world.arenaMilestonesClaimed = keepArenaMilestones;
+    this.world.voyage = keepVoyage;
     this.world.ngPlusCount = nextCycle;
     this.world.difficulty = 'veteran';
     this.pushNote(`✦ New Game+ Cycle ${nextCycle} begun! Cards, Bonds, Gold & Feats carried over.`, 'unlock');
@@ -1765,6 +1912,40 @@ export class CampaignState {
 
     this.commit();
     return { wave, isNewRecord, milestonesEarned, ...paid };
+  }
+
+  /**
+   * Closes a tale of The Endless Sky that has ended, 'tale' or 'daily': its place is free again, the records know about it and the
+   * campaign gets what it is worth. `cardId` is the card of the hand the player takes home. Returns what was paid, or null.
+   */
+  closeVoyage(kind, cardId = null) {
+    const closed = closeTelling(this.world.voyage, kind, getDateKey());
+    if (!closed) return null;
+    this.world.voyage = closed.voyage;
+    return this.grantVoyageRewards(closed.takenHome, cardId);
+  }
+
+  /** The only door through which a voyage pays the campaign. `takenHome` comes from src/voyage/results.js. */
+  grantVoyageRewards({ gold, shards, sp, crew, cards, rareCards }, cardId = null) {
+    return this.batch(() => {
+      const wished = cards.includes(cardId) && this.canGainCard(cardId) ? cardId : null;
+      const paid = this.grantRewards({ gold, shards, card: wished });
+      const rareCard = rareCards.find((id) => !(this.triad.ownedCards[id] > 0)) ?? null;
+      if (rareCard) this.gainCard(rareCard);
+      const moreShards = rareCards.length > 0 && !rareCard ? TAKEN_HOME.noRareCard.shards : 0;
+      this.world.shards += moreShards;
+      const taught = crew.filter((id) => sp > 0 && this.unlockedHeroes.includes(id));
+      for (const heroId of taught) this.grantSp(heroId, sp);
+      this.commit();
+      return { gold, shards: shards + moreShards, card: paid.trophyCard, rareCard, sp, taught };
+    });
+  }
+
+  /** Once, if the tale in a save could not be read anymore. */
+  mentionWetPage() {
+    if (!this.world.voyage.wetPage) return;
+    this.world.voyage.wetPage = false;
+    this.pushNote(WET_PAGE);
   }
 
   isMaxLevel(heroId) {
@@ -1854,15 +2035,19 @@ export class CampaignState {
     return [...new Set(preferred)].filter((id) => this.unlockedHeroes.includes(id)).slice(0, cap);
   }
 
-  /** Rests the whole company at the current city's Hearth, Inn, or Campfire, restoring 100% HP and MP. */
-  restAtCity(cityId = this.world.currentCityId, { free = false } = {}) {
+  /**
+   * Rests the whole company at the current city's Hearth, Inn, or Campfire, restoring 100% HP and MP. With `until`, one
+   * of HOURS, they stay that long; then a company that is not tired may stay as well, and pays nothing for its seats.
+   */
+  restAtCity(cityId = this.world.currentCityId, { free = false, until = null } = {}) {
     const inn = CITY_INNS[cityId] || { name: 'Campfire', cost: 0 };
-    const cost = free ? 0 : inn.cost;
-    if (!free && !this.needsRest()) return { ok: false, reason: 'Already at full HP and MP.' };
+    const isTired = this.needsRest();
+    const cost = free || !isTired ? 0 : inn.cost;
+    if (!free && !until && !isTired) return { ok: false, reason: 'Already at full HP and MP.' };
     if (this.gold < cost) return { ok: false, reason: `Need ${cost} G to rest at ${inn.name} (Banaue Hearth is free!).` };
     this.gold -= cost;
     this.world.heroVitals = {};
-    this.save();
+    this.passTime(until ?? undefined);
     return { ok: true, innName: inn.name, cost };
   }
 
@@ -1910,6 +2095,7 @@ export class CampaignState {
     const paid = this.grantRewards(scaledRewards);
     const nextChapter = getNextStoryChapter(chapterId);
     if (nextChapter) this.currentChapterId = nextChapter.id;
+    if (firstClear && chapterId === 3 && this.world.voyage.records.wins === 0) this.pushNote(VOYAGE_OPENS, 'unlock');
     this.rotateWorldEvent();
     this.commit();
     return { firstClear, ...paid };
@@ -1972,6 +2158,7 @@ export class CampaignState {
     if (turns && (!record.bestTurns || turns < record.bestTurns)) record.bestTurns = turns;
     this.world.contracts[contractId] = record;
     const paid = this.grantRewards(rewards);
+    noteContractWon(this, contractId);
     this.rotateWorldEvent();
     this.commit();
     return { firstClear, veteran, ...paid };
@@ -2222,7 +2409,9 @@ export class CampaignState {
       rewards = this.getMatchRewards(ch, outcome, firstWin, cityId || ch.cityId);
     }
     if (firstWin) this.triad.beatenChallengers.push(ch.id);
+    if (ch && !this.triad.playedChallengers.includes(ch.id)) this.triad.playedChallengers.push(ch.id);
     const { goldEarned, repEarned, shardsEarned, lootItems } = this.grantRewards(rewards);
+    noteDuelPlayed(this, challengerId, outcome);
     this.commit();
     return { goldEarned, repEarned, shardsEarned, itemEarned: lootItems[0] ?? null, cardEarned: null, firstWin };
   }
@@ -2344,17 +2533,15 @@ export class CampaignState {
       this.heroes[removedHero].junctionCard = null;
       this.pushNote(`🔮 Removed ${TRIAD_CARDS[cardId].name} Junction from ${HERO_DEFS[removedHero].name} (copy refined).`);
     }
-    const deck = repairDeck(this.triad.deck, this.triad.ownedCards);
-    const substitute = deck.find((id, seat) => id !== this.triad.deck[seat]);
-    this.triad.deck = deck;
-    if (Array.isArray(this.triad.deckSlots)) {
-      this.triad.deckSlots.forEach((slot, idx) => {
-        slot.cards = idx === this.triad.activeDeckSlot ? [...deck] : repairDeck(slot.cards, this.triad.ownedCards);
-      });
-    }
-    if (substitute) {
+    this.triad.deckSlots.forEach((slot, idx) => {
+      const cards = replaceRefinedCard(slot.cards, cardId, this.triad.ownedCards);
+      const substitute = cards.find((id, seat) => id !== slot.cards[seat]);
+      slot.cards = cards;
+      if (!substitute) return;
       const [refined, next] = [TRIAD_CARDS[cardId].name, TRIAD_CARDS[substitute].name];
-      this.pushNote(`🃏 ${next} takes the place of the refined ${refined} in your deck.`);
-    }
+      const hand = idx === this.triad.activeDeckSlot ? 'deck' : slot.name;
+      this.pushNote(`🃏 ${next} takes the place of the refined ${refined} in your ${hand}.`);
+    });
+    this.triad.deck = [...this.triad.deckSlots[this.triad.activeDeckSlot].cards];
   }
 }

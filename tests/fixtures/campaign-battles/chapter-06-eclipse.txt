@@ -1,0 +1,261 @@
+Trial of the First Falconer, seed 106, corvus 124/124, elowen 138/138, tala 148/148, lucian 177/177, vaan 154/154, enemy_0_lion_templar 178/178, enemy_1_lion_templar 178/178, enemy_2_sky_poacher 122/122, enemy_3_mist_arcanist 146/146, enemy_4_synod_acolyte 144/144, enemy_5_sky_sovereign_boss 302/302
+1 vaan at 4,9 hp 154 mp 62 valor 0
+  ? da3c91a3
+  walks 4,9 5,9 5,8 5,7 5,6
+  uses red_spiral on 5,4
+  damage enemy_1_lion_templar amount=87 crit hp=91 source=skill tags=✦ SKY-PIRATE +12% CRIT|INFLICTS BURN|⚡ CHAIN ARC|DELAY TURN
+  steal enemy_1_lion_templar amount=8
+  status enemy_1_lion_templar status=burn turns=2
+  damage enemy_0_lion_templar amount=62 hp=116 source=skill tags=✦ SKY-PIRATE +12% CRIT|INFLICTS BURN|⚡ CHAIN ARC|DELAY TURN
+  steal enemy_0_lion_templar amount=8
+  status enemy_0_lion_templar status=burn turns=2
+  ground 5,4 burning 3, 6,4 burning 3, 4,4 burning 3, 5,5 burning 3, 5,3 burning 3
+  exp 16
+  = fb121f51
+2 corvus at 8,8 hp 124 mp 100 valor 28
+  ? 126d57bb
+  walks 8,8 7,8 6,8
+  uses eclipse_nova on 6,4
+  damage enemy_1_lion_templar amount=304 crit hp=0 killed source=skill tags=✦ RESONANCE +25%|🌙 ECLIPSE +15%|INFLICTS BURN|DELAY TURN
+  bond tala a=corvus amount=1 b=tala
+  mp corvus amount=2 source=basic
+  ground 6,4 burning 3, 5,4 burning 3, 6,5 burning 3
+  exp 18
+  = 6bf3a175
+3 tala at 5,8 hp 148 mp 58 valor 53
+  ? 59071879
+  walks 5,8 5,7 5,6 5,5 5,4
+  damage tala amount=8 hp=140 source=surface tags=🔥 SCORCHED
+  uses basic_melee on 4,4
+  damage enemy_0_lion_templar amount=53 hp=63 source=skill tags=✦ HIGHLAND GALE +15%|✦ FLANK +15%
+  exp 8
+  = 81873c9f
+4 enemy_3_mist_arcanist at 9,5 hp 146 mp 56 valor 63
+  ? 879a1a1c
+  walks 9,5 9,6
+  uses mist_shackle on 5,6
+  damage vaan amount=39 hp=115 source=skill tags=🌙 ECLIPSE +15%|INFLICTS CHILL
+  status vaan status=chill turns=2
+  ground 5,6 frozen 3
+  = 3504e1a4
+5 enemy_5_sky_sovereign_boss at 5,1 hp 302 mp 85 valor 63
+  ? 09b423ec
+  walks 5,1 6,1 7,1
+  uses haribon_dive on 5,4
+  damage tala amount=97 hp=43 source=skill tags=▲ HIGH GROUND +20%|✦ BACKSTAB +30%|INFLICTS MARK
+  status tala status=marked turns=2
+  = 3949c89e
+6 lucian at 2,8 hp 177 mp 58 valor 63
+  ? df50971e
+  walks 2,8 1,8 1,7 1,6
+  uses heavenfall_lance on 1,5
+  damage enemy_2_sky_poacher amount=126 hp=0 killed source=skill tags=✦ MOMENTUM +20%|KNOCKBACK|DRAINS LIFE
+  exp 18
+  = dbd373c0
+7 enemy_0_lion_templar at 4,4 hp 63 mp 42 valor 81
+  damage enemy_0_lion_templar amount=10 hp=53 source=burn
+  damage enemy_0_lion_templar amount=8 hp=45 source=surface tags=🔥 SCORCHED
+  ? efcae29a
+  uses lions_guard on 5,4
+  buff enemy_0_lion_templar status=aegis
+  damage tala amount=50 hp=0 killed source=skill tags=MARKED +25%
+  = b07b2d53
+8 enemy_4_synod_acolyte at 4,1 hp 144 mp 58 valor 81
+  ? 97904c8e
+  uses vesper_mend on 4,4
+  heal enemy_0_lion_templar amount=40 hp=85 mp=6 source=skill
+  = 15b6f037
+9 elowen at 5,9 hp 138 mp 90 valor 81
+  order formation_rally
+  heal corvus amount=0 buff=aegis cleansed hp=124 source=valor
+  heal elowen amount=0 buff=aegis cleansed hp=138 source=valor
+  heal lucian amount=0 buff=aegis cleansed hp=177 source=valor
+  heal vaan amount=32 buff=aegis cleansed hp=147 source=valor
+  ? cbd1d17e
+  walks 5,9 4,9
+  uses hallowed_ray on 4,6
+  keg gx=4 gz=6 id=keg_1
+  damage vaan amount=40 hp=107 source=keg tags=💥 AETHER BLAST
+  status vaan status=burn turns=2
+  ground 3,5 burning 3, 4,5 burning 3, 5,5 burning 3, 4,6 burning 3, 5,6 burning 3, 5,7 burning 3
+  exp 0
+  = d0a6562b
+10 vaan at 5,6 hp 107 mp 42 valor 21
+  damage vaan amount=10 hp=97 source=burn
+  damage vaan amount=8 hp=89 source=surface tags=🔥 SCORCHED
+  pouch phoenix_feather
+  revive tala hp=81 mp=58
+  = 45a93bfc
+11 corvus at 6,8 hp 124 mp 82 valor 21
+  ? 7d52019a
+  walks 6,8 7,8 8,8 9,8
+  uses basic_staff on 9,6
+  damage enemy_3_mist_arcanist amount=95 crit hp=51 source=skill tags=🌙 ECLIPSE +15%
+  mp corvus amount=6 source=basic
+  exp 8
+  = 79bbf499
+12 lucian at 1,6 hp 177 mp 38 valor 39
+  ? 645ae817
+  walks 1,6 2,6 2,5 3,5
+  damage lucian amount=8 hp=169 source=surface tags=🔥 SCORCHED
+  uses sky_jump on 4,4
+  damage enemy_0_lion_templar amount=167 crit hp=0 killed source=skill tags=✦ MOMENTUM +20%|✦ BACKSTAB +30%|AEGIS -25%|DRAINS LIFE
+  heal lucian amount=8 hp=177 source=drain
+  exp 18
+  = f5cbc848
+13 enemy_3_mist_arcanist at 9,6 hp 51 mp 46 valor 64
+  ? e96b6d23
+  uses mist_shackle on 5,6
+  damage vaan amount=29 hp=60 source=skill tags=🌙 ECLIPSE +15%|AEGIS -25%|INFLICTS CHILL
+  status vaan status=chill turns=2
+  ground 5,6 frozen 3
+  = c495fe9b
+14 enemy_5_sky_sovereign_boss at 7,1 hp 302 mp 73 valor 64
+  ? 1ce84c26
+  uses haribon_dive on 5,4
+  damage tala amount=72 hp=9 source=skill tags=▲ HIGH GROUND +20%|✦ BACKSTAB +30%|AEGIS -25%|INFLICTS MARK
+  status tala status=marked turns=2
+  = 7f1d0b45
+15 enemy_4_synod_acolyte at 4,1 hp 144 mp 48 valor 64
+  ? bfc27abd
+  walks 4,1 5,1 5,2
+  uses basic_staff on 5,4
+  damage tala amount=26 hp=0 killed source=skill tags=🌙 ECLIPSE +15%|MARKED +25%|AEGIS -25%
+  mp enemy_4_synod_acolyte amount=4 source=basic
+  = 9878d48f
+16 elowen at 4,9 hp 138 mp 78 valor 64
+  ? 577a45d4
+  uses sanctuary_cure on 4,6
+  heal vaan amount=94 cleansed hp=154 mp=6 source=skill
+  bond vaan a=elowen amount=2 b=vaan
+  exp 16
+  = 4a2a4308
+17 vaan at 5,6 hp 154 mp 52 valor 74
+  order formation_rally
+  heal corvus amount=0 buff=aegis cleansed hp=124 source=valor
+  heal elowen amount=0 buff=aegis cleansed hp=138 source=valor
+  heal lucian amount=0 buff=aegis cleansed hp=177 source=valor
+  heal vaan amount=0 buff=aegis cleansed hp=154 source=valor
+  ? 9fa79240
+  walks 5,6 5,5 5,4
+  damage vaan amount=8 hp=146 source=surface tags=🔥 SCORCHED
+  uses red_spiral on 5,2
+  damage enemy_4_synod_acolyte amount=87 hp=57 source=skill tags=✦ SKY-PIRATE +12% CRIT|INFLICTS BURN|⚡ CHAIN ARC|DELAY TURN
+  steal enemy_4_synod_acolyte amount=8
+  status enemy_4_synod_acolyte status=burn turns=2
+  ground 5,2 burning 3, 6,2 burning 3, 4,2 burning 3, 5,3 burning 3, 5,1 burning 3
+  exp 8
+  = 0d7afc3e
+18 corvus at 9,8 hp 124 mp 92 valor 24
+  ? e7210040
+  uses eclipse_nova on 9,6
+  damage enemy_3_mist_arcanist amount=206 crit hp=0 killed source=skill tags=🌙 ECLIPSE +15%|INFLICTS BURN|DELAY TURN
+  mp corvus amount=2 source=basic
+  ground 9,6 burning 3, 10,6 burning 3, 8,6 burning 3, 9,7 burning 3, 9,5 burning 3
+  exp 18
+  = d14be340
+19 lucian at 3,5 hp 177 mp 28 valor 49
+  damage lucian amount=8 hp=169 source=surface tags=🔥 SCORCHED
+  ? ba970f9f
+  walks 3,5 4,5 5,5 5,4 5,3
+  damage lucian amount=8 hp=161 source=surface tags=🔥 SCORCHED
+  uses basic_lance on 5,2
+  damage enemy_4_synod_acolyte amount=54 hp=3 source=skill tags=▼ LOW GROUND -15%|✦ MOMENTUM +20%|DRAINS LIFE
+  bond vaan a=lucian amount=1 b=vaan
+  heal lucian amount=11 hp=172 source=drain
+  mp lucian amount=4 source=basic
+  exp 8
+  = 62df7e07
+  the ground changes
+20 vaan at 5,4 hp 146 mp 36 valor 59
+  ? 729aabc5
+  walks 5,4 6,4 6,5 7,5 8,5 9,5
+  damage vaan amount=8 hp=138 source=surface tags=🔥 SCORCHED
+  uses pilfer_strike on 9,4
+  keg gx=9 gz=4 id=keg_2
+  damage vaan amount=40 hp=98 source=keg tags=💥 AETHER BLAST
+  status vaan status=burn turns=2
+  ground 8,3 burning 3, 8,4 burning 3, 9,4 burning 3, 10,4 burning 3, 8,5 burning 3, 9,5 burning 3, 10,5 burning 3
+  exp 0
+  = 9b6b6334
+21 enemy_5_sky_sovereign_boss at 7,1 hp 302 mp 65 valor 59
+  ? 05153248
+  walks 7,1 7,0
+  uses haribon_dive on 5,3
+  damage lucian amount=57 hp=115 source=skill tags=▲ HIGH GROUND +20%|AEGIS -25%|INFLICTS MARK
+  status lucian status=marked turns=2
+  = 2ccd5dbc
+22 elowen at 4,9 hp 138 mp 73 valor 59
+  order second_wind
+  passive elowen tag=⚡ SECOND WIND text=EXTRA TURN · +12 MP
+  ? 3f7fc910
+  walks 4,9 5,9 5,8
+  uses astral_revival on 5,4
+  heal lucian amount=62 buff=aegis cleansed hp=177 mp=6 source=skill
+  bond lucian a=elowen amount=2 b=lucian
+  exp 16
+  = 9a606da2
+  the ground changes
+23 elowen at 5,8 hp 138 mp 75 valor 29
+  ? 7790e8cb
+  walks 5,8 6,8 7,8 8,8
+  uses sanctuary_cure on 8,5
+  heal vaan amount=56 cleansed hp=154 mp=6 source=skill
+  bond vaan a=elowen amount=2 b=vaan
+  exp 16
+  = 53d4594a
+24 enemy_4_synod_acolyte at 5,2 hp 3 mp 56 valor 39
+  damage enemy_4_synod_acolyte amount=10 hp=0 killed source=burn
+  = 19b8bef0
+25 vaan at 9,5 hp 154 mp 34 valor 39
+  mp vaan amount=4 source=shrine
+  damage vaan amount=8 hp=146 source=surface tags=🔥 SCORCHED
+  ? dd7e60cc
+  walks 9,5 8,5 8,4 8,3 8,2 7,2
+  uses red_spiral on 7,0
+  damage enemy_5_sky_sovereign_boss amount=90 hp=212 source=skill tags=✦ SKY-PIRATE +12% CRIT|INFLICTS BURN|⚡ CHAIN ARC|DELAY TURN
+  steal enemy_5_sky_sovereign_boss amount=8
+  status enemy_5_sky_sovereign_boss status=burn turns=2
+  ground 7,0 burning 3, 6,0 burning 3, 7,1 burning 3
+  exp 12
+  = 34794e58
+26 corvus at 9,8 hp 124 mp 78 valor 49
+  ? a974313a
+  walks 9,8 9,7 9,6 8,6
+  damage corvus amount=8 hp=116 source=surface tags=🔥 SCORCHED
+  waits +12 CT +4 MP
+  = a624d30a
+27 lucian at 5,3 hp 177 mp 42 valor 49
+  damage lucian amount=8 hp=169 source=surface tags=🔥 SCORCHED
+  order second_wind
+  passive lucian tag=⚡ SECOND WIND text=EXTRA TURN · +12 MP
+  ? ece6d7ce
+  walks 5,3 5,2 6,2 6,1 6,0
+  damage lucian amount=8 hp=161 source=surface tags=🔥 SCORCHED
+  uses basic_lance on 7,0
+  damage enemy_5_sky_sovereign_boss amount=97 hp=150 source=skill stopped tags=▲ HIGH GROUND +20%|✦ MOMENTUM +20%|★ BOSS SLAYER +10%|✦ FLANK +15%|DRAINS LIFE
+  heal lucian amount=12 hp=173 source=drain
+  phase enemy_5_sky_sovereign_boss phase=Wings of the Morning Star
+  exp 12
+  = 44d3cbcb
+28 enemy_5_sky_sovereign_boss at 7,0 hp 150 mp 57 valor 19
+  damage enemy_5_sky_sovereign_boss amount=10 hp=140 source=burn
+  damage enemy_5_sky_sovereign_boss amount=8 hp=132 source=surface tags=🔥 SCORCHED
+  ? adb1c2d3
+  walks 7,0 7,1 8,1
+  uses haribon_dive on 8,6
+  damage corvus amount=105 hp=11 source=skill tags=▲ HIGH GROUND +20%|✦ FLANK +15%|INFLICTS MARK
+  status corvus status=marked turns=2
+  mp corvus amount=6 source=ward
+  = 4d2fd274
+  the ground changes
+29 lucian at 6,0 hp 173 mp 58 valor 19
+  damage lucian amount=8 hp=165 source=surface tags=🔥 SCORCHED
+  ? 02e452f3
+  walks 6,0 6,1
+  uses dragon_sweep on 7,1
+  damage enemy_5_sky_sovereign_boss amount=161 crit hp=0 killed source=skill tags=▲ HIGH GROUND +20%|★ BOSS SLAYER +10%|✦ FLANK +15%|DRAINS LIFE
+  heal lucian amount=12 hp=177 source=drain
+  exp 25
+  = f6cbf2e4
+victory

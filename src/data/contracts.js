@@ -24,7 +24,7 @@ const FRIENDS = {
   lucian: { speaker: 'Lucian', title: 'Rogue Sky-Dragoon' },
   elowen: { speaker: 'Elowen', title: 'Sanctuary White Mage' },
   corvus: { speaker: 'Corvus', title: 'High Black Mage' },
-  elder: { speaker: 'Elder Mateo', title: 'Aerie Keeper' },
+  elder_mateo: { speaker: 'Elder Mateo', title: 'Aerie Keeper' },
 };
 
 const friend = (spriteKey, line) => ({ ...FRIENDS[spriteKey], spriteKey, side: 'left', line });
@@ -55,14 +55,14 @@ export const CONTRACTS = [
       { archetype: 'imperial_archer', gx: 5, gz: 2, level: 1, hold: 5 },
     ],
     introDialogue: [
-      friend('elder', 'Three Imperial scouts just crossed the lower dikes, Tala. Don’t let them signal the bridge.'),
+      friend('elder_mateo', 'Three Imperial scouts just crossed the lower dikes, Tala. Don’t let them signal the bridge.'),
       foe('crimson_lancer', 'Hold the terrace steps! Captain Varo wants every goat path charted before noon.'),
       friend('kaelen', 'Look on the bright side, boss—a warm-up skirmish before we tackle the bridge garrison.'),
       friend('tala', 'Take the center steps carefully, Kaelen. Their archer has the high shrine.'),
     ],
     victoryDialogue: [
       friend('kaelen', 'Not bad for two pairs of boots against imperial steel. Ready for the bridge whenever you are.'),
-      friend('elder', 'Well fought, both of you. Take this coin from the village purse—you’ll need stronger iron at the Smithy.'),
+      friend('elder_mateo', 'Well fought, both of you. Take this coin from the village purse—you’ll need stronger iron at the Smithy.'),
       friend('tala', 'Haribon confirms the lower path is clear. Let’s check our gear before we face Varo.'),
     ],
     rewards: { gold: 75, shards: 1, rep: 20, items: [], card: null },
@@ -125,7 +125,7 @@ export const CONTRACTS = [
       { archetype: 'sky_poacher', gx: 7, gz: 0, level: 2, hold: 5 },
     ],
     introDialogue: [
-      friend('elder', 'Three nets on the nesting cliffs, Tala. And the young ones have only just learned to fly.'),
+      friend('elder_mateo', 'Three nets on the nesting cliffs, Tala. And the young ones have only just learned to fly.'),
       foe('sky_poacher', 'Nothing personal, girl. One haribon feather buys a month of suppers in Port Solis.'),
       friend('tala', 'Haribon is right above you. Would you like to name that price again?'),
       foe('sky_poacher', 'Up on the ledges! Put a ribbon on the big one, and everybody aim for the ribbon!'),
@@ -133,7 +133,7 @@ export const CONTRACTS = [
     victoryDialogue: [
       foe('sky_poacher', 'Take the nets. They were heavy, anyway.'),
       friend('tala', 'It’s good rope. The village children have been asking for a swing.'),
-      friend('elder', 'Look up, child. The whole nest has come out to thank you.'),
+      friend('elder_mateo', 'Look up, child. The whole nest has come out to thank you.'),
     ],
     rewards: { gold: 110, shards: 1, rep: 25, items: [], card: 'sky_poacher' },
     repeatRewards: { gold: 40, shards: 0, rep: 6 },

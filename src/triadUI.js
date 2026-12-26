@@ -5,6 +5,7 @@ import {
   CARD_MOD_ELIXIRS,
   DECK_MASTERY_TIERS,
   ELEMENTS,
+  TALE_RULES,
   TRIAD_CARDS,
   TRIAD_CARD_ORDER,
   TRIAD_CHALLENGERS,
@@ -12,6 +13,8 @@ import {
   TRIAD_TOURNAMENTS,
   chooseTriadAIMove,
   computeTriadScores,
+  countCardsToTide,
+  doesLowerWin,
   evaluateTriadPlacement,
   formatRank,
   generateElementalBoard,
@@ -20,14 +23,20 @@ import {
   getDeckStars,
   getEffectiveRank,
   getElementModifier,
+  getShownRanks,
   getSuddenDeathHands,
+  getTableRules,
+  getTightestCap,
   getTournamentRound,
   getTriadContacts,
+  getTriadThread,
   isDeckLegalForCap,
   isLowTide,
   settleTriadBoard,
 } from './data/triad.js';
+import { findWay } from './data/areas.js';
 import { CHAPTERS } from './data/chapters.js';
+import { getCityScenes, getCitySpots } from './data/cityScenes.js';
 import { CONTRACTS } from './data/contracts.js';
 import { ITEMS } from './data/items.js';
 import { HERO_DEFS } from './data/roster.js';
@@ -138,6 +147,26 @@ const RULE_PICTURES = {
     marks: [],
     scene: '<path class="rp-again" d="M51 32a10 10 0 1 1-1 16M51 25v8h8"/>',
   },
+  lowWins: {
+    cards: [[20, 24, 'yours', { right: 3 }], [62, 24, 'theirs', { left: 8 }, true]],
+    marks: [[58, 41, '<']],
+  },
+  nearSame: {
+    cards: [
+      [20, 46, 'yours', { top: 5, right: 7 }],
+      [20, 4, 'theirs', { bottom: 6 }, true],
+      [62, 46, 'theirs', { left: 7 }, true],
+    ],
+    marks: [[37, 42, '≈'], [58, 63, '=']],
+  },
+  nailed: {
+    cards: [[20, 24, 'yours', { right: 2 }], [62, 24, 'theirs', { left: 9 }]],
+    marks: [[37, 24, '📌']],
+  },
+  threads: {
+    cards: [[14, 24, 'yours', { center: 3 }], [72, 24, 'yours rp-sewn', { center: 5 }]],
+    marks: [[60, 41, '+2']],
+  },
 };
 
 const EDGE_SPOTS = { top: [17, 9], right: [26, 18.5], bottom: [17, 25.5], left: [8, 18.5], center: [17, 17.5] };
@@ -195,6 +224,7 @@ const PACE = {
 };
 
 const HAND_SIZE = 5;
+const MIDDLE = 4; // the cell of the board where a card can be nailed down
 const ARROW_STEPS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
 const OUTCOMES = {
   win: { callout: 'Victory!', word: 'Victory', sound: () => sfx.cardWin() },
@@ -205,12 +235,18 @@ const OUTCOMES = {
 const rivalOf = (side) => (side === 'player' ? 'opponent' : 'player');
 const cardName = (cardId) => TRIAD_CARDS[cardId].name;
 const cityName = (cityId) => WORLD_CITIES.find((city) => city.id === cityId)?.name || 'the city';
+
+/** Where a challenger sits: the city, and before it the area if it is outside the first painting. */
+function getSeatName({ id, cityId }) {
+  const scene = getCityScenes(cityId).find(({ spots }) => spots.some((spot) => spot.challengerId === id));
+  return !scene || scene.id === cityId ? cityName(cityId) : `${scene.name}, ${cityName(cityId)}`;
+}
 const rankSum = (cardId) => TRIAD_CARDS[cardId].ranks.reduce((sum, rank) => sum + rank, 0);
 const byStrength = (a, b) => rankSum(b) - rankSum(a) || TRIAD_CARDS[b].level - TRIAD_CARDS[a].level;
 const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`;
 
-function buildStars(difficulty) {
-  const n = Math.max(0, Math.min(4, Math.round(Number(difficulty) || 0)));
+function buildStars(rating) {
+  const n = Math.max(0, Math.min(4, Math.round(Number(rating) || 0)));
   const stars = `${'★'.repeat(n)}<s>${'★'.repeat(4 - n)}</s>`;
   return `<span class="triad-stars" role="img" aria-label="${plural(n, 'star')} of 4">${stars}</span>`;
 }
@@ -249,6 +285,41 @@ function tiltCard(e) {
   });
 }
 
+/** A match before the first card lies. `hand` and `deck` are the cards of the player and of the opponent. */
+function createMatch({ rules, hand, deck, starter, random = Math.random, tileElements = null, ...given }) {
+  return {
+    cityId: null,
+    cup: null,
+    cupResult: null,
+    maxStars: null,
+    ...given,
+    rules: { ...rules },
+    random,
+    board: Array(9).fill(null),
+    tileElements: tileElements ?? generateElementalBoard(rules.elemental, random),
+    playerHand: [...hand],
+    opponentHand: [...deck],
+    opponentOriginalDeck: [...deck],
+    lastLaid: {}, // { player, opponent }: the card that each side has laid last
+    captures: [], // { owner, by, card }: `owner` has turned `card` by laying `by`
+    selectedHandIdx: 0,
+    starter,
+    turn: starter,
+    busy: true, // the table is being set, a card is moving, or the opponent is thinking
+    underway: false, // the player has laid a card, so leaving gives the match away
+    replays: 0, // Sudden Death boards so far
+    finished: false,
+    outcome: null, // 'win' | 'lose' | 'draw'
+    scores: null,
+    masteryBefore: 0,
+    rewardClaimed: false,
+    rewardSummary: null,
+  };
+}
+
+/** Who begins when nobody says it: a slight edge for the player. */
+const drawStarter = (random = Math.random) => (random() < 0.6 ? 'player' : 'opponent');
+
 /** The steps in which the board plays a placement back. Links that are equally far along a Combo chain share one. */
 function groupIntoWaves(triggers) {
   const linkOf = new Map();
@@ -270,6 +341,54 @@ function describeControl(control) {
   return control.id ? `#${control.id}` : null;
 }
 
+/**
+ * Opens a guest match to look at it without a voyage. All parameters are optional:
+ *   ?preview=guest_match&rules=same+plus+nearSame+nailed+threads&stars=3&starter=opponent&seed=7&in=page
+ * `in=page` puts the table into the camp's page instead of over it.
+ */
+export function openGuestPreview(game, params) {
+  const { ui } = game;
+  const wanted = (params.get('rules') ?? 'same nearSame nailed threads').split(/[\s+,]+/).filter(Boolean);
+  const rules = Object.fromEntries(wanted.map((id) => [id, id === 'nailed' || id === 'nearSame' ? 'player' : true]));
+  if (rules.threads) {
+    rules.threads = {
+      player: { village_sparrow: [2, 2, 2, 2], cloud_koi: [0, 1, 0, 0] },
+      opponent: { chrono_monk_card: [1, 1, 1, 1] },
+    };
+  }
+  let dice = Number(params.get('seed')) || 7;
+  game.openCamp();
+  const isInPage = params.get('in') === 'page';
+  if (isInPage) {
+    ui.worldUI.mode = 'triad_match';
+    ui.worldUI.render();
+  }
+  ui.triad.startGuestMatch({
+    challenger: {
+      name: 'The First Falconer',
+      title: 'Who Never Finished the Map',
+      spriteKey: 'first_falconer',
+      quote: '“I have not sat across from anyone in six hundred years. Do you play?”',
+    },
+    hand: ['village_sparrow', 'cloud_koi', 'haribon', 'lion_templar', 'sky_poacher'],
+    deck: ['haribon_matriarch', 'aether_valkyrie_card', 'chrono_monk_card', 'haribon', 'first_falconer_card'],
+    rules,
+    difficulty: Number(params.get('stars')) || 3,
+    starter: params.get('starter'),
+    random: () => (dice = (dice * 16807) % 2147483647) / 2147483647,
+    venue: { name: 'One hand of cards', place: 'The Painted Edge' },
+    stakes: { win: 'She will have to sit out a turn.', draw: 'Both sides are a little safer now.', lose: 'She stands up stronger.' },
+    host: isInPage ? document.getElementById('world-triad-host') : null,
+    onExit: ({ outcome, quit }) => {
+      if (isInPage) {
+        ui.worldUI.mode = 'city';
+        ui.worldUI.render();
+      }
+      ui.showToast(`The table is closed: ${outcome}${quit ? ', by leaving' : ''}.`);
+    },
+  });
+}
+
 export class TriadController {
   constructor(ui) {
     this.ui = ui;
@@ -280,11 +399,12 @@ export class TriadController {
     this.lastRenderedHallTab = null;
     this.deckSlot = null; // hand slot that waits for a card from the album
     this.albumFilter = 'all'; // 'all' | 'wind' | 'fire' | 'light' | 'earth' | 'water' | 'low' | 'ace_slayer'
-    this.targetTable = null; // optional { label, maxStars, returnModal } when adjusting a hand for a capped table
+    this.targetTable = null; // optional { label, maxStars, cityId, returnModal } when adjusting a hand for a capped table
     this.inspectedCard = null;
     this.modHeroId = 'tala';
 
     this.match = null;
+    this.onMatchResult = null;
     this.onMatchExit = null;
     this.els = null; // the parts of the arena that change during a match
     this.hoveredCell = null;
@@ -331,7 +451,10 @@ export class TriadController {
   // =========================================================================
   // CARD VISUAL RENDERER (FF8 4-WAY COMPASS RANKS + ART + ELEMENT)
   // =========================================================================
-  /** With `clickableAttr` the card is a button that carries those attributes. */
+  /**
+   * With `clickableAttr` the card is a button that carries those attributes. `thread` is its embroidery as
+   * [top, right, bottom, left]: the raised numbers are shown in gold thread.
+   */
   renderCardHTML(
     cardId,
     {
@@ -344,14 +467,20 @@ export class TriadController {
       lazy = false,
       badgeText = '',
       clickableAttr = '',
+      thread = null,
+      nailed = false,
     } = {}
   ) {
     const card = TRIAD_CARDS[cardId];
     if (!card) return '';
     const element = ELEMENTS[card.element];
-    const [top, right, bottom, left] = card.ranks.map(formatRank);
+    const shown = getShownRanks(cardId, thread);
+    const [top, right, bottom, left] = shown.map(formatRank);
+    const isRaised = shown.map((rank, side) => rank > card.ranks[side]);
+    const isSewn = isRaised.includes(true);
     const mod = tileEl ? getElementModifier(cardId, tileEl) : 0;
-    const spoken = `${card.name}. Top ${top}, right ${right}, bottom ${bottom}, left ${left}. ${element.label}.`;
+    const extras = `${isSewn ? ' Embroidered.' : ''}${nailed ? ' Nailed down.' : ''}`;
+    const spoken = `${card.name}. Top ${top}, right ${right}, bottom ${bottom}, left ${left}. ${element.label}.${extras}`;
     const tag = clickableAttr ? 'button' : 'span';
     const attrs = clickableAttr ? `type="button" ${clickableAttr}` : 'role="img"';
     const cls = [
@@ -362,15 +491,18 @@ export class TriadController {
       flipped && 'just-flipped',
       placed && 'on-board',
       mini && 'mini',
+      isSewn && 'sewn',
     ].filter(Boolean);
-    const rank = (side, value) => `<span class="rk rk-${side} ${value === 'A' ? 'ace' : ''}">${value}</span>`;
+    const rank = (edge, value, side) =>
+      `<span class="rk rk-${edge} ${value === 'A' ? 'ace' : ''} ${isRaised[side] ? 'raised' : ''}">${value}</span>`;
 
     return `
       <${tag} class="${cls.join(' ')}" ${attrs} data-card="${cardId}" aria-label="${esc(spoken)}">
         <span class="tc-art">${this.buildCardArt(card, lazy)}</span>
-        <span class="tc-ranks">${rank('t', top)}${rank('l', left)}${rank('r', right)}${rank('b', bottom)}</span>
+        <span class="tc-ranks">${rank('t', top, 0)}${rank('l', left, 3)}${rank('r', right, 1)}${rank('b', bottom, 2)}</span>
         <span class="tc-elem" style="color:${element.color}" title="${element.label}">${sigil(card.element)}</span>
         ${mod ? `<span class="tc-mod ${mod > 0 ? 'up' : 'down'}">${mod > 0 ? '+1' : '−1'}</span>` : ''}
+        ${nailed ? '<span class="tc-nail" title="Nailed down: nobody can turn it">📌</span>' : ''}
         ${badgeText ? `<span class="tc-badge">${esc(badgeText)}</span>` : ''}
         <span class="tc-name"><span class="tc-level">${'<i></i>'.repeat(card.level)}</span>${esc(card.name)}</span>
       </${tag}>
@@ -393,7 +525,13 @@ export class TriadController {
   // =========================================================================
   // VIEW 1: TRIAD HALL (DECK & ALBUM · MASTERY & RIVALS · CARD-MOD FORGE)
   // =========================================================================
+  /** A hand is built for a table in this town. After a journey nobody can be sent back to it. */
+  forgetDistantTable() {
+    if (this.targetTable && this.targetTable.cityId !== this.camp.world.currentCityId) this.targetTable = null;
+  }
+
   renderHall() {
+    this.forgetDistantTable();
     const { wins, draws, losses, ownedCards } = this.camp.triad;
     const { uniqueCount } = this.camp.getTriadMasteryBonuses();
     const spares = Object.values(ownedCards).reduce((sum, count) => sum + Math.max(0, count - 1), 0);
@@ -524,11 +662,11 @@ export class TriadController {
   }
 
   describeDeckEligibility(stars) {
-    if (stars <= 8) return 'Qualifies for all Commoner (★8+), Tactician & Open tables';
-    if (stars <= 10) return 'Qualifies for ★10+ Commoner, Tactician & Open tables';
-    if (stars <= 12) return 'Qualifies for ★12+ Tactician, Port Solis Cup & Open tables';
-    if (stars <= 16) return 'Qualifies for ★15–16 Elite & Open tables';
-    return 'Open Format tables only (swap in Lv.1–2 cards for Star-Capped tables)';
+    const cap = getTightestCap(stars);
+    if (!cap) return 'Open Format tables only (swap in Lv.1–2 cards for Star-Capped tables)';
+    if (cap <= 10) return `Qualifies for ★${cap}+ Commoner, Tactician & Open tables`;
+    if (cap <= 12) return `Qualifies for ★${cap}+ Tactician, Port Solis Cup & Open tables`;
+    return `Qualifies for ★${cap}+ Elite & Open tables`;
   }
 
   buildDeckBuilderHTML() {
@@ -702,7 +840,7 @@ export class TriadController {
   /** People and stalls the player can walk up to right now. */
   listVisibleSpots() {
     return WORLD_CITIES.filter((city) => this.camp.isCityUnlocked(city.id))
-      .flatMap((city) => city.spots.map((spot) => ({ ...spot, cityName: city.name })))
+      .flatMap((city) => getCitySpots(city.id).map((spot) => ({ ...spot, cityName: city.name })))
       .filter((spot) => !spot.isHiddenUntil || spot.isHiddenUntil(this.camp));
   }
 
@@ -714,8 +852,7 @@ export class TriadController {
   /** Whether the player can have met this challenger: the region is open, and nothing keeps them from their seat. */
   isChallengerKnown(challenger) {
     if (!this.isOpen(challenger)) return false;
-    const { spots } = WORLD_CITIES.find((city) => city.id === challenger.cityId);
-    const seat = spots.find((spot) => spot.challengerId === challenger.id);
+    const seat = getCitySpots(challenger.cityId).find((spot) => spot.challengerId === challenger.id);
     return !seat?.isHiddenUntil || seat.isHiddenUntil(this.camp);
   }
 
@@ -732,7 +869,7 @@ export class TriadController {
       .filter((pack) => visiblePackIds.has(pack.id) && holds(pack.pool))
       .map((pack) => pack.name);
     const tables = TRIAD_CHALLENGERS.filter((ch) => ch.deck.includes(cardId) && this.isChallengerKnown(ch))
-      .map((ch) => `Won from ${ch.name}, ${cityName(ch.cityId)}`);
+      .map((ch) => `Won from ${ch.name}, ${getSeatName(ch)}`);
     const cups = TRIAD_TOURNAMENTS.filter((cup) => cup.prizeCard === cardId && this.isOpen(cup))
       .map((cup) => `Prize of the ${cup.name}`);
     const battles = [...CHAPTERS, ...CONTRACTS]
@@ -742,9 +879,9 @@ export class TriadController {
       .filter((q) => q.rewards?.card === cardId && (!q.cityId || this.camp.isCityUnlocked(q.cityId)))
       .map((q) => `Quest “${q.title}” (${cityName(q.cityId)})`);
     const secrets = WORLD_CITIES.filter((city) => this.camp.isCityUnlocked(city.id))
-      .flatMap((city) => [city.secretSpot, ...(city.extraSecrets || [])].filter(Boolean).map((s) => ({ s, city })))
-      .filter(({ s }) => s.rewards?.card === cardId)
-      .map(({ city }) => `Hidden discovery in ${city.name}`);
+      .flatMap((city) => getCityScenes(city.id).filter((scene) => findWay(city.id, scene.id, this.camp)))
+      .filter((scene) => this.camp.getSceneSecrets(scene.id).some((secret) => secret.rewards.card === cardId))
+      .map((scene) => `Hidden discovery in ${scene.name}`);
     const sources = [...packs, ...stalls, ...tables, ...cups, ...battles, ...quests, ...secrets];
     return sources.length > 0 ? sources.slice(0, 5) : ['Somewhere beyond the islands you know'];
   }
@@ -828,7 +965,7 @@ export class TriadController {
       const place = this.camp.isCityUnlocked(ch.cityId) ? `Someone in ${cityName(ch.cityId)}` : 'Undiscovered Region';
       return `
         <div class="opp-ledger-row locked">
-          <span>🔒 ??? (${esc(place)})</span>${buildStars(ch.difficulty)}
+          <span>🔒 ??? (${esc(place)})</span>${buildStars(ch.rating)}
         </div>
       `;
     }
@@ -846,8 +983,8 @@ export class TriadController {
       <div class="opp-ledger-row ${beaten ? 'beaten' : ''}">
         <img src="${this.getPortrait(ch.spriteKey)}" alt="" />
         <div class="olr-main">
-          <strong>${esc(ch.name)} ${buildStars(ch.difficulty)}</strong>
-          <span>${esc(ch.title)} · ${esc(cityName(ch.cityId))}</span>
+          <strong>${esc(ch.name)} ${buildStars(ch.rating)}</strong>
+          <span>${esc(ch.title)} · ${esc(getSeatName(ch))}</span>
           <div class="olr-rules">${this.buildCapChipHTML(ch.maxStars)}${this.buildRuleChipsHTML(ch.rules)}</div>
           <div class="chip-row">${hand.join('')}</div>
         </div>
@@ -991,7 +1128,9 @@ export class TriadController {
   buildRuleChipsHTML(rules) {
     const active = getActiveRules(rules);
     return (active.length > 0 ? active : [TRIAD_RULES.capture])
-      .map(({ label, text }) => `<span class="rule-chip">${label}<span class="rule-tip">${text}</span></span>`)
+      .map(({ id, label, text }) =>
+        `<span class="rule-chip ${TALE_RULES[id] ? 'tale-chip' : ''}">${label}<span class="rule-tip">${text}</span></span>`
+      )
       .join('');
   }
 
@@ -1019,16 +1158,24 @@ export class TriadController {
   }
 
   showTableRules() {
-    this.showRules([TRIAD_RULES.capture, ...getActiveRules(this.match.rules)], 'The rules at this table');
+    this.showRules(getTableRules(this.match.rules), 'The rules at this table');
   }
 
   // =========================================================================
   // VIEW 2: THE MATCH — LIFE CYCLE
   // =========================================================================
-  /** Asks first when leaving would forfeit a cup round. Resolves to false when the player stays. */
+  /** Asks first when leaving would forfeit a cup round or a guest match. Resolves to false when the player stays. */
   async confirmLeave() {
     const m = this.match;
-    if (!m?.cup || m.finished) return true;
+    if (!m || m.finished || !(m.cup || m.isGuest)) return true;
+    if (m.isGuest) {
+      return this.ui.confirm({
+        title: 'Leave the table?',
+        text: 'Whoever gets up in the middle of a game has lost it.',
+        confirmLabel: 'Leave and lose',
+        cancelLabel: 'Keep playing',
+      });
+    }
     return this.ui.confirm({
       title: 'Leave the table?',
       text: `Walking away forfeits this round of the ${m.cup.tournament.name}.`,
@@ -1044,7 +1191,8 @@ export class TriadController {
     this.onMatchExit = null;
     this.match = null;
     this.view = 'hall';
-    if (m?.finished) this.takeBestSpoil(m);
+    if (m?.isGuest) this.clearGuestTable(m);
+    else if (m?.finished) this.takeBestSpoil(m);
     else if (m) this.forfeit(m);
     return m;
   }
@@ -1054,8 +1202,9 @@ export class TriadController {
     const notifyHost = this.onMatchExit;
     const ended = this.leaveMatch();
     if (!ended) return;
-    const { finished, outcome, cupResult } = ended;
-    if (notifyHost) notifyHost({ outcome: finished ? outcome : 'quit', cupResult });
+    const { finished, outcome, cupResult, scores, captures, lastLaid } = ended;
+    if (ended.isGuest) notifyHost?.({ outcome: finished ? outcome : 'lose', quit: !finished, scores, captures, lastLaid });
+    else if (notifyHost) notifyHost({ outcome: finished ? outcome : 'quit', cupResult });
     else this.renderHall();
   }
 
@@ -1070,44 +1219,124 @@ export class TriadController {
   startMatch(challengerId, { cityId = null, cup = null } = {}) {
     this.cleanup();
     const challenger = TRIAD_CHALLENGERS.find((c) => c.id === challengerId) || TRIAD_CHALLENGERS[0];
-    const { rules, rulesLabel, deck, difficulty, maxStars = null } = cup
+    const { rules, rulesLabel, deck, difficulty, rating, maxStars = null } = cup
       ? getTournamentRound(cup.tournament, cup.round)
       : challenger;
-    const starter = Math.random() < 0.6 ? 'player' : 'opponent'; // slight edge for the player
 
     this.view = 'match';
-    this.match = {
+    this.match = createMatch({
       challenger,
       cityId,
       cup,
-      cupResult: null,
       maxStars,
-      rules: { ...rules },
+      rules,
       rulesLabel,
       difficulty,
-      board: Array(9).fill(null),
-      tileElements: generateElementalBoard(rules.elemental),
-      playerHand: [...this.camp.triad.deck],
-      opponentHand: [...deck],
-      opponentOriginalDeck: [...deck],
-      selectedHandIdx: 0,
-      starter,
-      turn: starter,
-      busy: true, // the table is being set, a card is moving, or the opponent is thinking
-      underway: false, // the player has laid a card, so leaving gives the match away
-      replays: 0, // Sudden Death boards so far
-      finished: false,
-      outcome: null, // 'win' | 'lose' | 'draw'
-      scores: null,
-      masteryBefore: 0,
-      rewardClaimed: false,
-      rewardSummary: null,
-    };
+      rating,
+      hand: this.camp.triad.deck,
+      deck,
+      starter: drawStarter(),
+    });
 
     if (cup && cup.round === cup.tournament.rounds.length - 1) music.play('triad_final');
     this.renderMatch();
     this.bindPageEvents();
     this.openMatch();
+  }
+
+  /**
+   * A match somewhere else than in the hall, for instance inside a voyage's tale. The caller brings the hands, the rules
+   * and the dice and gets the outcome. Nothing is read from the campaign and nothing is paid into it.
+   *
+   *   challenger    { name, spriteKey, title, quote, winQuote, drawQuote, loseQuote }; only the first two are needed
+   *   hand, deck    five card ids each: the player's and the challenger's
+   *   rules         as in TRIAD_CHALLENGERS, and what TALE_RULES adds: { lowWins, nearSame, nailed, threads }
+   *   difficulty    1 to 4 stars
+   *   random        dice for everything the match draws. The same dice and the same moves give the same match.
+   *   starter, tileElements   'player' or 'opponent', and nine elements or nulls; drawn with `random` if missing
+   *   host          an element to play in; it is empty again afterward. Without one the table covers the whole page.
+   *   player        { name, spriteKey } of whoever sits at the table for the company
+   *   venue, painting         { name, place } for the bar, and the picture behind the table
+   *   stakes        { win, draw, lose }: a sentence each, shown with the result
+   *   onResult      gets { outcome, scores, captures, lastLaid } the moment the last card lies, so that the caller can write it down
+   *                 before the player looks at it. A match that is left has no result.
+   *   onExit        gets { outcome: 'win' | 'draw' | 'lose', quit, scores, captures, lastLaid } once the table is gone. Leaving
+   *                 counts as lost. `captures` are { owner, by, card }, `lastLaid` is { player, opponent }.
+   *
+   * Music is the caller's. leaveMatch() clears the table without calling onExit, as for every other match.
+   */
+  startGuestMatch({
+    challenger,
+    hand,
+    deck,
+    rules = {},
+    difficulty = 2,
+    random = Math.random,
+    starter = null,
+    tileElements = null,
+    host = null,
+    player = { name: 'Tala', spriteKey: 'tala' },
+    venue = { name: 'A game of cards', place: 'Inside the tale' },
+    painting = './assets/interior_sable_cards.jpg',
+    stakes = {},
+    backLabel = 'Back to the tale',
+    onResult = null,
+    onExit = null,
+  }) {
+    for (const cards of [hand, deck]) {
+      if (cards?.length !== HAND_SIZE || !cards.every((id) => TRIAD_CARDS[id])) {
+        throw new Error(`A guest match needs five known cards on each side, not: ${cards}`);
+      }
+    }
+    this.cleanup();
+    this.view = 'match';
+    this.match = createMatch({
+      isGuest: true,
+      challenger,
+      rules,
+      difficulty,
+      rating: difficulty, // no table of the hall, where the two were measured one by one
+      hand,
+      deck,
+      random,
+      starter: starter ?? drawStarter(random),
+      tileElements,
+      player,
+      venue,
+      painting,
+      stakes,
+      backLabel,
+      host,
+      layer: null, // the element that covers the page if there is no host
+      containerBefore: this.container,
+    });
+    this.onMatchResult = onResult;
+    this.onMatchExit = onExit;
+    this.setGuestTable();
+    this.renderMatch();
+    this.bindPageEvents();
+    this.openMatch();
+  }
+
+  /** Puts the match into its host, or over the whole page. The screens below then take no focus and no keys. */
+  setGuestTable() {
+    const m = this.match;
+    if (!m.host) {
+      m.layer = createElement('<div class="voyage-table" role="dialog" aria-label="A game of cards"></div>');
+      document.body.append(m.layer);
+      this.ui.setScreensInert(true);
+    }
+    this.container = m.host ?? m.layer;
+  }
+
+  clearGuestTable({ host, layer, containerBefore }) {
+    this.container = containerBefore;
+    if (!layer) {
+      host.replaceChildren();
+      return;
+    }
+    layer.remove();
+    this.ui.setScreensInert(false);
   }
 
   playCardAt(owner, handIdx, cellIdx) {
@@ -1123,6 +1352,9 @@ export class TriadController {
     m.board = nextBoard;
     m.turn = rivalOf(owner);
     hand.splice(handIdx, 1);
+    m.lastLaid[owner] = cardId;
+    const turned = nextBoard.filter((cell, i) => before[i] && cell.owner !== before[i].owner);
+    m.captures.push(...turned.map((cell) => ({ owner, by: cardId, card: cell.cardId })));
     if (owner === 'player') {
       m.underway = true;
       m.selectedHandIdx = Math.min(m.selectedHandIdx, Math.max(0, hand.length - 1));
@@ -1155,7 +1387,11 @@ export class TriadController {
     m.outcome = outcome;
     m.scores = scores;
     m.busy = false;
-    m.rewardClaimed = outcome !== 'win';
+    m.rewardClaimed = m.isGuest === true || outcome !== 'win';
+    if (m.isGuest) {
+      this.onMatchResult?.({ outcome, scores, captures: m.captures, lastLaid: m.lastLaid }); // whoever opened the table settles it
+      return;
+    }
     m.masteryBefore = this.camp.getTriadMasteryBonuses().unlockedTiers.length;
     m.rewardSummary = this.camp.recordTriadMatch(m.challenger.id, outcome, { cityId: m.cityId });
     if (m.cup) m.cupResult = this.camp.finishTournamentRound(outcome);
@@ -1194,14 +1430,14 @@ export class TriadController {
   renderMatch() {
     const m = this.match;
     const tide = m.rules.tide ? `data-tide="${isLowTide(m.board) ? 'low' : 'high'}"` : '';
-    const painting = CITY_PAINTINGS[m.cityId] || CITY_PAINTINGS.banaue_aerie;
+    const painting = m.painting || CITY_PAINTINGS[m.cityId] || CITY_PAINTINGS.banaue_aerie;
     const gems = '<i></i>'.repeat(HAND_SIZE);
     this.container.innerHTML = `
-      <div class="tt-arena" ${tide}>
+      <div class="tt-arena ${m.isGuest ? 'guest' : ''}" ${tide}>
         <div class="tt-backdrop" style="background-image:url('${painting}')"></div>
         <header class="tt-bar">
           ${this.buildVenueHTML()}
-          <div class="tt-rules" aria-label="Rules at this table">${this.buildCapChipHTML(m.maxStars)}${this.buildRuleChipsHTML(m.rules)}</div>
+          <div class="tt-rules" aria-label="Rules at this table">${m.isGuest ? '' : this.buildCapChipHTML(m.maxStars)}${this.buildRuleChipsHTML(m.rules)}</div>
           <div class="tt-controls">
             <button class="btn-ghost" data-triad-rules>Rules</button>
             <button class="btn-ghost" id="btn-triad-exit">Leave match</button>
@@ -1253,7 +1489,10 @@ export class TriadController {
   }
 
   buildVenueHTML() {
-    const { cup, cityId } = this.match;
+    const { cup, cityId, venue } = this.match;
+    if (venue) {
+      return `<div class="tt-venue"><strong>${esc(venue.name)}</strong><span>${esc(venue.place)}</span></div>`;
+    }
     if (!cup) {
       return `<div class="tt-venue"><strong>Friendly match</strong><span>${esc(cityName(cityId))}</span></div>`;
     }
@@ -1268,15 +1507,15 @@ export class TriadController {
   }
 
   buildSideHTML(side) {
-    const { challenger, difficulty } = this.match;
+    const { challenger, rating, player = { name: 'Tala', spriteKey: 'tala' } } = this.match;
     const seat =
       side === 'player'
-        ? { hand: 'Your hand', face: 'tala', name: 'Tala', line: 'Pick a card, then a cell', turn: 'Your turn' }
+        ? { hand: 'Your hand', face: player.spriteKey, name: player.name, line: 'Pick a card, then a cell', turn: 'Your turn' }
         : {
             hand: `${challenger.name}’s hand`,
             face: challenger.spriteKey,
             name: challenger.name,
-            line: `${buildStars(difficulty)} ${esc(challenger.title)}`,
+            line: `${buildStars(rating)} ${esc(challenger.title)}`.trim(),
             turn: 'Thinking<i>.</i><i>.</i><i>.</i>',
           };
     const aside =
@@ -1300,19 +1539,23 @@ export class TriadController {
   }
 
   buildCellHTML(cellIdx) {
-    const { board, tileElements } = this.match;
+    const { board, tileElements, rules } = this.match;
     const element = ELEMENTS[tileElements[cellIdx]];
     const laid = board[cellIdx];
+    const nail =
+      rules.nailed && cellIdx === MIDDLE
+        ? `<span class="tt-nail">📌<small>Stays ${rules.nailed === 'player' ? 'yours' : 'theirs'}</small></span>`
+        : '';
     const tile = element
       ? `<span class="tt-tile" style="color:${element.color}">
           ${sigil(element.id)}<small>${element.label}</small></span>`
       : '';
     return `<button type="button" class="tt-cell">
-      ${tile}${laid ? this.buildLaidCardHTML(laid.cardId, laid.owner, cellIdx) : ''}</button>`;
+      ${tile}${nail}${laid ? this.buildLaidCardHTML(laid, cellIdx) : ''}</button>`;
   }
 
-  buildLaidCardHTML(cardId, owner, cellIdx) {
-    return this.renderCardHTML(cardId, { owner, placed: true, tileEl: this.match.tileElements[cellIdx] });
+  buildLaidCardHTML({ cardId, owner, thread, nailed }, cellIdx) {
+    return this.renderCardHTML(cardId, { owner, thread, nailed, placed: true, tileEl: this.match.tileElements[cellIdx] });
   }
 
   listHandCards(side) {
@@ -1321,12 +1564,14 @@ export class TriadController {
 
   /** Deals the hands into their slots. Later the cards that are left stay put, so nothing moves under the cursor. */
   fillHands() {
-    for (const [side, hand] of [['player', this.match.playerHand], ['opponent', this.match.opponentHand]]) {
+    const { rules, playerHand, opponentHand } = this.match;
+    for (const [side, hand] of [['player', playerHand], ['opponent', opponentHand]]) {
       const shown = this.listHandCards(side).map((card) => card.dataset.card);
       if (shown.join() === hand.join()) continue;
       const clickableAttr = side === 'player' ? 'data-pick-hand' : '';
       [...this.els.hands[side].children].forEach((slot, i) => {
-        slot.innerHTML = hand[i] ? this.renderCardHTML(hand[i], { owner: side, clickableAttr }) : '';
+        const thread = getTriadThread(rules, side, hand[i]);
+        slot.innerHTML = hand[i] ? this.renderCardHTML(hand[i], { owner: side, clickableAttr, thread }) : '';
       });
     }
   }
@@ -1338,14 +1583,22 @@ export class TriadController {
     this.els.gems.forEach((gem, i) => gem.classList.toggle('player', i < scores.player));
   }
 
-  /** The line under the board: the tide while it runs, or the first rule the player has not met yet. */
+  /**
+   * The line under the board: the tide while it runs, or the first rule the player has not met yet. A guest match knows
+   * nothing about the player, so it tells one of its rules after the other.
+   */
   updateFoot() {
     const m = this.match;
     if (m.rules.tide) {
-      const laid = m.board.filter(Boolean).length;
-      const change = laid < 6 ? `It turns after ${plural(3 - (laid % 3), 'more card')}.` : 'It stays until the end.';
-      const [name, winner] = isLowTide(m.board) ? ['Low tide', 'lower'] : ['High tide', 'higher'];
+      const cards = countCardsToTide(m.board);
+      const change = cards > 0 ? `It turns after ${plural(cards, 'more card')}.` : 'It stays until the end.';
+      const name = isLowTide(m.board) ? 'Low tide' : 'High tide';
+      const winner = doesLowerWin(m.board, m.rules) ? 'lower' : 'higher';
       this.els.foot.innerHTML = `<p><b>${name}: the ${winner} number wins.</b> ${change}</p>`;
+      return;
+    }
+    if (m.isGuest) {
+      this.els.foot.innerHTML = `<p>${this.describeGuestTable()}</p>`;
       return;
     }
     const known = TRIAD_CHALLENGERS.filter((ch) => this.camp.triad.beatenChallengers.includes(ch.id))
@@ -1354,13 +1607,25 @@ export class TriadController {
     this.els.foot.innerHTML = fresh ? `<p><b>${fresh.label}:</b> ${fresh.text}</p>` : '';
   }
 
+  /** What the numbers do here is said all the time, because forgetting it loses the game. The rules take turns. */
+  describeGuestTable() {
+    const { rules, board } = this.match;
+    // Capturing first, then what no other table has, then the rest.
+    const rank = ({ id }) => (id === 'capture' ? 0 : TALE_RULES[id] ? 1 : 2);
+    const others = getTableRules(rules).filter(({ id }) => id !== 'lowWins').sort((a, b) => rank(a) - rank(b));
+    const turn = Math.floor(board.filter(Boolean).length / 2);
+    const rule = others[turn % others.length];
+    const told = rule ? `<b>${rule.label}:</b> ${rule.text}` : '';
+    return rules.lowWins ? `<b>The lower number wins here.</b> ${told}` : told;
+  }
+
   labelCells() {
     const { board, tileElements } = this.match;
     this.els.cells.forEach((cell, i) => {
       const element = ELEMENTS[tileElements[i]];
       const laid = board[i];
       const content = laid
-        ? `${cardName(laid.cardId)}, ${laid.owner === 'player' ? 'yours' : 'your rival’s'}`
+        ? `${cardName(laid.cardId)}, ${laid.owner === 'player' ? 'yours' : 'your rival’s'}${laid.nailed ? ', nailed down' : ''}`
         : `empty${element ? `, ${element.label} tile` : ''}`;
       cell.setAttribute('aria-label', `Row ${Math.floor(i / 3) + 1}, column ${(i % 3) + 1}: ${content}`);
       cell.toggleAttribute('data-place-cell', !laid);
@@ -1392,7 +1657,15 @@ export class TriadController {
   bindPageEvents() {
     this.pageEvents = new AbortController();
     const { signal } = this.pageEvents;
-    document.addEventListener('keydown', (e) => this.onMatchKey(e), { signal });
+    document.addEventListener(
+      'keydown',
+      (e) => {
+        this.onMatchKey(e);
+        // Below a guest match lies another screen, or even a battle, that listens to the same keys at the window.
+        if (this.match.isGuest && !e.altKey && !e.ctrlKey && !e.metaKey) e.stopPropagation();
+      },
+      { signal }
+    );
     window.addEventListener(
       'pagehide',
       () => {
@@ -1504,7 +1777,7 @@ export class TriadController {
     this.hoveredCell = cellIdx;
     if (cellIdx === null || !this.canPlay() || m.board[cellIdx]) return;
     const cardId = m.playerHand[m.selectedHandIdx];
-    const { flippedCells, triggers } = evaluateTriadPlacement(
+    const { nextBoard, flippedCells, triggers } = evaluateTriadPlacement(
       m.board, m.tileElements, m.rules, cellIdx, cardId, 'player'
     );
     const special = triggers.filter(({ kind }) => kind === 'SAME' || kind === 'PLUS').map(({ kind }) => kind);
@@ -1512,7 +1785,7 @@ export class TriadController {
     const gain = flippedCells.length > 0 ? `<span class="tt-gain">${words}</span>` : '';
     const signs = this.listContactSigns(cellIdx, cardId, 'player', m.board, triggers);
     this.els.cells[cellIdx].insertAdjacentHTML('beforeend', `
-      <span class="tt-ghost">${this.buildLaidCardHTML(cardId, 'player', cellIdx)}</span>
+      <span class="tt-ghost">${this.buildLaidCardHTML(nextBoard[cellIdx], cellIdx)}</span>
       ${this.buildContactSignsHTML(signs)}${gain}
     `);
     for (const idx of flippedCells) this.els.cells[idx].classList.add('would-flip');
@@ -1524,26 +1797,31 @@ export class TriadController {
   }
 
   /**
-   * What a card meets on its four sides, as signs for the edges of its cell: = for Same, the sum for Plus, or the two
-   * numbers against each other. `wins` marks the sides that capture.
+   * What a card meets on its four sides, as signs for the edges of its cell: = for Same (≈ where nearly the same is
+   * enough), the sum for Plus, or the two numbers against each other. `wins` marks the sides that capture, `nailed` a
+   * rival card that cannot be turned.
    */
   listContactSigns(cellIdx, cardId, owner, board, triggers) {
-    const { tileElements } = this.match;
+    const { tileElements, rules } = this.match;
+    const thread = getTriadThread(rules, owner, cardId);
     const find = (wanted) => triggers.find(({ kind }) => kind === wanted);
     const [same, plus, basic] = [find('SAME'), find('PLUS'), find('BASIC')];
-    const signs = getTriadContacts(board, cellIdx, cardId, owner).map(({ side, cell, rival, sum }) => {
-      if (same?.sides.includes(side)) return { side, text: '=', wins: true };
+    const signs = getTriadContacts(board, cellIdx, cardId, owner, thread).map((contact) => {
+      const { side, cell, rival, sum } = contact;
+      if (same?.sides.includes(side)) return { side, text: contact.mine === contact.theirs ? '=' : '≈', wins: true };
       if (plus?.sides.includes(side)) return { side, text: `${sum}`, wins: true };
       if (!rival) return null;
-      const mine = getEffectiveRank(cardId, side, tileElements[cellIdx]);
-      const theirs = getEffectiveRank(board[cell].cardId, (side + 2) % 4, tileElements[cell]);
+      if (board[cell].nailed) return { side, text: '📌', wins: false, nailed: true };
+      const mine = getEffectiveRank(cardId, side, tileElements[cellIdx], thread);
+      const theirs = getEffectiveRank(board[cell].cardId, (side + 2) % 4, tileElements[cell], board[cell].thread);
       const relation = mine === theirs ? '=' : mine > theirs ? '>' : '<';
       const text = `${formatRank(mine)} ${relation} ${formatRank(theirs)}`;
       return { side, text, wins: basic?.cells.includes(cell) === true };
     });
     const met = signs.filter(Boolean);
     const walls = (same?.sides || []).filter((side) => !met.some((sign) => sign.side === side));
-    return [...met, ...walls.map((side) => ({ side, text: '=', wins: true }))];
+    const isAce = (side) => formatRank(getShownRanks(cardId, thread)[side]) === 'A';
+    return [...met, ...walls.map((side) => ({ side, text: isAce(side) ? '=' : '≈', wins: true }))];
   }
 
   buildContactSignsHTML(signs) {
@@ -1559,7 +1837,7 @@ export class TriadController {
   // =========================================================================
   /** The arrow spins and settles on whoever begins. */
   async openMatch() {
-    const { turn, challenger } = this.match;
+    const { turn, challenger, board, rules } = this.match;
     const target = turn === 'player' ? 180 : 0;
     this.els.arena.dataset.aim = turn;
     animate(
@@ -1568,7 +1846,8 @@ export class TriadController {
       { duration: PACE.spin, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }
     );
     await this.wait(PACE.spin);
-    this.showCallout(turn === 'player' ? 'You go first!' : `${challenger.name} goes first!`, turn);
+    const beginner = turn === 'player' ? 'You go first!' : `${challenger.name} goes first!`;
+    this.showCallout(beginner, turn, doesLowerWin(board, rules) ? 'And the lower number wins' : '');
     await this.wait(PACE.opening);
     this.beginTurn();
   }
@@ -1581,14 +1860,15 @@ export class TriadController {
     this.fillHands();
     this.labelCells();
     this.markSelection();
+    if (m.isGuest) this.updateFoot();
     if (m.busy) this.takeOpponentTurn();
     else this.showPreview(this.hoveredCell);
   }
 
   async takeOpponentTurn() {
     await this.wait(PACE.think);
-    const { board, tileElements, rules, opponentHand, playerHand, difficulty } = this.match;
-    const move = chooseTriadAIMove(board, tileElements, rules, opponentHand, difficulty, { playerHand });
+    const { board, tileElements, rules, opponentHand, playerHand, difficulty, random } = this.match;
+    const move = chooseTriadAIMove(board, tileElements, rules, opponentHand, difficulty, { playerHand, random });
     this.listHandCards('opponent')[move.handIdx]?.classList.add('selected');
     await this.wait(PACE.choose);
     this.playCardAt('opponent', move.handIdx, move.cellIdx);
@@ -1598,12 +1878,12 @@ export class TriadController {
     const m = this.match;
     try {
       this.clearPreview();
-      this.flyCard(owner, handIdx, cellIdx, cardId);
+      this.flyCard(handIdx, cellIdx, after[cellIdx]);
       await this.wait(PACE.fly);
       if (this.match !== m) return;
       sfx.cardPlace();
-      const winning = this.listContactSigns(cellIdx, cardId, owner, before, triggers).filter(({ wins }) => wins);
-      this.els.cells[cellIdx].insertAdjacentHTML('beforeend', this.buildContactSignsHTML(winning));
+      const telling = this.listContactSigns(cellIdx, cardId, owner, before, triggers).filter((s) => s.wins || s.nailed);
+      this.els.cells[cellIdx].insertAdjacentHTML('beforeend', this.buildContactSignsHTML(telling));
       for (const wave of groupIntoWaves(triggers)) await this.playWave(wave, owner);
       if (this.match !== m) return;
       this.clearPreview();
@@ -1629,10 +1909,10 @@ export class TriadController {
   }
 
   /** Lays the real card on the board and lets it start from where the hand held it. */
-  flyCard(owner, handIdx, cellIdx, cardId) {
-    const held = this.listHandCards(owner)[handIdx];
+  flyCard(handIdx, cellIdx, laid) {
+    const held = this.listHandCards(laid.owner)[handIdx];
     const cell = this.els.cells[cellIdx];
-    const card = createElement(this.buildLaidCardHTML(cardId, owner, cellIdx));
+    const card = createElement(this.buildLaidCardHTML(laid, cellIdx));
     cell.append(card);
     cell.removeAttribute('data-place-cell');
     if (!held) return;
@@ -1707,10 +1987,10 @@ export class TriadController {
   async updateTide(turns) {
     this.updateFoot();
     if (!turns) return;
-    const low = isLowTide(this.match.board);
-    this.els.arena.dataset.tide = low ? 'low' : 'high';
+    const { board, rules } = this.match;
+    this.els.arena.dataset.tide = isLowTide(board) ? 'low' : 'high';
     sfx.tide();
-    this.showCallout('The tide turns', 'tide', low ? 'Now the lower number wins' : 'Now the higher number wins');
+    this.showCallout('The tide turns', 'tide', `Now the ${doesLowerWin(board, rules) ? 'lower' : 'higher'} number wins`);
     await this.wait(PACE.tide);
   }
 
@@ -1763,10 +2043,12 @@ export class TriadController {
   showResult() {
     const m = this.match;
     const { result } = this.els;
-    result.innerHTML = m.rewardClaimed ? this.buildSummaryHTML() : this.buildSpoilsHTML();
+    if (m.isGuest) result.innerHTML = this.buildGuestResultHTML();
+    else result.innerHTML = m.rewardClaimed ? this.buildSummaryHTML() : this.buildSpoilsHTML();
     result.hidden = false;
+    result.querySelector('.tt-result-box').scrollIntoView(); // in a small window the last card lay far below it
     result.querySelector('.btn-primary, [data-claim-card]').focus({ preventScroll: true });
-    this.refreshHeader();
+    if (!m.isGuest) this.refreshHeader();
   }
 
   /** Gold, reputation, shards and album count in the camp's top bar. */
@@ -1866,6 +2148,29 @@ export class TriadController {
         <div class="tt-actions">
           ${cup ? '' : '<button class="btn-secondary" id="btn-triad-rematch">↺ Play Again</button>'}
           <button class="btn-primary" id="btn-triad-hall">▸ Continue Adventure</button>
+        </div>
+      </div>
+    `;
+  }
+
+  /** Says how a guest match went and what the caller makes of it. The only way on is back. */
+  buildGuestResultHTML() {
+    const { challenger, outcome, scores, stakes, backLabel } = this.match;
+    const title = {
+      win: 'You win the game!',
+      draw: 'Nobody wins.',
+      lose: `${esc(challenger.name)} wins.`,
+    }[outcome];
+    const quote = challenger[`${outcome}Quote`];
+    const stake = stakes?.[outcome];
+    return `
+      <div class="tt-result-box ${outcome}" role="dialog" aria-label="${OUTCOMES[outcome].word}">
+        <div class="tt-kicker">${OUTCOMES[outcome].word.toUpperCase()} (${scores.player} – ${scores.opponent})</div>
+        <h2>${title}</h2>
+        ${quote ? `<p class="tt-says">${esc(quote)}</p>` : ''}
+        ${stake ? `<p class="tt-stakes">${esc(stake)}</p>` : ''}
+        <div class="tt-actions">
+          <button class="btn-primary" id="btn-triad-hall">▸ ${esc(backLabel)}</button>
         </div>
       </div>
     `;

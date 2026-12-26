@@ -97,6 +97,7 @@ export const FIGURES = {
   bowman: { sheet: 'classic', x0: 685, x1: 981, faces: 'right' },
   pikeman: { sheet: 'classic', x0: 981, x1: 1344, faces: 'left', head: [1104, 240, 130] },
   ...TOWNSPEOPLE_FIGURES,
+  tilda: { ...TOWNSPEOPLE_FIGURES.marta, head: [574, 150, 164] }, // without the steam of Marta's soup
 };
 
 // Heroes, bosses and key NPCs have a painted portrait: tight face-focused framing in fractions of artwork size.
@@ -119,6 +120,7 @@ export const PAINTED_PORTRAITS = {
   lola_sabel: { art: 'portrait_lola_sabel.jpg', left: 0.1, top: 0.04, right: 0.9, bottom: 0.84 },
   amihan: { art: 'portrait_amihan.jpg', left: 0.1, top: 0.04, right: 0.9, bottom: 0.84 },
   ...TOWNSPEOPLE_PORTRAITS,
+  warlord_hadrik: TOWNSPEOPLE_PORTRAITS.hadrik,
 };
 
 // =========================================================================
@@ -201,6 +203,34 @@ function isScarf(x, y) {
   if (x > 604) return x < 730 && y > 296 && y < 358 && !(x > 658 && x < 714 && y < 314);
   return y > 330 && y < (x < 560 ? 442 : 390);
 }
+
+/** For `where`: what lies inside this outline, given as x, y, x, y, … */
+function inside(...outline) {
+  return (x, y) => {
+    let isIn = false;
+    for (let i = 0, j = outline.length - 2; i < outline.length; j = i, i += 2) {
+      const [ax, ay, bx, by] = [outline[i], outline[i + 1], outline[j], outline[j + 1]];
+      if (ay > y !== by > y && x < ax + ((y - ay) / (by - ay)) * (bx - ax)) isIn = !isIn;
+    }
+    return isIn;
+  };
+}
+
+// Innkeeper Marta's hair, around her face and behind her ear, and her shawl. All of it has the hue of her skin.
+const MARTAS_HAIR = [
+  inside(
+    625, 212, 637, 215, 648, 198, 662, 185, 672, 177, 682, 173, 694, 176, 706, 175, 718, 180, 729, 192, 732, 204, 738, 221,
+    731, 222, 727, 230, 731, 238, 727, 240, 731, 256, 728, 260, 722, 240, 721, 225, 718, 208, 712, 194, 704, 188, 697, 194,
+    688, 188, 681, 190, 675, 200, 668, 211, 656, 219, 650, 228, 645, 237, 628, 238, 627, 228, 632, 221,
+  ),
+  inside(627, 234, 632, 240, 632, 250, 638, 258, 645, 260, 651, 268, 651, 276, 640, 272, 630, 266, 628, 256, 626, 246),
+];
+const isMartasShawl = inside(
+  630, 274, 640, 270, 652, 274, 646, 280, 652, 288, 668, 298, 682, 308, 690, 311, 696, 309, 700, 296, 700, 286, 704, 280,
+  712, 288, 722, 292, 732, 304, 742, 318, 750, 328, 748, 333, 738, 329, 716, 331, 718, 350, 716, 358, 708, 350, 702, 333,
+  697, 330, 698, 340, 692, 354, 686, 364, 680, 352, 680, 334, 668, 338, 650, 346, 630, 347, 600, 345, 587, 352, 580, 350,
+  586, 334, 596, 312, 612, 296,
+);
 
 // =========================================================================
 // THE CAST
@@ -308,6 +338,22 @@ export const CAST = {
     figure: 'ranger', classic: 'bowman',
     dyes: [dye([48, 170], { 28: 0x1c0c1e, 55: 0x4a2450, 90: 0x7e4585, 130: 0xb681b8, 165: 0xe6c8e4 })],
   },
+  // Innkeeper Marta's painting, twenty years older, dressed for a journey and without her ladle.
+  tilda: {
+    figure: 'tilda',
+    dyes: [
+      dye([215, 335], { 30: 0x1c2018, 60: 0x3c4630, 95: 0x64704c, 130: 0x939e74, 170: 0xc8cfa8 }),
+      dye([350, 60], { 25: 0x35332f, 60: 0x7d7973, 100: 0xb5b1a9, 135: 0xd8d4cc, 200: 0xf6f3ec }, {
+        where: (x, y) => MARTAS_HAIR.some((isIn) => isIn(x, y)),
+      }),
+      dye([350, 60], { 40: 0x2e1626, 75: 0x5c2f4b, 110: 0x8a5272, 155: 0xb58a9f, 205: 0xe2cbd5 }, { where: isMartasShawl }),
+    ],
+  },
+  // Sage Tamsin's painting in gray traveling clothes.
+  edda: {
+    figure: 'tamsin',
+    dyes: [dye([75, 200], { 30: 0x141a26, 70: 0x33425c, 110: 0x5a6e8e, 150: 0x8ea2bd, 200: 0xcdd8e6 })],
+  },
   // Dorian's painting in other clothes and with other hair, and without his cards.
   townsman_green: {
     figure: 'dorian',
@@ -341,6 +387,11 @@ export const CAST = {
     dyes: [dye([48, 170], { 28: 0x1a0a1b, 52: 0x451a40, 82: 0x7c3670, 112: 0xb669a1, 145: 0xe6b6d5 })],
   },
   storm_halberdier: {
+    figure: 'halberdier',
+    dyes: [dye([310, 15], { 22: 0x0a111f, 50: 0x203757, 85: 0x426a96, 125: 0x8ab0d3, 165: 0xdbeaf8 })],
+  },
+  // In town Hadrik holds a cup of tea (`hadrik`). To battle he wears the helmet and lance of his men, but keeps his face.
+  warlord_hadrik: {
     figure: 'halberdier',
     dyes: [dye([310, 15], { 22: 0x0a111f, 50: 0x203757, 85: 0x426a96, 125: 0x8ab0d3, 165: 0xdbeaf8 })],
   },

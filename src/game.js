@@ -1,18 +1,39 @@
 import * as THREE from 'three';
+import { AREAS } from './data/areas.js';
+import { findStepPlace, getCityOf, openStoryAt } from './storyProgress.js';
 import { CHAPTERS } from './data/chapters.js';
 import { BOND_THRESHOLDS } from './data/bonds.js';
 import { findRivalClash, getBossPhaseMoment } from './data/rivalDialogues.js';
-import { VETERAN_LEVELS, getContract } from './data/contracts.js';
-import { SKILLS, getHeroRole, getHeroSkills } from './data/roster.js';
-import { CAPTAIN_AURAS } from './data/skillTrees.js';
-import { CONSUMABLES, VALOR_ORDERS } from './data/runes.js';
+import { createArenaWave } from './data/arena.js';
+import { CONTRACTS, getContract } from './data/contracts.js';
+import { SKILLS } from './data/roster.js';
+import { CONSUMABLES } from './data/runes.js';
+import { TRIAD_CARDS } from './data/triad.js';
+import { LAID_CARDS } from './data/voyage/laidCards.js';
 import { getSkillElement, getWeatherDef } from './data/battleWeather.js';
+import { HOURS, getPaintedHour } from './data/townHours.js';
+import { loadTownScene } from './data/townScenes.js';
 import { planEnemyTurn } from './battle/ai.js';
 import { BattleEffects, HIT_BEAT } from './battle/effects.js';
 import { createEffectTextures } from './battle/effectTextures.js';
+import { bindFingers } from './battle/fingers.js';
+import {
+  bookEvent,
+  createBattleStats,
+  createEncounterUnits,
+  createPartyHero,
+  earnExp,
+  finishWalk,
+  gainValor,
+  getPhaseWeather,
+  grantChestLoot,
+  settleVictory,
+  tickRound,
+} from './battle/encounter.js';
 import { TileOverlays } from './battle/overlays.js';
 import { pickBodies } from './battle/picking.js';
 import * as rules from './battle/rules.js';
+import { createHintMemory, findSkillHint, isHintDue, noteDeed } from './battle/skillHint.js';
 import { Timeline } from './battle/timeline.js';
 import { cheer, dropIn, knockBack, land, rise, walkPath } from './battle/unitMotion.js';
 import { UnitView } from './battle/unitView.js';
@@ -24,9 +45,12 @@ import { sfx } from './sfx.js';
 import { voice } from './voice.js';
 import { loadOverlordSprites } from './sprites.js';
 import { Stage } from './stage.js';
-import { CampaignState } from './state.js';
+import { ALL_SECRETS, CampaignState } from './state.js';
 import { createTextures } from './textures.js';
+import { openGuestPreview } from './triadUI.js';
 import { GameUI } from './ui.js';
+import { suggestDuelHand } from './voyage/cargo.js';
+import { beginBattle } from './voyage/run.js';
 import { DioramaWorld } from './world.js';
 
 const FULL_COMPANY = ['tala', 'kaelen', 'astrid', 'lucian', 'elowen', 'corvus'];
@@ -37,8 +61,8 @@ const PREVIEW_ROUTES = {
   ch3: { chapters: [1, 2], heroes: FULL_COMPANY, open: (game) => game.startChapter(3) },
   ch4: { chapters: [1, 2, 3], heroes: FULL_COMPANY, level: 8, open: (game) => game.startChapter(7) },
   ch5: { chapters: [1, 2, 3, 7], heroes: [...FULL_COMPANY, 'vaan', 'dorian'], level: 9, open: (game) => game.startChapter(8) },
-  ch6: { chapters: [1, 2, 3, 7, 8], heroes: [...FULL_COMPANY, 'vaan', 'dorian'], level: 10, open: (game) => game.startChapter(9) },
-  ch7: { chapters: [1, 2, 3, 7, 8, 9], heroes: [...FULL_COMPANY, 'vaan', 'dorian'], level: 11, open: (game) => game.startChapter(10) },
+  ch6: { chapters: [1, 2, 3, 7, 8], heroes: [...FULL_COMPANY, 'vaan', 'dorian'], level: 8, open: (game) => game.startChapter(9) },
+  ch7: { chapters: [1, 2, 3, 7, 8, 9], heroes: [...FULL_COMPANY, 'vaan', 'dorian'], level: 9, open: (game) => game.startChapter(10) },
   vaan: { chapters: [1], heroes: [...FULL_COMPANY, 'vaan'], level: 4, open: (game) => game.startChapter(4) },
   dorian: {
     chapters: [1, 2, 3, 7], heroes: [...FULL_COMPANY, 'vaan', 'dorian'], level: 9,
@@ -95,7 +119,56 @@ const PREVIEW_ROUTES = {
     open: (game, params) =>
       game.startContract(params.get('id'), { veteran: params.has('veteran'), force: true }) || game.openCamp(),
   },
+  // ?preview=guest_match[&rules=same+nailed+threads][&stars=3][&in=page]: a card match as a voyage opens it
+  guest_match: { chapters: [1, 2, 3], heroes: FULL_COMPANY, open: (game, params) => openGuestPreview(game, params) },
+  // ?preview=voyage&seed=7&region=1&column=5[&wind=][&step=][&keepsakes=][&cards=]: any place of The Endless Sky, see voyage/preview.js
+  voyage: {
+    chapters: [1, 2, 3], heroes: FULL_COMPANY,
+    open: async (game, params) => {
+      await game.loadVoyage();
+      game.campaign.world.voyage.run = game.voyageKit.createPreviewRun(params);
+      if (!game.startVoyageBattle()) game.openVoyage();
+    },
+  },
   world_banaue: { city: 'banaue_aerie', heroes: ['tala', 'kaelen', 'astrid'], chapters: [1], gold: 340, shards: 3, reputation: 120 },
+  // ?preview=area&id=<areaId>
+  area: {
+    chapters: [1, 2, 3, 6, 7, 8], heroes: [...FULL_COMPANY, 'vaan', 'dorian'], level: 9, gold: 980, shards: 9, reputation: 520,
+    keyItems: ['mist_hollow_chart'],
+    open: (game, params) => {
+      const area = AREAS[params.get('id')];
+      if (area) Object.assign(game.campaign.world, { currentCityId: area.cityId, currentAreaId: area.id, visitedAreas: [area.id] });
+      game.openCamp('city');
+    },
+  },
+  // ?preview=story&id=<storyId>[&step=<stepId>|end][&chosen=<a,b>][&hour=<hour>], beside whoever goes on with it
+  story: {
+    chapters: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], heroes: [...FULL_COMPANY, 'vaan', 'dorian'], level: 11, gold: 980, shards: 9, reputation: 720,
+    keyItems: ['mist_hollow_chart'],
+    open: async (game, params) => {
+      const { campaign, ui } = game;
+      const chosen = (params.get('chosen') ?? '').split(',').filter(Boolean);
+      // Whoever takes part in a story, or opens it, may be there only after a battle or a find.
+      campaign.world.contracts = Object.fromEntries(CONTRACTS.map(({ id }) => [id, { clears: 1, veteranClears: 0, bestTurns: 9 }]));
+      campaign.world.discoveredSecrets = ALL_SECRETS.map(({ id }) => id);
+      campaign.commit(); // whatever so much progress has earned is paid before, not in the middle of the story
+      campaign.popNotifications();
+      const opened = openStoryAt(campaign, params.get('id'), params.get('step'), chosen);
+      if (!opened) return game.openCamp('city');
+      const { story, step, sceneId } = opened;
+      const area = AREAS[sceneId];
+      const cityId = getCityOf(sceneId);
+      Object.assign(campaign.world, { currentCityId: cityId, currentAreaId: area?.id ?? null, visitedAreas: area ? [area.id] : [] });
+      campaign.world.visitedCities = [...new Set([...campaign.world.visitedCities, story.cityId, cityId])];
+      if (HOURS.includes(params.get('hour'))) campaign.world.hour = params.get('hour');
+      await loadTownScene(sceneId); // it knows who works where
+      const { x, y } = findStepPlace(story, step) ?? {};
+      if (x !== undefined) ui.worldUI.placeTala(sceneId, { x: x + (x < 50 ? 8 : -8), y });
+      game.openCamp('city');
+      if (step.at?.roomId) ui.worldUI.enterInterior(step.at.roomId);
+      return undefined;
+    },
+  },
   interior_mina: {
     city: 'banaue_aerie', heroes: ['tala', 'kaelen', 'astrid'], chapters: [1], gold: 340, shards: 3, reputation: 120,
     open: (game) => {
@@ -127,15 +200,6 @@ const CHAPTER_CUTSCENES = {
   10: 'ch7_sovereign_dawn',
 };
 
-const ARENA_ROSTERS = [
-  ['crimson_lancer', 'imperial_archer', 'imperial_mage', 'crimson_lancer'],
-  ['storm_halberdier', 'imperial_archer', 'synod_acolyte', 'dock_reaver', 'imperial_mage'],
-  ['imperial_captain', 'storm_halberdier', 'imperial_archer', 'synod_acolyte', 'tempest_harpy'],
-  ['watchtower_warden', 'anchor_golem', 'aether_valkyrie', 'sky_alchemist', 'chrono_monk'],
-  ['archon_valerius', 'aether_valkyrie', 'storm_forge_captain', 'imperial_sapper', 'chrono_monk'],
-  ['inquisitor_vespera', 'anchor_golem', 'chrono_monk', 'aether_valkyrie', 'sky_alchemist', 'tempest_harpy'],
-];
-
 // Keys that slide the battle camera, as [right, back].
 const PAN_KEYS = {
   w: [0, -1], arrowup: [0, -1],
@@ -150,6 +214,8 @@ const VICTORY_ORBIT = 0.07;
 const TELEGRAPH_TIME = 0.42; // how long an enemy's target tiles show before it strikes, in battle seconds
 const FALL_PAUSE = 0.7; // between the last knock-out and the end of the battle
 const PHASE_PAUSE = 0.9; // for the banner of a boss phase
+const INVITATION_PAUSE = 2.4; // on top of it, to read what the First Falconer says before her table covers it
+const TALE_PAUSE = 1.6; // between the end of a battle in a voyage and the chart
 const CUTIN_TIME = 0.94; // the painted banner of a special ability; a click ends it early
 const STORY_GRACE = 350; // milliseconds after a story in which Space does not end the turn yet
 
@@ -160,9 +226,18 @@ const AILMENTS = {
   chill: { text: 'CHILLED', color: '#a8ecff' },
 };
 
+/** What the voyage calls a heal that is neither a skill nor a shrine. */
+const TALE_HEALS = {
+  warmth: 'FRIENDLY FLAME', scarves: 'MATCHING SCARVES', take_back: 'THAT IS NOT HOW IT WENT', card: 'LAID CARD',
+};
+const PHASE_DUEL_STAKES = {
+  win: 'She loses 15% of her health and her turn, and is marked.', draw: 'Everybody gets Aegis.', lose: 'She strikes harder, and a friend of hers comes.',
+};
+
 export class SunkenCrownsGame {
   constructor() {
     this.campaign = new CampaignState();
+    this.campaign.awaitAdventure();
     this.screen = 'title'; // 'title' | 'camp' | 'battle'
 
     this.stage = new Stage(document.getElementById('viewport'));
@@ -178,13 +253,16 @@ export class SunkenCrownsGame {
       critFlash: document.getElementById('crit-flash'),
     });
     const { scene } = this.stage;
+    // In a voyage: what the goal is about, and what will burn. Drawn after puddles, which would hide it.
+    this.taleOverlays = new TileOverlays(scene, { order: 20.5, pulse: 2.2 });
     this.overlays = new TileOverlays(scene); // where the active hero can go or strike
+    this.overlays.getLayer(this.textures.uoMoveTile, 0.026); // there from the start, so that Stage.warmUp finds its shader
     this.dangerOverlays = new TileOverlays(scene, { order: 1 }); // every tile the enemies can reach
     this.threatOverlays = new TileOverlays(scene, { order: 2 }); // the reach of one enemy
     this.targetOverlays = new TileOverlays(scene, { order: 3, pulse: 11 }); // what an enemy is about to strike
     this.cursorOverlays = new TileOverlays(scene, { order: 4 });
     this.tileLayers = [
-      this.overlays, this.dangerOverlays, this.threatOverlays, this.targetOverlays, this.cursorOverlays,
+      this.taleOverlays, this.overlays, this.dangerOverlays, this.threatOverlays, this.targetOverlays, this.cursorOverlays,
     ];
     this.unitsGroup = new THREE.Group();
     scene.add(this.unitsGroup);
@@ -199,7 +277,7 @@ export class SunkenCrownsGame {
     };
 
     // Battle state
-    this.encounter = null; // { kind: 'chapter' | 'contract', def, party, veteran }
+    this.encounter = null; // { kind: 'chapter' | 'contract' | 'arena' | 'voyage', def, party, veteran, ledger, rng }
     this.activeChapter = CHAPTERS[0]; // definition of the battle on screen (chapter or contract)
     this.battleSessionId = 0; // changes whenever a battle starts or is left; UI callbacks compare it
     this.units = [];
@@ -209,6 +287,9 @@ export class SunkenCrownsGame {
     this.valorUsedCount = 0;
     this.squadCaptainId = 'tala';
     this.battleStats = {}; // heroId -> { damage, healing, kills }
+    this.hintMemory = createHintMemory();
+    this.isHintTurn = false;
+    this.skillHint = null; // what findSkillHint() found for this turn
     this.heroKoCount = 0;
     this.activeUnit = null;
     this.inspectedUnit = null;
@@ -259,12 +340,24 @@ export class SunkenCrownsGame {
     return this.stage.inkPass;
   }
 
+  /**
+   * Where a battle reads its heroes from and writes what they earn: the campaign, or the voyage under way (src/voyage/ledger.js).
+   * Whatever a battle of a voyage can reach asks here and never `this.campaign`; a test counts who still does.
+   */
+  get ledger() {
+    return this.encounter?.ledger ?? this.campaign;
+  }
+
+  get isVoyage() {
+    return this.encounter?.kind === 'voyage';
+  }
+
   async initAsync() {
     this.spriteBank = await loadOverlordSprites((ratio) => this.ui.setBootProgress(ratio * 0.9));
     this.applyOverlordStyle();
     this.loadMap(CHAPTERS[0].map); // the title screen floats over the first battlefield
     const params = new URLSearchParams(window.location.search);
-    if (!this.openPreview(params.get('preview'), params)) {
+    if (!(await this.openPreview(params.get('preview'), params))) {
       this.ui.showTitle();
     }
     this.stage.setOccluded(this.is3DViewportOccluded());
@@ -283,12 +376,11 @@ export class SunkenCrownsGame {
     );
   }
 
-  openPreview(route, params) {
+  async openPreview(route, params) {
     const preview = Object.hasOwn(PREVIEW_ROUTES, route ?? '') ? PREVIEW_ROUTES[route] : null;
     if (!preview) return false;
     const camp = this.campaign;
-    camp.reset(false);
-    camp.persist = false;
+    camp.awaitAdventure();
     camp.unlockedHeroes = [...preview.heroes];
     camp.completedChapters = [...preview.chapters];
     camp.seenRecruitChapters = CHAPTERS.map((c) => c.id);
@@ -319,7 +411,8 @@ export class SunkenCrownsGame {
     }
     camp.syncDiscoveredItems();
     if (preview.city) camp.world.currentCityId = preview.city;
-    if (preview.open) preview.open(this, params);
+    camp.world.hour = HOURS.includes(params.get('hour')) ? params.get('hour') : getPaintedHour(camp.world.currentCityId);
+    if (preview.open) await preview.open(this, params);
     else this.openCamp();
     return true;
   }
@@ -382,11 +475,14 @@ export class SunkenCrownsGame {
 
   /** Stops everything that is still running in a battle: turns, tweens, effects and pending UI callbacks. */
   leaveBattle() {
+    if (!this.isVoyage) this.campaign.returnFinds();
+    else if (this.screen === 'battle' && !this.battleEnded) this.ledger.interrupt();
     this.battleSessionId++;
     this.battleEnded = true;
     this.timeline.cancelAll();
     this.effects.clear();
     this.overlays.clear();
+    this.taleOverlays.clear();
     this.targetOverlays.clear();
     this.cursorOverlays.clear();
     this.setDangerZone(false);
@@ -445,51 +541,7 @@ export class SunkenCrownsGame {
   /** Launches an escalating wave in the Endless Sky-Arena Gauntlet (unlocked after Chapter III). */
   startArenaWave(wave = 1, { party = null } = {}) {
     const safeWave = Math.max(1, Math.floor(wave));
-    const arenaMaps = [CHAPTERS[0], CHAPTERS[1], CHAPTERS[2], CHAPTERS[5]].filter(Boolean);
-    const template = arenaMaps[(safeWave - 1) % arenaMaps.length];
-    const pool = ARENA_ROSTERS[(safeWave - 1) % ARENA_ROSTERS.length];
-    const baseLevel = 4 + Math.floor(safeWave * 1.3);
-    const usedSpawnKeys = new Set((template.heroSpawns || []).map((s) => `${s.gx},${s.gz}`));
-    const isCellOpen = (gx, gz) => {
-      const cell = template.map.cells[gz]?.[gx];
-      return Boolean(cell && cell.t !== 'void' && cell.t !== 'water' && !cell.blocked && !usedSpawnKeys.has(`${gx},${gz}`));
-    };
-    const pickFreeSlot = (base) => {
-      if (isCellOpen(base.gx, base.gz)) {
-        usedSpawnKeys.add(`${base.gx},${base.gz}`);
-        return { gx: base.gx, gz: base.gz };
-      }
-      for (let r = 1; r <= 6; r++) {
-        for (let dz = -r; dz <= r; dz++) {
-          for (let dx = -r; dx <= r; dx++) {
-            if (Math.abs(dx) + Math.abs(dz) !== r) continue;
-            if (isCellOpen(base.gx + dx, base.gz + dz)) {
-              usedSpawnKeys.add(`${base.gx + dx},${base.gz + dz}`);
-              return { gx: base.gx + dx, gz: base.gz + dz };
-            }
-          }
-        }
-      }
-      return { gx: base.gx, gz: base.gz };
-    };
-    const enemies = pool.map((archetype, i) => {
-      const baseSlot = template.enemies[i % template.enemies.length];
-      const pos = pickFreeSlot(baseSlot);
-      return { archetype, gx: pos.gx, gz: pos.gz, level: baseLevel + (i === 0 && safeWave % 3 === 0 ? 1 : 0) };
-    });
-    const def = {
-      id: `arena_wave_${safeWave}`,
-      code: `SKY-ARENA · WAVE ${safeWave}`,
-      title: safeWave % 3 === 0 ? `Champion Wave ${safeWave}` : `Sky-Arena Trial — Wave ${safeWave}`,
-      subtitle: `Escalating Gauntlet · Enemy Lv. ${baseLevel}`,
-      objective: `Defeat all ${enemies.length} arena challengers to advance to Wave ${safeWave + 1}`,
-      map: template.map,
-      heroSpawns: template.heroSpawns,
-      maxParty: Math.min(5, template.heroSpawns.length),
-      enemies,
-      introDialogue: [],
-      victoryDialogue: [],
-    };
+    const def = createArenaWave(safeWave);
     const chosen = party?.length
       ? [...new Set(party)].filter((id) => this.campaign.unlockedHeroes.includes(id)).slice(0, def.maxParty)
       : this.campaign.getDefaultBattleParty(def);
@@ -498,8 +550,47 @@ export class SunkenCrownsGame {
     return true;
   }
 
+  /**
+   * Whoever opens a voyage waits for this: its pages, and what its battles are made of, are not loaded with the game. Nothing that
+   * runs in the middle of a voyage has to ask again.
+   */
+  async loadVoyage() {
+    this.voyageKit ??= await import('./voyageKit.js');
+    this.ui.voyage ??= new this.voyageKit.VoyageUI(this.ui);
+  }
+
+  /**
+   * The battle for which `beginBattle` (src/voyage/run.js) has just been called on the voyage in the save. `kind` is 'tale' or
+   * 'daily'. Returns false if that voyage is not at a battle.
+   */
+  startVoyageBattle(kind = 'tale') {
+    const { VoyageLedger, buildBattle, openBattleDice } = this.voyageKit;
+    const ledger = new VoyageLedger(this.campaign, kind);
+    const { run } = ledger;
+    if (run?.step !== 'battle') return false;
+    const def = buildBattle(run);
+    const encounter = { kind: 'voyage', def, party: def.party, ledger, rng: openBattleDice(run) };
+    this.startEncounter(encounter, { isAnnounced: def.isAnnounced });
+    return true;
+  }
+
+  /** Back to the chart, or wherever the voyage goes on. Without the screens of a voyage (`ui.voyage`) that is the city. */
+  openVoyage() {
+    this.openCamp(this.ui.voyage ? 'voyage' : 'city');
+  }
+
   restartEncounter() {
-    if (this.encounter) this.startEncounter(this.encounter);
+    if (!this.encounter) return;
+    if (this.isVoyage) this.restartVoyageBattle();
+    else this.startEncounter(this.encounter);
+  }
+
+  /** As if the player had left and laid the same cards again. It counts as one interruption. */
+  restartVoyageBattle() {
+    const { ledger } = this.encounter;
+    this.leaveBattle();
+    if (ledger.run.step === 'prepare' && ledger.run.choices) ledger.change(beginBattle(ledger.run, ledger.run.choices));
+    if (!this.startVoyageBattle(ledger.run.kind)) this.openVoyage();
   }
 
   /** `isAnnounced`: with the title card and, the first time, the painted scene of a chapter. */
@@ -514,6 +605,7 @@ export class SunkenCrownsGame {
     this.valorUsedCount = 0;
     this.heroKoCount = 0;
     this.battleStats = {};
+    this.hintMemory = createHintMemory();
     this.triggeredRivalries.clear();
     this.triggeredBossPhases.clear();
     this.selectedConsumableId = null;
@@ -526,6 +618,7 @@ export class SunkenCrownsGame {
     this.units.forEach((u) => u.view.dispose());
     this.units = [];
     this.loadMap(def.map);
+    this.world.tale = def.tale ? rules.createTale(def.tale) : null; // also for the campaign, so that nothing is left over
     this.spawnUnits(encounter);
     this.syncWeatherWind();
     this.unitsGroup.visible = true;
@@ -537,8 +630,8 @@ export class SunkenCrownsGame {
     const pendingIntroCutscene =
       isAnnounced &&
       CHAPTER_CUTSCENES[def.id] &&
-      !this.campaign.completedChapters.includes(def.id) &&
-      !this.campaign.world.seenCutscenes.includes(CHAPTER_CUTSCENES[def.id]);
+      !this.ledger.completedChapters.includes(def.id) &&
+      !this.ledger.world.seenCutscenes.includes(CHAPTER_CUTSCENES[def.id]);
     if (!pendingIntroCutscene) music.play(battleTrack);
     this.stage.rig.establish((boss || this.units.at(-1)).view.group.position);
 
@@ -558,13 +651,13 @@ export class SunkenCrownsGame {
 
     // Newly joined heroes are celebrated the first time their chapter is played.
     const recruits =
-      encounter.kind === 'chapter' && !this.campaign.seenRecruitChapters.includes(def.id)
+      encounter.kind === 'chapter' && !this.ledger.seenRecruitChapters.includes(def.id)
         ? def.newlyRecruited || []
         : [];
     const celebrateRecruits = ifCurrent(() => {
       this.dialogueActive = true;
-      this.campaign.seenRecruitChapters.push(def.id);
-      this.campaign.save();
+      this.ledger.seenRecruitChapters.push(def.id);
+      this.ledger.save();
       this.ui.showRecruitBanner(recruits, startGameplay);
     });
     const finishIntro = recruits.length > 0 ? celebrateRecruits : startGameplay;
@@ -574,11 +667,11 @@ export class SunkenCrownsGame {
       this.ui.playDialogue(def.introDialogue, finishIntro);
     });
     const tellStory = ifCurrent(() => {
-      const { completedChapters, world } = this.campaign;
+      const { completedChapters, world } = this.ledger;
       const scene = isAnnounced && CHAPTER_CUTSCENES[def.id];
       if (scene && !completedChapters.includes(def.id) && !world.seenCutscenes.includes(scene)) {
         world.seenCutscenes.push(scene);
-        this.campaign.save();
+        this.ledger.save();
         this.ui.cutscene.playCutscene(scene, { exitTrack: battleTrack }).then(playTacticalIntro);
       } else {
         playTacticalIntro();
@@ -613,55 +706,30 @@ export class SunkenCrownsGame {
     else beginIntro();
   }
 
-  spawnUnits({ def, party, veteran }) {
-    // Contracts fill deploySpots; chapters place the chosen squad (up to maxParty) onto heroSpawns tiles.
-    let heroSpawns;
-    if (def.deploySpots) {
-      heroSpawns = party.map((id, i) => ({ id, ...def.deploySpots[i] }));
-    } else {
-      const cap = def.maxParty || def.heroSpawns.length;
-      const chosen = (party?.length ? party : this.campaign.getDefaultBattleParty(def))
-        .filter((id) => this.campaign.unlockedHeroes.includes(id))
-        .slice(0, cap);
-      const usedIdx = new Set();
-      heroSpawns = chosen.map((id) => {
-        let idx = def.heroSpawns.findIndex((s, i) => s.id === id && !usedIdx.has(i));
-        if (idx < 0) idx = def.heroSpawns.findIndex((_, i) => !usedIdx.has(i));
-        usedIdx.add(idx);
-        return { id, gx: def.heroSpawns[idx].gx, gz: def.heroSpawns[idx].gz };
-      });
-    }
-    const deployedIds = heroSpawns.map(({ id }) => id).filter((id) => this.campaign.unlockedHeroes.includes(id));
-    this.squadCaptainId = this.campaign.getSquadCaptain(deployedIds);
-    const captainAura = CAPTAIN_AURAS[this.squadCaptainId] || null;
-    this.valor = captainAura?.startValor || 0;
-    for (const id of deployedIds) this.battleStats[id] = { damage: 0, healing: 0, kills: 0 };
-
-    const heroes = heroSpawns
-      .filter(({ id }) => this.campaign.unlockedHeroes.includes(id))
-      .map(({ id, gx, gz }) => {
-        const { total: stats } = this.campaign.getHeroComputedStats(id);
-        const { hp, mp } = this.campaign.getHeroVitals(id);
-        const bonds = this.campaign.getHeroBondsMap(id);
-        const loadout = this.campaign.getHeroBattleLoadout(id);
-        return rules.createHeroUnit(id, {
-          level: this.campaign.heroes[id].level,
-          stats,
-          gx,
-          gz,
-          hp,
-          mp,
-          bonds,
-          loadout,
-          captainAura,
-        });
-      });
-    const difficulty = this.campaign.getDifficulty();
-    const extraLevels = (veteran ? VETERAN_LEVELS : 0) + (this.campaign.world.ngPlusCount || 0) * 2;
-    const enemies = def.enemies.map((spawn, i) => rules.createEnemyUnit(spawn, i, extraLevels, difficulty));
-    this.units = [...heroes, ...enemies];
+  spawnUnits(encounter) {
+    const { units, captainId, valor } = createEncounterUnits(this.ledger, encounter);
+    this.units = units;
+    this.squadCaptainId = captainId;
+    this.valor = valor;
+    this.battleStats = createBattleStats(units);
+    if (this.world.tale) this.openTale();
     this.units.forEach((unit) => this.createView(unit));
     preloadCutIns(this.units);
+  }
+
+  /**
+   * Everything that is true when a battle of a voyage begins: laid figures join the units, and a foe who comes late leaves them.
+   * The hero who rests is made ready as well, in case The Understudy calls.
+   */
+  openTale() {
+    const { tale } = this.world;
+    const { captainAura } = this.encounter.def;
+    const restingId = this.ledger.getRestingHero();
+    if (restingId) tale.understudy = createPartyHero(this.ledger, restingId, { gx: -1, gz: -1, captainAura });
+    tale.phaseDuel = 'table';
+    const { valor } = rules.openBattle({ grid: this.world, units: this.units, random: this.encounter.rng, valor: this.valor });
+    this.valor = valor;
+    this.world.syncSurfaces();
   }
 
   createView(unit) {
@@ -671,7 +739,7 @@ export class SunkenCrownsGame {
       shadowTexture: this.textures.shadowTex,
       art: this.art,
       tint: LIGHTING_PRESETS[this.styleConfig.lighting].spriteTint,
-      scale: this.styleConfig.spriteScale,
+      scale: this.styleConfig.spriteScale * (unit.size ?? 1),
       cameraPitch: this.stage.rig.pitch,
     });
     unit.view.setWindStrength(this.getWeatherWindScale());
@@ -697,6 +765,7 @@ export class SunkenCrownsGame {
     this.inspectedUnit = lead;
     if (lead) this.focusCameraOnUnit(lead);
     this.paintFormationOverlays();
+    this.paintTale();
     this.ui.updateBattleHUD();
   }
 
@@ -779,32 +848,19 @@ export class SunkenCrownsGame {
 
   /** Grants gold, sky-shards, or pouch consumables from a battlefield treasure chest. */
   grantBattleChestLoot(unit, loot = {}) {
-    const parts = [];
-    if (loot.gold > 0) {
-      this.campaign.gold += loot.gold;
-      parts.push(`+${loot.gold} G`);
-    }
-    if (loot.shards > 0) {
-      this.campaign.world.shards = (this.campaign.world.shards || 0) + loot.shards;
-      parts.push(`+${loot.shards} Sky-Shard${loot.shards > 1 ? 's' : ''}`);
-    }
-    if (loot.consumable && CONSUMABLES[loot.consumable]) {
-      const item = CONSUMABLES[loot.consumable];
-      const res = this.campaign.grantConsumable(loot.consumable, 1, { save: false });
-      if (res.added > 0) parts.push(`+1 ${item.name}`);
-      else if (res.overflowGold > 0) parts.push(`+${res.overflowGold} G`);
-    }
-    if (loot.item) {
-      this.campaign.grantRewards({ item: loot.item });
-      parts.push(`+${loot.item}`);
-    }
-    this.campaign.save();
-    const summary = parts.join(' · ') || '+45 G';
+    const parts = this.isVoyage ? this.ledger.takeLoot(loot) : grantChestLoot(this.campaign, loot);
+    const summary = parts.join(' · ') || (this.isVoyage ? 'Nothing but dust' : '+45 G');
+    if (this.isVoyage) this.syncTaleButtons();
     sfx.coin();
     this.effects.levelUp(unit.view);
     this.effects.say(unit.view, summary, { tag: '🎁 CHEST', kind: 'levelup' });
     this.ui.showToast(`Treasure Chest opened: ${summary}`);
     this.ui.updateBattleHUD();
+  }
+
+  /** The Miser's Bell counts the buttons that were found a moment ago as well. */
+  syncTaleButtons() {
+    this.world.tale.buttons = this.ledger.run.buttons;
   }
 
   /** Where and on what a unit stands on a tile. */
@@ -842,17 +898,20 @@ export class SunkenCrownsGame {
   async advanceTurn() {
     this.busy = true;
     if (this.checkBattleOutcome()) return;
+    if (this.world.tale) this.leaveTrail();
     const unit = rules.advanceClock(this.units);
     if (!unit) return;
-    // Tick dynamic elemental tile surfaces (burning/frozen/wet) once per full battle round.
-    if (this.roundActors.has(unit.id)) {
-      this.roundActors.clear();
-      if (rules.tickSurfaces(this.world, this.units)) this.world.syncSurfaces();
+    const isNewRound = this.roundActors.has(unit.id); // tickRound() starts counting again
+    if (tickRound(this.world, this.units, unit, this.roundActors)) this.world.syncSurfaces();
+    if (isNewRound && this.world.tale) {
+      await this.turnTaleRound();
+      if (this.checkBattleOutcome()) return; // holding out may be all that was asked
     }
-    this.roundActors.add(unit.id);
     this.activeUnit = unit;
     this.inspectedUnit = unit;
     this.moveSnapshot = null;
+    this.isHintTurn = isHintDue(this.hintMemory, unit);
+    this.skillHint = null;
     this.focusCameraOnUnit(unit);
 
     const events = rules.startTurn(this.world, unit, this.units);
@@ -881,6 +940,33 @@ export class SunkenCrownsGame {
     }
   }
 
+  /** The Painter's Boots leave fire behind the hero whose turn is over. */
+  leaveTrail() {
+    const unit = this.activeUnit;
+    if (!unit?.alive || !rules.leaveTrail({ grid: this.world, units: this.units, unit })) return;
+    this.world.syncSurfaces();
+    this.ui.pulseKeepsake('painters_boots');
+  }
+
+  /** A new round of a voyage battle: late foes arrive, and the floor that was marked catches fire. */
+  async turnTaleRound() {
+    const { events, groundChanged } = rules.turnRound({ grid: this.world, units: this.units, random: this.encounter.rng });
+    if (groundChanged) this.world.syncSurfaces();
+    this.paintTale();
+    await this.playEvents(events);
+  }
+
+  /** Marks what the goal of a voyage battle is about, and the tiles that catch fire next round. */
+  paintTale() {
+    this.taleOverlays.clear();
+    if (!this.world.tale) return;
+    const style = { opacity: 1, lift: 0.03 };
+    const { tiles, unitId } = rules.describeGoal(this.units, this.world);
+    const wanted = this.units.filter((u) => u.alive && u.id === unitId);
+    for (const { gx, gz } of [...tiles, ...wanted]) this.taleOverlays.add(this.world, gx, gz, this.textures.goalTile, style);
+    for (const { gx, gz } of this.world.tale.forecastTiles) this.taleOverlays.add(this.world, gx, gz, this.textures.emberTile, style);
+  }
+
   async runEnemyTurn(enemy) {
     if (enemy.isBoss && voice.hasBossBank(enemy.archetype || enemy.spriteKey)) {
       const isLow = enemy.hp <= enemy.stats.maxHp * 0.35;
@@ -904,7 +990,7 @@ export class SunkenCrownsGame {
     if (plan?.skill) {
       await this.executeSkill(enemy, plan.skill, plan.tx, plan.tz);
     } else {
-      const { mpGain } = rules.applyWaitBonus(enemy);
+      const { mpGain } = rules.applyWaitBonus(enemy, { grid: this.world, units: this.units });
       if (mpGain > 0 && enemy.skills.length > 0) {
         this.effects.say(enemy.view, `+${mpGain} MP`, { tag: 'FOCUS', kind: 'buff', color: '#78d8ff' });
       }
@@ -921,93 +1007,50 @@ export class SunkenCrownsGame {
 
   checkBattleOutcome() {
     if (this.battleEnded) return true;
-    const result = rules.getBattleResult(this.units);
+    const result = rules.getBattleResult(this.units, this.world);
     if (!result) return false;
     this.battleEnded = true;
     this.busy = false;
     this.overlays.clear();
+    this.taleOverlays.clear();
     this.setDangerZone(false);
     this.ui.hideForecast();
     music.play(result);
-    if (result === 'victory') this.finishVictory();
+    if (this.isVoyage) this.finishVoyageBattle(result);
+    else if (result === 'victory') this.finishVictory();
     else this.finishDefeat();
     return true;
   }
 
+  /** The voyage takes what the battle has left, and goes on. What was won is shown on its own screens. */
+  async finishVoyageBattle(outcome) {
+    const isWon = outcome === 'victory';
+    const { ledger, battleSessionId } = this;
+    const { def, party } = this.encounter;
+    const lastWords = isWon ? def.victoryDialogue : def.defeatDialogue;
+    this.ui.updateBattleHUD();
+    ledger.settle(outcome, { units: this.units, turns: this.world.tale.heroTurns, valor: this.valor, tale: this.world.tale });
+    const standing = this.units.filter((u) => u.alive && u.team === 'player');
+    if (isWon) sfx.victory();
+    else sfx.defeat();
+    const speakers = standing.map((u) => u.heroId).filter(Boolean);
+    const line = lastWords?.length ? null : voice.pickCompanyReaction(speakers.length ? speakers : party, outcome); // a boss is not interrupted
+    if (line) this.ui.showVoiceBark(line, { mood: isWon ? 'happy' : 'surprised', durationMs: 3600 });
+    if (isWon) {
+      this.setOrbit(VICTORY_ORBIT);
+      standing.forEach((u, i) => cheer(this.effects, u.view, 0.2 + i * 0.13));
+    }
+    await this.timeline.wait(TALE_PAUSE);
+    if (this.battleSessionId !== battleSessionId) return;
+    this.ui.hidePhaseBanner(); // the last phase may have been short
+    await this.playBattleBanter(lastWords, { isOver: true });
+    if (this.battleSessionId === battleSessionId) this.openVoyage();
+  }
+
   async finishVictory() {
-    const { def, kind, veteran } = this.encounter;
+    const { def, kind } = this.encounter;
+    const rewardInfo = settleVictory(this.campaign, this);
     const deployedHeroes = this.units.filter((u) => u.heroId);
-    const runRewards = () => {
-      this.campaign.recordBattleVitals(deployedHeroes);
-      // Award Skill Points (SP) to every deployed hero + evaluate MVP & Bonus Objective!
-      for (const u of deployedHeroes) {
-        const st = this.battleStats[u.heroId] || { damage: 0, healing: 0, kills: 0 };
-        const earnedSp = 20 + st.kills * 10 + (u.alive ? 5 : 0);
-        this.campaign.grantSp(u.heroId, earnedSp);
-        spGrants[u.heroId] = earnedSp;
-      }
-      for (const u of deployedHeroes) {
-        const st = this.battleStats[u.heroId] || { damage: 0, healing: 0, kills: 0 };
-        const score = st.damage + st.healing * 1.15 + st.kills * 35;
-        if (score > bestScore) {
-          bestScore = score;
-          mvp = { heroId: u.heroId, name: u.name, ...st, bonusSp: 25, bonusExp: 25 };
-        }
-      }
-      if (mvp) this.campaign.recordBattleMvp(mvp.heroId);
-
-      if (bonusCleared) {
-        this.campaign.grantRewards({ gold: bonusTarget.gold || 65, shards: bonusTarget.shards || 1, rep: 15 });
-        for (const u of deployedHeroes) this.campaign.grantSp(u.heroId, bonusTarget.sp || 25);
-        bonusObjective = { label: bonusTarget.label, gold: bonusTarget.gold || 65, shards: bonusTarget.shards || 1, sp: bonusTarget.sp || 25 };
-      }
-
-      reserveUpdates = this.campaign.grantReserveExp(
-        deployedHeroes.map((u) => u.heroId),
-        reserveExp
-      );
-      baseReward =
-        kind === 'arena'
-          ? { ...this.campaign.recordArenaWave(this.encounter.wave), arenaWave: this.encounter.wave }
-          : kind === 'contract'
-            ? this.campaign.completeContract(def.id, { turns: this.playerTurns, veteran })
-            : this.campaign.completeChapter(def.id);
-      if (captainAura?.goldMult && baseReward?.goldEarned > 0) {
-        const extraGold = Math.round(baseReward.goldEarned * (captainAura.goldMult - 1));
-        if (extraGold > 0) {
-          this.campaign.gold += extraGold;
-          baseReward.goldEarned += extraGold;
-          this.campaign.save();
-        }
-      }
-    };
-    const spGrants = {};
-    let mvp = null;
-    let bestScore = -1;
-    const bonusTarget = def.bonusObjective || {
-      label: this.heroKoCount === 0 ? 'Unbroken Line (Zero Hero KOs)' : 'Swift Command (≤ 14 Hero Turns)',
-      check: () => this.heroKoCount === 0,
-      gold: 65,
-      shards: 1,
-      sp: 25,
-    };
-    const bonusCleared = typeof bonusTarget.check === 'function'
-      ? bonusTarget.check({ turns: this.playerTurns, koCount: this.heroKoCount, valorUsed: this.valorUsedCount })
-      : this.heroKoCount === 0;
-    let bonusObjective = null;
-    const captainAura = CAPTAIN_AURAS[this.squadCaptainId];
-    const reserveExp = Math.max(12, Math.round((this.battleExpTotal / Math.max(1, deployedHeroes.length)) * 0.5));
-    let reserveUpdates = [];
-    let baseReward = null;
-    if (typeof this.campaign.batch === 'function') this.campaign.batch(runRewards);
-    else runRewards();
-    const rewardInfo = {
-      ...baseReward,
-      reserveUpdates,
-      spGrants,
-      mvp,
-      bonusObjective,
-    };
     sfx.victory();
     const survivors = deployedHeroes.filter((u) => u.alive).map((u) => u.heroId);
     const cheerLine = voice.pickCompanyReaction(survivors.length ? survivors : this.campaign.unlockedHeroes, 'victory');
@@ -1046,7 +1089,7 @@ export class SunkenCrownsGame {
   }
 
   async finishDefeat() {
-    this.campaign.restAtCity(this.campaign.world.currentCityId, { free: true });
+    this.campaign.restAtCity(this.campaign.world.currentCityId, { free: true, until: 'morning' });
     sfx.defeat();
     const defeatLine = voice.pickCompanyReaction(this.campaign.unlockedHeroes, 'defeat', 'tala');
     if (defeatLine) this.ui.showVoiceBark(defeatLine, { mood: 'surprised', durationMs: 3600 });
@@ -1079,7 +1122,7 @@ export class SunkenCrownsGame {
       this.selectedConsumableId = null;
     } else if (mode === 'item') {
       const cid = skillId;
-      if (!cid || !CONSUMABLES[cid] || u.acted || !(this.campaign.world.consumables?.[cid] > 0)) return;
+      if (!cid || !CONSUMABLES[cid] || u.acted || !(this.ledger.world.consumables?.[cid] > 0)) return;
       this.selectedConsumableId = cid;
       this.selectedSkillId = null;
     } else {
@@ -1095,8 +1138,21 @@ export class SunkenCrownsGame {
       mode === 'item' && !u.acted && this.selectedConsumableId
         ? rules.computeConsumableTiles(this.world, this.units, u, this.selectedConsumableId)
         : new Set();
+    this.updateSkillHint(u);
     this.renderOverlays();
     this.ui.updateBattleHUD();
+  }
+
+  /** The skills in the command row, in the order of the number keys from 2 on. A borrowed one stands last. */
+  listCommandSkills(unit) {
+    const own = [unit.basicSkill, ...unit.skills.slice(0, 5)];
+    return unit.borrowed && !own.includes(unit.borrowed) ? [...own, unit.borrowed] : own;
+  }
+
+  /** Works the hint out again after every walk, for the skill may not reach from there. Once shown, it is told. */
+  updateSkillHint(unit) {
+    this.skillHint = this.isHintTurn && !unit.acted ? findSkillHint({ grid: this.world, units: this.units, hero: unit }) : null;
+    if (this.skillHint) this.hintMemory.told.add(unit.id);
   }
 
   getSelectedSkill() {
@@ -1106,7 +1162,7 @@ export class SunkenCrownsGame {
   /** Uses a Shared Squad Valor Order (40/60/100 Valor) without spending the active hero's turn! */
   async triggerValorOrder(orderId) {
     const u = this.getCommandableUnit();
-    const order = VALOR_ORDERS[orderId];
+    const order = rules.getValorOrder(orderId, this.world);
     if (!u || !order || this.valor < order.cost) return false;
     this.busy = true;
     this.overlays.clear();
@@ -1125,7 +1181,7 @@ export class SunkenCrownsGame {
     const { events } = rules.resolveValorOrder({ grid: this.world, units: this.units, activeUnit: u, orderId });
     await this.playEvents(events);
     this.ui.updateBattleHUD();
-    if (rules.getBattleResult(this.units)) await this.timeline.wait(FALL_PAUSE / 2);
+    if (rules.getBattleResult(this.units, this.world)) await this.timeline.wait(FALL_PAUSE / 2);
     if (this.checkBattleOutcome()) return true;
     this.busy = false;
     this.setCommandMode(u.moved ? 'skill' : 'move');
@@ -1134,7 +1190,7 @@ export class SunkenCrownsGame {
 
   async executeConsumable(actor, consumableId, gx, gz) {
     const item = CONSUMABLES[consumableId];
-    if (!item || !this.campaign.useConsumable(consumableId)) return;
+    if (!item || !this.ledger.useConsumable(consumableId)) return;
     this.busy = true;
     this.moveSnapshot = null;
     this.ui.pouchOpen = false;
@@ -1142,7 +1198,7 @@ export class SunkenCrownsGame {
     this.ui.hideForecast();
     rules.faceToward(actor, gx, gz);
     sfx.heal();
-    const { events } = rules.resolveConsumable({ units: this.units, actor, consumableId, gx, gz });
+    const { events } = rules.resolveConsumable({ grid: this.world, units: this.units, actor, consumableId, gx, gz });
     await this.playEvents(events);
     this.selectedConsumableId = null;
     this.ui.updateBattleHUD();
@@ -1160,7 +1216,7 @@ export class SunkenCrownsGame {
     if (!u || !this.moveSnapshot || u.acted) return;
     sfx.undo();
     const { gx, gz, dir } = this.moveSnapshot;
-    Object.assign(u, { gx, gz, dir, moved: false, tilesMovedThisTurn: 0 });
+    Object.assign(u, { gx, gz, dir, moved: false, tilesMovedThisTurn: 0, walkedPath: null });
     this.moveSnapshot = null;
     u.view.standAt(this.getFooting(gx, gz));
     this.refreshDangerZone();
@@ -1168,11 +1224,11 @@ export class SunkenCrownsGame {
     this.setCommandMode('move');
   }
 
-  endActiveUnitTurn() {
+  async endActiveUnitTurn() {
     const u = this.getCommandableUnit();
     if (!u) return;
     sfx.select();
-    const { mpGain } = rules.applyWaitBonus(u);
+    const { mpGain, events = [] } = rules.applyWaitBonus(u, { grid: this.world, units: this.units });
     if (mpGain > 0) {
       this.effects.mend(u.view);
       this.effects.say(u.view, `+${mpGain} MP`, { tag: '✦ FOCUS', kind: 'buff', color: '#78d8ff' });
@@ -1182,6 +1238,10 @@ export class SunkenCrownsGame {
     this.ui.pouchOpen = false;
     this.overlays.clear();
     this.ui.hideForecast();
+    if (events.length > 0) {
+      this.busy = true;
+      await this.playEvents(events);
+    }
     this.advanceTurn();
   }
 
@@ -1320,31 +1380,24 @@ export class SunkenCrownsGame {
     const footings = path.map((step) => this.getFooting(step.gx, step.gz));
     await walkPath(this.effects, unit.view, footings, {
       onStep: (idx, footing) => {
-        rules.faceToward(unit, path[idx].gx, path[idx].gz);
+        rules.faceToward(unit, path[idx].gx, path[idx].gz, path[idx - 1]);
         sfx.step();
         this.stage.rig.focusOn(footing.position);
       },
     });
-    const dest = path.at(-1);
-    unit.gx = dest.gx;
-    unit.gz = dest.gz;
+    const { chest, scorch } = finishWalk(this.world, this.units, unit, path);
     land(this.effects, unit.view, 0.85);
-    unit.moved = true;
-    unit.tilesMovedThisTurn = path.length - 1;
-    // Open battlefield Treasure Chests when a hero steps onto one.
-    const chestEv = rules.collectChestAt(this.world, unit);
-    if (chestEv) {
+    if (chest) {
       this.moveSnapshot = null; // opening a chest commits the move
-      this.world.openChestMesh(chestEv.chest);
-      this.grantBattleChestLoot(unit, chestEv.loot);
+      this.world.openChestMesh(chest.chest);
+      this.grantBattleChestLoot(unit, chest.loot);
     }
-    // Scorch units that step into active Burning ground.
-    const stepEv = rules.applyStepSurface(this.world, unit, this.units);
-    if (stepEv) {
+    if (scorch) {
       this.moveSnapshot = null; // triggering a tile hazard commits the move
-      await this.playEvents([stepEv, ...(stepEv.phaseEvents || [])]);
+      await this.playEvents([scorch, ...(scorch.phaseEvents || [])]);
     }
     this.refreshDangerZone();
+    if (this.world.tale) this.paintTale(); // a chest may be open now, or the one with the hat somewhere else
   }
 
   async executeSkill(attacker, skill, gx, gz) {
@@ -1361,7 +1414,7 @@ export class SunkenCrownsGame {
     this.stage.rig.focusOn(target.clone().lerp(attacker.view.group.position, 0.5));
 
     // Trigger contextual once-per-battle Rival Conversations right as hero & boss first cross blades!
-    if (skill.target === 'enemy' && !this.battleEnded) {
+    if (skill.target === 'enemy' && !this.battleEnded && !this.isVoyage) {
       const potentialTargets = tiles.map(([x, z]) => this.getUnitAt(x, z)).filter(Boolean);
       const clash = findRivalClash(attacker, potentialTargets, this.triggeredRivalries);
       if (clash) {
@@ -1374,7 +1427,12 @@ export class SunkenCrownsGame {
     // Freeze displayed HP bars and record tile hit order BEFORE resolving rules so nothing spoils before impact!
     this.ui.shownHp = new Map(this.units.map((u) => [u.id, u.hp]));
     const beats = new Map(tiles.map(([x, z], i) => [this.getUnitAt(x, z), i]));
-    const { events, exp, surfaceChanges } = rules.resolveSkill({ grid: this.world, units: this.units, attacker, skill, gx, gz });
+    if (attacker.heroId) {
+      noteDeed(this.hintMemory, { grid: this.world, units: this.units, hero: attacker, skill, target: this.getUnitAt(gx, gz) });
+    }
+    const { events, exp, surfaceChanges } = rules.resolveSkill({
+      grid: this.world, units: this.units, attacker, skill, gx, gz, rng: this.encounter.rng,
+    });
     this.prepareArrivals(events); // the cut-in and the wind-up come before the blow
     const enemiesAliveAfter = this.units.filter((u) => u.alive && u.team !== attacker.team).length;
     const cutInMoment = getCutInMoment(attacker, skill, events, { enemiesAliveAfter });
@@ -1409,7 +1467,7 @@ export class SunkenCrownsGame {
       this.world.scatterBirds(target);
       if (surfaceChanges?.length > 0) this.world.syncSurfaces();
       const valorGain = rules.getValorGainFromEvents(attacker, events);
-      if (valorGain > 0) this.valor = Math.min(100, this.valor + valorGain);
+      if (valorGain > 0) gainValor(this, valorGain);
       return this.playEvents(events, { attacker, skill, beats, hadCutIn: Boolean(cutInMoment) });
     };
     let playback = null;
@@ -1421,12 +1479,9 @@ export class SunkenCrownsGame {
     });
     await contact();
 
-    if (earned > 0 && attacker.heroId) {
-      this.battleExpTotal += earned;
-      await this.grantExp(attacker, earned);
-    }
+    if (earned > 0 && attacker.heroId) await this.grantExp(attacker, earned);
     this.ui.updateBattleHUD();
-    if (rules.getBattleResult(this.units)) await this.timeline.wait(FALL_PAUSE / 2);
+    if (rules.getBattleResult(this.units, this.world)) await this.timeline.wait(FALL_PAUSE / 2);
     if (this.checkBattleOutcome()) return;
     if (attacker.team !== 'player') return; // runEnemyTurn() carries on
     if (attacker.moved || !attacker.alive) {
@@ -1476,14 +1531,17 @@ export class SunkenCrownsGame {
     this.prepareArrivals(events);
     let running = [];
     let beat = 0;
+    let challenger = null;
     for (const event of events) {
       const due = (event.unit ? cast?.beats.get(event.unit) : null) ?? beat;
       if (due > beat) await this.timeline.wait((due - beat) * HIT_BEAT);
       beat = Math.max(beat, due);
+      if (event.keepsake) this.ui.pulseKeepsake(event.keepsake);
       if (event.type === 'phase') {
         await Promise.all(running); // a boss answers only when the blow itself is over
         running = [];
         await this.playPhase(event);
+        if (event.phase.trick === 'duel') challenger = event.unit;
       } else {
         running.push(this.playEvent(event, cast));
       }
@@ -1491,11 +1549,14 @@ export class SunkenCrownsGame {
     }
     await Promise.all(running);
     if (events.length > 0) this.refreshDangerZone();
+    if (events.length > 0 && this.world.tale) this.paintTale();
+    if (challenger) await this.playPhaseDuel(challenger); // only now is the picture where the rules are
   }
 
   /** Starts showing one event. The promise settles when its motion is over. */
   playEvent(event, cast) {
     const { effects } = this;
+    const news = bookEvent(this.ledger, this, event, cast?.attacker);
     if (event.type === 'keg') {
       this.world.detonateKegMesh(event.id);
       const pos = this.world.standPosition(event.gx, event.gz);
@@ -1550,71 +1611,70 @@ export class SunkenCrownsGame {
         effects.say(view, event.text, { tag: event.tag, kind: 'buff' });
         break;
       case 'steal':
-        this.campaign.gold += event.amount;
-        this.campaign.save();
         sfx.coin();
-        effects.say(view, `+${event.amount} G`, { tag: '🪙 PILFERED!', kind: 'levelup' });
+        effects.say(view, news, { tag: '🪙 PILFERED!', kind: 'levelup' });
+        if (this.isVoyage) this.syncTaleButtons();
         break;
-      case 'bond': {
-        const res = this.campaign.addBondPoints(event.a, event.b, event.amount);
-        if (res?.leveledUp) {
-          effects.say(view, `BOND RANK ${res.rank}!`, { tag: '♥ FELLOWSHIP', kind: 'levelup' });
-          // Refresh live bond maps on active units so Rank A Chain Assist unlocks right away!
-          for (const u of this.units) if (u.heroId) u.bonds = this.campaign.getHeroBondsMap(u.heroId);
+      case 'bond':
+        if (news?.leveledUp) {
+          effects.say(view, `BOND RANK ${news.rank}!`, { tag: '♥ FELLOWSHIP', kind: 'levelup' });
         }
         break;
-      }
       case 'assist':
         return this.playAssist(event);
       case 'reaction':
         return this.playReaction(event);
-      case 'valor':
-        this.valor = Math.min(100, this.valor + event.amount);
-        break;
       case 'revive':
         return this.playRevive(event);
       case 'knockback':
         return knockBack(effects, view, this.getFooting(event.to.gx, event.to.gz));
       case 'summon':
         return this.playArrival(unit);
+      case 'weather':
+        this.changeWeather(event);
+        break;
       default:
     }
     return null;
   }
 
-  playDamage({ unit, amount, hp, crit, tags, killed, source }, cast) {
+  /** The storm turns her wheel, or the First Falconer lays a card. The rules know the new weather already. */
+  changeWeather({ weather, next }) {
+    this.world.setWeather(weather);
+    this.syncWeatherWind();
+    this.ui.renderWeatherBadge();
+    const { icon, name, shortDesc } = getWeatherDef(weather);
+    const outlook = next ? ` Next: ${getWeatherDef(next).name}.` : '';
+    this.ui.showToast(`${icon} The sky shifts: ${name} (${shortDesc}).${outlook}`);
+  }
+
+  playDamage({ unit, amount, hp, crit, tags, killed, stopped, source }, cast) {
     const isBurn = source === 'burn' || source === 'surface';
     const isChain = source === 'chain';
     const isValor = source === 'valor';
     const isKeg = source === 'keg';
     const isImpactHazard = source === 'crush' || source === 'fall';
-    if (cast?.attacker?.heroId && this.battleStats[cast.attacker.heroId]) {
-      this.battleStats[cast.attacker.heroId].damage += amount;
-      if (killed) this.battleStats[cast.attacker.heroId].kills += 1;
-    }
-    if (killed && unit.team === 'enemy' && unit.archetype) {
-      this.campaign.recordDefeatedEnemy(unit.archetype);
-    }
-    if (killed && unit.heroId) this.heroKoCount += 1;
     this.showHp(unit, hp);
     if (crit || isValor || isKeg) sfx.crit();
     else if (isBurn) sfx.burn();
     else sfx.impact(killed);
     if (killed) sfx.knockOut();
     this.effects.say(unit.view, `-${amount}`, {
-      tag: source === 'burn'
-        ? 'BURN'
-        : source === 'surface'
-          ? tags?.[0] || '🔥 SCORCHED'
-          : isKeg || isImpactHazard
-            ? tags?.[0] || '💥 IMPACT'
-            : isChain
-              ? tags?.[0] || '⚡ CHAIN LIGHTNING'
-              : isValor
-                ? tags?.[0] || '☀ SOVEREIGN UNION'
-                : crit
-                  ? '★ CRITICAL!'
-                  : tags?.[0],
+      tag: stopped
+        ? '♛ STOPPED BY A NEW PHASE'
+        : source === 'burn'
+          ? 'BURN'
+          : source === 'surface'
+            ? tags?.[0] || '🔥 SCORCHED'
+            : isKeg || isImpactHazard
+              ? tags?.[0] || '💥 IMPACT'
+              : isChain
+                ? tags?.[0] || '⚡ CHAIN LIGHTNING'
+                : isValor
+                  ? tags?.[0] || '☀ SOVEREIGN UNION'
+                  : crit
+                    ? '★ CRITICAL!'
+                    : tags?.[0],
       kind: crit || isValor || isKeg || isImpactHazard ? 'crit' : 'dmg',
     });
     const attackerHasBank = Boolean(
@@ -1646,14 +1706,6 @@ export class SunkenCrownsGame {
 
   /** Plays a Bond-A adjacent Chain Assist follow-up strike! */
   playAssist({ unit, ally, amount, hp, killed }) {
-    if (ally?.heroId && this.battleStats[ally.heroId]) {
-      this.battleStats[ally.heroId].damage += amount;
-      if (killed) this.battleStats[ally.heroId].kills += 1;
-    }
-    if (killed && unit.team === 'enemy' && unit.archetype) {
-      this.campaign.recordDefeatedEnemy(unit.archetype);
-    }
-    if (killed && unit.heroId) this.heroKoCount += 1;
     this.showHp(unit, hp);
     sfx.crit();
     if (killed) sfx.knockOut();
@@ -1670,14 +1722,6 @@ export class SunkenCrownsGame {
 
   /** Plays a Reaction Skill counter-strike (Counter-Strike or Trump Counter)! */
   playReaction({ unit, actor, amount, hp, killed, tags }) {
-    if (actor?.heroId && this.battleStats[actor.heroId]) {
-      this.battleStats[actor.heroId].damage += amount;
-      if (killed) this.battleStats[actor.heroId].kills += 1;
-    }
-    if (killed && unit.team === 'enemy' && unit.archetype) {
-      this.campaign.recordDefeatedEnemy(unit.archetype);
-    }
-    if (killed && unit.heroId) this.heroKoCount += 1;
     this.showHp(unit, hp);
     sfx.impact(killed);
     if (killed) sfx.knockOut();
@@ -1692,7 +1736,8 @@ export class SunkenCrownsGame {
   }
 
   /** Revives a fallen hero back onto the battlefield with golden Haribon Plume light! */
-  playRevive({ unit, hp }) {
+  playRevive({ unit, hp, to = null }) {
+    if (to) unit.view.standAt(this.getFooting(to.gx, to.gz)); // somebody was pushed onto the old tile
     unit.view.fade = 1;
     unit.view.uniforms.dissolve.value = 0;
     unit.view.group.visible = true;
@@ -1705,10 +1750,7 @@ export class SunkenCrownsGame {
   }
 
   /** A heal may also ward, cleanse or restore MP, and an amount of 0 means that it only did that. */
-  playHeal({ unit, amount, hp, source, buff, mp, ct, cleansed }, cast = null) {
-    if (cast?.attacker?.heroId && amount > 0 && this.battleStats[cast.attacker.heroId]) {
-      this.battleStats[cast.attacker.heroId].healing += amount;
-    }
+  playHeal({ unit, amount, hp, source, buff, mp, ct, cleansed }, cast) {
     const { effects } = this;
     const extra = mp
       ? `${source === 'shrine' ? 'SHRINE' : 'LANTERN'} +${mp} MP`
@@ -1719,7 +1761,7 @@ export class SunkenCrownsGame {
           : buff
             ? 'AEGIS WARD'
             : 'SANCTUARY';
-    const tag = { shrine: mp ? `SHRINE +${mp} MP` : 'SHRINE', splash: 'ROSE OATH', drain: 'DRAINED', regen: 'REGEN', item: 'POUCH', valor: 'VALOR' }[source] || extra;
+    const tag = { shrine: mp ? `SHRINE +${mp} MP` : 'SHRINE', splash: 'ROSE OATH', drain: 'DRAINED', regen: 'REGEN', item: 'POUCH', valor: 'VALOR', ...TALE_HEALS }[source] || extra;
     this.showHp(unit, hp);
     effects.mend(unit.view);
     if (source !== 'skill') sfx.heal(); // a healing skill has already sounded
@@ -1731,15 +1773,15 @@ export class SunkenCrownsGame {
     }
   }
 
-  /** Plays a short mid-battle rival clash or boss phase exchange without breaking tactical state. */
-  playBattleBanter(beats) {
-    if (!beats?.length || this.battleEnded) return Promise.resolve();
+  /** Plays a short mid-battle rival clash or boss phase exchange without breaking tactical state, or the last words after it. */
+  playBattleBanter(beats, { isOver = false } = {}) {
+    if (!beats?.length || this.battleEnded !== isOver) return Promise.resolve();
     const session = this.battleSessionId;
     const spriteKeys = [...new Set(beats.map((b) => b.spriteKey).filter(Boolean))];
     return Promise.resolve(this.spriteBank?.ensureReady?.(spriteKeys)).then(
       () =>
         new Promise((resolve) => {
-          if (this.battleSessionId !== session || this.battleEnded) {
+          if (this.battleSessionId !== session || this.battleEnded !== isOver) {
             resolve();
             return;
           }
@@ -1759,14 +1801,20 @@ export class SunkenCrownsGame {
     this.focusCameraOnUnit(unit);
     this.ui.showPhaseBanner(unit, phase);
     if (unit.spriteKey) sfx.speak(unit.spriteKey, 'fierce');
+    if (this.isVoyage) {
+      sfx.dramaticBoom();
+      await this.effects.surge(unit.view, 0xffc53a);
+      await this.timeline.wait(PHASE_PAUSE);
+      return;
+    }
     const phaseMoment = getBossPhaseMoment(unit, this.units);
     if (phaseMoment) sfx.dramaticBoom();
     if (phaseMoment?.escalateTrack && music.current !== phaseMoment.escalateTrack) {
       music.play(phaseMoment.escalateTrack, { fadeSeconds: 0.9 });
     }
     // Boss phase shift dynamically stirs clear skies into Highland Gale or Astral Eclipse!
-    if (this.world.weather === 'clear') {
-      const nextWeather = ['highland', 'canyon', 'harbor'].includes(this.world.mapDef.theme) ? 'gale' : 'eclipse';
+    const nextWeather = getPhaseWeather(this.world.weather, this.world.mapDef.theme);
+    if (nextWeather) {
       this.world.setWeather(nextWeather);
       this.syncWeatherWind();
       this.ui.renderWeatherBadge();
@@ -1780,6 +1828,31 @@ export class SunkenCrownsGame {
       this.triggeredBossPhases.add(phaseKey);
       await this.playBattleBanter(phaseMoment.beats);
     }
+  }
+
+  /** The First Falconer sits down at a card table in the middle of the battle. Everybody waits, and then something comes of it. */
+  async playPhaseDuel(unit) {
+    const { listDuelDeeds, setFalconerTable } = this.voyageKit;
+    const { run } = this.ledger;
+    const session = this.battleSessionId;
+    if (!unit.alive || rules.getBattleResult(this.units, this.world)) return; // nobody is left to sit down
+    await this.timeline.wait(INVITATION_PAUSE);
+    if (this.battleSessionId !== session) return;
+    this.ui.hidePhaseBanner();
+    this.dialogueActive = true;
+    music.play('wings_free_sky', { fadeSeconds: 0.9 });
+    const table = setFalconerTable(run, suggestDuelHand(run));
+    const { outcome, captures, lastLaid } = await new Promise((resolve) => {
+      this.ui.triad.startGuestMatch({ ...table, stakes: PHASE_DUEL_STAKES, backLabel: 'Back to the battle', onExit: resolve });
+    });
+    if (this.battleSessionId !== session) return;
+    this.dialogueActive = false;
+    this.storyEndedAt = performance.now();
+    this.ledger.noteDeeds(listDuelDeeds(captures));
+    const cardId = lastLaid.opponent ?? table.deck[0]; // at the hardest wind she lays it once more
+    const card = { cardId, name: TRIAD_CARDS[cardId].name, ...LAID_CARDS[cardId] };
+    await this.playEvents(rules.settlePhaseDuel({ grid: this.world, units: this.units, unit, outcome, card }));
+    this.ui.updateBattleHUD();
   }
 
   /** Reinforcements rise from the water or drop out of the sky. */
@@ -1797,22 +1870,12 @@ export class SunkenCrownsGame {
   }
 
   async grantExp(hero, exp) {
-    const { leveledUp, promotedNow, promotion, newLevel } = this.campaign.grantExp(hero.heroId, exp);
+    if (this.isVoyage) return; // in a tale everybody is as strong as it says
+    const { leveledUp, promotedNow, promotion, newLevel } = earnExp(this.campaign, this, hero, exp);
     if (!leveledUp) return;
     sfx.levelUp();
-    const { total } = this.campaign.getHeroComputedStats(hero.heroId);
-    const hpGain = Math.max(15, total.maxHp - hero.stats.maxHp);
-    hero.level = newLevel;
-    const loadout = this.campaign.getHeroBattleLoadout(hero.heroId);
-    hero.role = getHeroRole(hero.heroId, newLevel, loadout.branch);
-    hero.skills = loadout.skills;
-    hero.skillRanks = loadout.skillRanks;
-    hero.stats = { ...total };
-    hero.hp = Math.min(total.maxHp, hero.hp + hpGain);
-    hero.mp = total.maxMp;
     this.showHp(hero, hero.hp);
     if (promotedNow && promotion) {
-      hero.promoted = true;
       this.effects.promote(hero.view);
       this.effects.say(hero.view, `${promotion.className.toUpperCase()}!`, {
         tag: `👑 PROMOTION · ${SKILLS[promotion.masterSkill]?.name || ''}`,
@@ -1880,6 +1943,29 @@ export class SunkenCrownsGame {
     return !u.moved && this.reachableMap.has(rules.tileKey(tile.gx, tile.gz));
   }
 
+  /** The skill a click on the tile would strike with: the chosen one, or while moving the basic attack on a foe or a keg in reach. */
+  getStrike(tile) {
+    const u = this.getCommandableUnit();
+    if (!u || !tile) return null;
+    if (this.commandMode === 'skill') return this.canStrike(tile.gx, tile.gz) ? this.getSelectedSkill() : null;
+    if (this.commandMode !== 'move' || u.acted) return null;
+    const isTarget =
+      this.getUnitAt(tile.gx, tile.gz)?.team === 'enemy' || !!rules.getObjectAt(this.world, tile.gx, tile.gz, 'keg');
+    const basic = rules.getEffectiveSkill(u, u.basicSkill, this.world);
+    return isTarget && this.computeSkillTiles(u, basic).has(rules.tileKey(tile.gx, tile.gz)) ? basic : null;
+  }
+
+  /** A finger cannot rest above a tile as a mouse does: its first tap on a target shows the forecast, the second one strikes. */
+  handleTap(tile, x, y) {
+    const strike = this.getStrike(tile);
+    const aim = strike && [this.activeUnit.id, strike.id, tile.gx, tile.gz].join();
+    const isAimed = !strike || aim === this.tapAim;
+    this.tapAim = isAimed ? null : aim;
+    this.pointer = isAimed && this.isOrder(tile) ? null : { x, y };
+    if (isAimed) this.handleBoardClick(tile);
+    else sfx.select();
+  }
+
   async handleBoardClick(tile) {
     if (this.formationMode && !this.dialogueActive && !this.battleEnded) {
       return this.handleFormationClick(tile);
@@ -1892,16 +1978,8 @@ export class SunkenCrownsGame {
     if (this.commandMode === 'item' && this.itemTargetSet.has(key) && this.selectedConsumableId) {
       return this.executeConsumable(u, this.selectedConsumableId, tile.gx, tile.gz);
     }
-    if (this.canStrike(tile.gx, tile.gz)) return this.executeSkill(u, this.getSelectedSkill(), tile.gx, tile.gz);
-    // Move mode: striking a foe or explosive keg in reach of the basic attack needs no extra click.
-    if (
-      this.commandMode === 'move' &&
-      !u.acted &&
-      (clicked?.team === 'enemy' || !!rules.getObjectAt(this.world, tile.gx, tile.gz, 'keg'))
-    ) {
-      const basic = rules.getEffectiveSkill(u, u.basicSkill, this.world);
-      if (this.computeSkillTiles(u, basic).has(key)) return this.executeSkill(u, basic, tile.gx, tile.gz);
-    }
+    const strike = this.getStrike(tile);
+    if (strike) return this.executeSkill(u, strike, tile.gx, tile.gz);
     if (this.commandMode === 'move' && !u.moved && this.reachableMap.has(key)) {
       this.moveSnapshot = { gx: u.gx, gz: u.gz, dir: { ...u.dir } };
       await this.moveUnitAlongPath(u, this.reachableMap.get(key));
@@ -1981,11 +2059,23 @@ export class SunkenCrownsGame {
 
   bindInputEvents() {
     const canvas = this.stage.renderer.domElement;
-    canvas.addEventListener('pointermove', (e) => (this.pointer = { x: e.clientX, y: e.clientY }));
-    canvas.addEventListener('pointerleave', () => (this.pointer = null));
-    canvas.addEventListener('click', (e) => {
-      if (this.screen === 'battle') this.handleBoardClick(this.pickTile(e.clientX, e.clientY));
+    let isFinger = false; // whether the last pointer on the island was one; not every browser says so with a click
+    const follow = (e) => {
+      isFinger = e.pointerType === 'touch';
+      if (!isFinger) this.pointer = { x: e.clientX, y: e.clientY };
+    };
+    canvas.addEventListener('pointerdown', follow);
+    canvas.addEventListener('pointermove', follow);
+    canvas.addEventListener('pointerleave', () => {
+      if (!isFinger) this.pointer = null;
     });
+    canvas.addEventListener('click', (e) => {
+      if (this.screen !== 'battle') return;
+      const tile = this.pickTile(e.clientX, e.clientY);
+      if (isFinger) this.handleTap(tile, e.clientX, e.clientY);
+      else this.handleBoardClick(tile);
+    });
+    bindFingers(canvas, this.stage.rig, () => this.screen === 'battle' && !this.dialogueActive);
     canvas.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       this.stepBack();
@@ -2068,6 +2158,10 @@ export class SunkenCrownsGame {
       this.heldKeys.add(key);
       this.pendingPanKeys.add(key);
     }
+    if (u?.borrowed && key === String(this.listCommandSkills(u).indexOf(u.borrowed) + 2)) {
+      this.setCommandMode('skill', u.borrowed);
+      return;
+    }
     switch (key) {
       case 'q':
         this.rotateCamera(-1);
@@ -2112,7 +2206,7 @@ export class SunkenCrownsGame {
           else this.ui.updateBattleHUD();
         } else {
           const firstItem = Object.keys(CONSUMABLES).find(
-            (cid) => this.campaign.isConsumableUnlocked(cid) && (this.campaign.world.consumables?.[cid] || 0) > 0
+            (cid) => this.ledger.isConsumableUnlocked(cid) && (this.ledger.world.consumables?.[cid] || 0) > 0
           );
           if (firstItem) {
             this.ui.pouchOpen = true;
