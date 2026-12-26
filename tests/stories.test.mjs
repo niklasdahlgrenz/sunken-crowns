@@ -32,7 +32,7 @@ const TOWN_SCENES = await loadAllTownScenes();
 installStorage();
 const { CampaignState } = await import('../src/state.js');
 
-const MOODS = ['neutral', 'happy', 'fierce', 'surprised', 'thoughtful'];
+const MOODS = ['neutral', 'happy', 'fierce', 'surprised', 'thoughtful', 'sad'];
 const JOBS = ['hammer', 'wave', 'sweep', 'guard', 'chat', 'haggle', 'study', 'pray', 'rest'];
 const TALK_REACH = 8; // as in cityWalkEngine.js
 const ELBOW_ROOM = 2.4; // percent: closer than that, one figure hides the other

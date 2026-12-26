@@ -102,7 +102,7 @@ const ONE_GOAT = {
         say('bantay', 'neutral', 'There. That one would hold a cow. Or a grandfather. I have ears, Amihan.'),
         say('tala', 'neutral', 'Two sacks of rice and a wet dog.'),
         say('amihan', 'happy', 'Thunder can do that. Downhill, she can do it twice.'),
-        say('tala', 'thoughtful', 'Amihan… I don’t think that it’s his knees. The last time, he was up there by himself, and he stopped at two.'),
+        say('tala', 'sad', 'Amihan… I don’t think that it’s his knees. The last time, he was up there by himself, and he stopped at two.'),
         say('amihan', 'thoughtful', '…Because Grandma did the counting.'),
         say('amihan', 'thoughtful', 'So he does want to go. Or he doesn’t. Or he does, and doesn’t want to say it. How do you build something for that?'),
         choose({ lift: 'Take him up to the birds', birds: 'Bring the birds down to him' }),

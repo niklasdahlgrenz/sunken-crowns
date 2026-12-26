@@ -291,7 +291,7 @@ export const MIST_CHAPEL = {
       kind: 'npc',
       name: 'Isembard',
       role: 'Master of the Drowned Choir',
-      spriteKey: 'mist_arcanist',
+      spriteKey: 'isembard',
       x: 43.2,
       y: 87.2,
       facing: 'right',

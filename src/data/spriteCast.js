@@ -469,6 +469,7 @@ export const PAINTED_MOODS = {
     fierce: { art: 'expr_tala.jpg', left: 0.52, top: 0.03, right: 0.96, bottom: 0.48 },
     surprised: { art: 'expr_tala.jpg', left: 0.04, top: 0.51, right: 0.48, bottom: 0.97 },
     thoughtful: { art: 'expr_tala.jpg', left: 0.52, top: 0.51, right: 0.96, bottom: 0.97 },
+    sad: { art: 'expr_tala_sad.jpg', left: 0.04, top: 0.02, right: 0.92, bottom: 0.94 },
   },
   kaelen: {
     happy: { art: 'expr_kaelen.jpg', left: 0.04, top: 0.03, right: 0.48, bottom: 0.48 },

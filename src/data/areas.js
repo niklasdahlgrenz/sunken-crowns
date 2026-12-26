@@ -30,15 +30,21 @@
 // }
 
 import { BANAUE_CAMP } from './areas/banaueCamp.js';
+import { BANAUE_ROOST } from './areas/banaueRoost.js';
 import { STORMWALL_CAUSEWAY } from './areas/stormwallCauseway.js';
 import { MIST_SANCTUM } from './areas/mistSanctum.js';
 import { OBSERVATORY_STEPS } from './areas/observatorySteps.js';
 import { STORMWALL_VAULT } from './areas/stormwallVault.js';
 import { WATCHTOWER_ANCHOR } from './areas/watchtowerAnchor.js';
 import { SOLIS_DOCKS } from './areas/solisDocks.js';
+import { SOLIS_LANTERN } from './areas/solisLantern.js';
 import { MIST_CHAPEL } from './areas/mistChapel.js';
+import { MIST_FEN } from './areas/mistFen.js';
 
-const PAINTED = [BANAUE_CAMP, STORMWALL_CAUSEWAY, MIST_SANCTUM, OBSERVATORY_STEPS, STORMWALL_VAULT, WATCHTOWER_ANCHOR, SOLIS_DOCKS, MIST_CHAPEL];
+const PAINTED = [
+  BANAUE_CAMP, BANAUE_ROOST, STORMWALL_CAUSEWAY, MIST_SANCTUM, OBSERVATORY_STEPS,
+  STORMWALL_VAULT, WATCHTOWER_ANCHOR, SOLIS_DOCKS, SOLIS_LANTERN, MIST_CHAPEL, MIST_FEN,
+];
 
 export const AREAS = Object.fromEntries(PAINTED.map((area) => [area.id, area]));
 
