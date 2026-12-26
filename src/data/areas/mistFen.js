@@ -242,5 +242,20 @@ export const MIST_FEN = {
     },
     people: [[62, 1.32], [94, 1.78]],
     title: { top: 14, x: 34 },
+    life: {
+      workers: [
+        {
+          id: 'fen_giles', name: 'Giles', spriteKey: 'bertram', x: 33, y: 75, facing: 'right', job: 'rest',
+          lines: [
+            'Every torn lantern gets fresh mulberry paper before dusk.',
+            'Walk slowly on the boards. The water likes to keep its reflections whole.',
+          ],
+          hours: {
+            evening: { x: 58, y: 69, facing: 'right', lines: ['Thirty lights in the willow now, and room for plenty more.'] },
+            night: { x: 58, y: 69, facing: 'right', lines: ['The skiff is tied and dry. No one gets lost on this marsh.'] },
+          },
+        },
+      ],
+    },
   },
 };

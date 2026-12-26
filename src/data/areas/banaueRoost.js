@@ -216,5 +216,20 @@ export const BANAUE_ROOST = {
     },
     people: [[58, 1.38], [92, 1.85]],
     title: { top: 14, x: 26 },
+    life: {
+      workers: [
+        {
+          id: 'roost_tonio', name: 'Tonio', spriteKey: 'benno', x: 78, y: 65, facing: 'right', job: 'rest',
+          lines: [
+            'The morning thermal lifts right off this edge. Best hour to watch the clouds.',
+            'Old Haribon never misses a feather when he comes home.',
+          ],
+          hours: {
+            evening: { x: 28, y: 60, facing: 'right', lines: ['The brass bell sings softer once the sun drops.'] },
+            night: { x: 28, y: 60, facing: 'right', lines: ['Clear stars over the nest tonight. Good wind tomorrow.'] },
+          },
+        },
+      ],
+    },
   },
 };

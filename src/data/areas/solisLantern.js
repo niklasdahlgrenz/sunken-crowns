@@ -251,5 +251,20 @@ export const SOLIS_LANTERN = {
     },
     people: [[60, 1.35], [94, 1.85]],
     title: { top: 13, x: 42 },
+    life: {
+      workers: [
+        {
+          id: 'lantern_cora', name: 'Cora', spriteKey: 'celestine', x: 22, y: 73, facing: 'right', job: 'rest',
+          lines: [
+            'Fresh oiled paper on every globe before blue hour.',
+            'No writing on the lanterns — let the light speak for itself.',
+          ],
+          hours: {
+            evening: { x: 54, y: 74, facing: 'right', lines: ['Look how the great lantern doubles itself in the canal.'] },
+            night: { x: 54, y: 74, facing: 'right', lines: ['Forty lamps lit, and the tea house kettle is still singing.'] },
+          },
+        },
+      ],
+    },
   },
 };
